@@ -9,9 +9,9 @@
     <File Path="LICENSE.txt" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="beauo.Core.Tests/beauo.Core.Tests.csproj" />
-  <Project Path="beauo.Core/beauo.Core.csproj" />
   <Project Path="beauo.Tests/beauo.Tests.csproj" />
   <Project Path="beauo/beauo.csproj" />
+  <Project Path="beauo.style.Tests/beauo.style.Tests.csproj" />
+  <Project Path="beauo.style/beauo.style.csproj" />
   <Project Path="Web.Client/Web.Client.csproj" />
 </Solution>

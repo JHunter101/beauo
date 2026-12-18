@@ -1,53 +1,19 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>beauo</AssemblyName>
-    <PackageId>beauo</PackageId>
     <RootNamespace>Beauo</RootNamespace>
+    <PackageId>beauo</PackageId>
     <Version>1.0.0</Version>
     <Authors>JHunter101</Authors>
     <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Framework-independent collections, primitives, and services for Beauo backend projects.</Description>
+    <PackageIcon>beauo.core.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
-  <PropertyGroup>
-   <PackageIcon>icon.png</PackageIcon>
-   <PackageReadmeFile>README.md</PackageReadmeFile>
-  </PropertyGroup>
   <ItemGroup>
-   <None Include="../icon.png" Pack="true" PackagePath="\" />
-   <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../beauo.core.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
-	
-  <ItemGroup>
-    <SupportedPlatform Include="browser" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
-    <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
-    <ProjectReference Include="..\beauo.Core\beauo.Core.csproj" />
-    <ProjectReference Include="..\tools\Beauo.DesignTokens.Generator\Beauo.DesignTokens.Generator.csproj" ReferenceOutputAssembly="false" />
-  </ItemGroup>
-
-  <PropertyGroup>
-    <CssTokenOutputDirectory>$(MSBuildProjectDirectory)/obj/DesignTokens</CssTokenOutputDirectory>
-  </PropertyGroup>
-
-  <Target Name="GenerateCssTokenArtifacts" BeforeTargets="CoreCompile;Compile Sass" DependsOnTargets="ResolveProjectReferences">
-    <MSBuild Projects="$(MSBuildProjectDirectory)\..\tools\Beauo.DesignTokens.Generator\Beauo.DesignTokens.Generator.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
-      <Output TaskParameter="TargetOutputs" ItemName="_CssTokenGeneratorAssembly" />
-    </MSBuild>
-    <Exec Command="dotnet &quot;@(_CssTokenGeneratorAssembly)&quot; &quot;$(MSBuildProjectDirectory)/DesignTokens/tokens.json&quot; &quot;$(CssTokenOutputDirectory)/CssTokenValues.g.cs&quot; &quot;$(CssTokenOutputDirectory)/_generated-tokens.scss&quot;" />
-    <ItemGroup>
-      <Compile Include="$(CssTokenOutputDirectory)/CssTokenValues.g.cs" />
-    </ItemGroup>
-  </Target>
-
-	<Target Name="BundleAdditionalCss" BeforeTargets="BundleScopedCssFiles" AfterTargets="_CollectAllScopedCssAssets">
-		<ItemGroup>
-			<_DiscoverdScopedCssFiles Include="css/load.css" />
-		</ItemGroup>
-	</Target>
-
 </Project>

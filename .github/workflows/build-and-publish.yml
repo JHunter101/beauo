@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 1.2.0).'
+        description: 'Release version (e.g., 2.0.0).'
         required: true
-        default: '1.0.0'
+        default: '2.0.0'
 
 permissions:
   contents: read
@@ -124,8 +124,8 @@ jobs:
 
       - name: Pack Packages
         run: |
-          dotnet pack beauo.Core/beauo.Core.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
           dotnet pack beauo/beauo.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
+          dotnet pack beauo.style/beauo.style.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
 
       - name: NuGet Login
         uses: NuGet/login@v1
