@@ -1,0 +1,31 @@
+@use "../../Styles/tokens" as tokens;
+
+$flip-duration: 0.5s;
+
+div {
+    &.#{tokens.class-name("SystemCssClass", "Active")} {
+        animation: flip var(--flip-duration, $flip-duration) linear;
+        animation-delay: var(--flip-stagger-delay, 0s);
+        animation-fill-mode: forwards;
+    }
+}
+
+@keyframes flip {
+    0% {
+        transform: rotateX(0);
+    }
+
+    50% {
+        transform: rotateX(90deg);
+    }
+
+    100% {
+        transform: rotateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .#{tokens.class-name("SystemCssClass", "Active")} {
+        animation: none;
+    }
+}

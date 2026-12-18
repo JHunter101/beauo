@@ -1,10 +1,14 @@
-﻿@namespace Beauo.Components.Core
+@namespace Beauo.Components.Core
 
-<div class="@((NoScroll ? "no-scroll" : ""))">
+<div class="@ClassNames">
 	@ChildContent
 </div>
 
 @code {
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
 	[Parameter] public bool NoScroll { get; set; }
+
+	private string ClassNames => new CssClassBuilder()
+		.AddIf(NoScroll, SystemCssClass.PageNoScroll)
+		.ToString();
 }

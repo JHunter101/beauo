@@ -1,8 +1,17 @@
-﻿namespace Beauo.Types.Style.Base;
+namespace Beauo.Types.Style.Base;
 
-public abstract class CssClass(string className) : Enumeration(className)
+public abstract class CssClass
 {
-    private readonly string _name = className;
+    internal CssClass(string displayText)
+    {
+        DisplayText = displayText;
+    }
 
-    public override string ToString() => _name;
+    public string DisplayText { get; }
+
+    public override string ToString() => DisplayText;
+}
+
+internal sealed class CssVariableClass(string displayText) : CssClass(displayText)
+{
 }

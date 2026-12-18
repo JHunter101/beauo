@@ -1,4 +1,6 @@
-.page-transition-panel {
+@use "../../../Styles/tokens" as tokens;
+
+.#{tokens.class-name("SystemCssClass", "PageTransitionPanel")} {
     position: absolute;
     inset: 0;
     display: flex;
@@ -56,24 +58,24 @@
     }
 }
 
-.exiting.forward {
+.#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Forward")} {
     animation: slideOutUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
-.active.forward {
+.#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Forward")} {
     animation: slideInUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }
 
-.exiting.backward {
+.#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Backward")} {
     animation: slideOutDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
-.active.backward {
+.#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Backward")} {
     animation: slideInDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }

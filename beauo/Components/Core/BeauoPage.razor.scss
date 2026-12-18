@@ -1,3 +1,5 @@
+@use "../../Styles/tokens" as tokens;
+
 $breakpoints: ( tablet: 768px, desktop: 1200px, desktop-large: 1440px, desktop-xl: 1920px, desktop-4k: 2560px );
 
 div {
@@ -9,7 +11,7 @@ div {
     padding-inline: clamp(10%, 30vw - 192px, 35%) !important;
     padding-block: 5dvh;
 
-    &.no-scroll {
+    &.#{tokens.class-name("SystemCssClass", "PageNoScroll")} {
         height: 100dvh;
     }
 }

@@ -1,8 +1,7 @@
-﻿@using Web.Client.Pages
 @typeparam TKey where TKey : struct, Enum
 @implements IDisposable
 
-<div class="page-transition-viewport">
+<div class="@SystemCssClass.PageTransitionViewport">
     <CascadingValue Value="this" IsFixed="true">
         @ChildContent
     </CascadingValue>
