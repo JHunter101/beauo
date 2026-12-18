@@ -9,7 +9,8 @@
 			var currentOption = option;
 
 			<Checkbox Value="@Values.Contains(currentOption)"
-					  ValueChanged="@(value => ToggleOption(currentOption, value))">
+					  ValueChanged="@(value => ToggleOption(currentOption, value))"
+					  IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
 				@if (ChildContent != null)
 				{
 					@ChildContent(option)

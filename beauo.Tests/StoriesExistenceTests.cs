@@ -1,27 +1,31 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+namespace beauo.Tests;
+
+[TestClass]
 public class StoriesExistenceTests
 {
-    [TestClass]
+    [TestMethod]
     public void AllPublicComponentsHaveStories()
     {
-        var solutionRoot = Path.GetFullPath(Path.Combine("..", ""));
-        var projectRoot = Path.Combine(solutionRoot, "beauo");
-        var components = Directory.GetFiles(Path.Combine(projectRoot, "Components"), "*.razor", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(projectRoot, p).Replace('\', '/'))
+        string solutionRoot = Path.GetFullPath(Path.Combine("..", ""));
+        string projectRoot = Path.Combine(solutionRoot, "beauo");
+        IEnumerable<string> components = Directory.GetFiles(Path.Combine(projectRoot, "Components"), "*.razor", SearchOption.AllDirectories)
+            .Select(p => Path.GetRelativePath(projectRoot, p).Replace("\', " / '))
             .Where(p => !p.Contains("/Internal/") && !p.Contains("\\Internal\\"))
             .ToList();
 
-        var storiesRoot = Path.Combine(solutionRoot, "beauo.stories", "Stories");
+        string storiesRoot = Path.Combine(solutionRoot, "beauo.stories", "Stories");
         var stories = Directory.GetFiles(storiesRoot, "*.stories.razor", SearchOption.AllDirectories)
             .Select(p => Path.GetFileNameWithoutExtension(p).Replace(".stories", ""))
             .ToHashSet();
 
         var missing = components.Where(c =>
         {
-            var file = Path.GetFileNameWithoutExtension(c);
+            string file = Path.GetFileNameWithoutExtension(c);
             return !stories.Contains(file);
         }).ToList();
 

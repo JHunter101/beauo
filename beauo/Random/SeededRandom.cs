@@ -1,4 +1,6 @@
-﻿namespace Core.Shared.Beauo.Random;
+﻿using Beauo.Random;
+
+namespace Core.Shared.Beauo.Random;
 
 public sealed class SeededRandom : IRandomSource
 {

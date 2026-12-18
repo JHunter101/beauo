@@ -2,7 +2,7 @@ $flip-duration: 0.5s;
 
 div {
     &.active {
-        animation: flip var(--flip-animation-duration, $flip-duration) linear;
+        animation: flip var(--flip-duration, $flip-duration) linear;
         animation-delay: var(--flip-stagger-delay, 0s);
         animation-fill-mode: forwards;
     }

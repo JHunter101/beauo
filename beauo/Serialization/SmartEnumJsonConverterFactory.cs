@@ -1,13 +1,13 @@
-﻿using System.Text.Json;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using System.Text.Json.Serialization;
-using Core.Shared.Beauo.Primitives;
+using Beauo.Primitives;
 
-namespace Core.Shared.Beauo.Serialization;
+namespace Beauo.Serialization;
 
 public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
 {
-    public override bool CanConvert(Type typeToConvert)
-        => FindSmartEnumRoot(typeToConvert) is not null;
+    public override bool CanConvert(Type typeToConvert) => FindSmartEnumRoot(typeToConvert) is not null;
 
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
@@ -32,7 +32,8 @@ public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
         return null;
     }
 
-    private sealed class SmartEnumJsonConverter<TEnum> : JsonConverter<TEnum>
+    private sealed class SmartEnumJsonConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>
+        : JsonConverter<TEnum>
         where TEnum : SmartEnum<TEnum>
     {
         public override bool CanConvert(Type typeToConvert)

@@ -1,4 +1,4 @@
-﻿namespace Core.Shared.Beauo.State;
+﻿namespace Beauo.State;
 
 public sealed record LogEntry(
     DateTimeOffset Timestamp,

@@ -1,7 +1,7 @@
 ﻿using System.Text.Json.Serialization;
-using Core.Shared.Beauo.Random;
+using Beauo.Random;
 
-namespace Core.Shared.Beauo.Collections;
+namespace Beauo.Collections;
 
 public sealed record Deck<T>(
     IReadOnlyList<T> Items,

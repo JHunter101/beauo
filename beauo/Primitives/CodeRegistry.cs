@@ -1,4 +1,4 @@
-﻿namespace Core.Shared.Beauo.Primitives;
+﻿namespace Beauo.Primitives;
 
 public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
 {

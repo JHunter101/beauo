@@ -1,6 +1,6 @@
-﻿namespace Core.Shared.Beauo.State;
+﻿namespace Beauo.State;
 
-public abstract class ObservableStore<TState>(TState initialState)
+public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
     where TState : notnull
 {
     private readonly Stack<TState> _undo = new();
@@ -23,6 +23,23 @@ public abstract class ObservableStore<TState>(TState initialState)
         _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
         Changed?.Invoke();
         return true;
+    }
+
+    public PersistedStorePayload<TState> ExportSnapshot()
+        => new(State, [.. _log], _undo.Reverse().ToList());
+
+    public void ImportSnapshot(PersistedStorePayload<TState> payload)
+    {
+        _undo.Clear();
+        foreach (TState entry in payload.UndoHistory)
+        {
+            _undo.Push(entry);
+        }
+
+        _log.Clear();
+        _log.AddRange(payload.Log);
+        State = payload.State;
+        Changed?.Invoke();
     }
 
     protected void Commit(Func<TState, TState> transition, string action, string summary)

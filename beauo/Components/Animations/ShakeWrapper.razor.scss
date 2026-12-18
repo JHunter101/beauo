@@ -2,7 +2,7 @@ $shake-duration: 0.5s;
 
 div {
     &.active {
-        animation: shake var(--shake-animation-duration, $shake-duration) ease-in-out forwards;
+        animation: shake var(--shake-duration, $shake-duration) ease-in-out forwards;
         animation-delay: var(--shake-stagger-delay, 0s);
     }
 }

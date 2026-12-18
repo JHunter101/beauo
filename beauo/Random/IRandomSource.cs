@@ -1,4 +1,4 @@
-﻿namespace Core.Shared.Beauo.Random;
+﻿namespace Beauo.Random;
 
 public interface IRandomSource
 {
