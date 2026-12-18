@@ -4960,107 +4960,6 @@ Lines: 1-11
 
 ```
 
-<a id="source-626561756f2e54657374732f436f6d706f6e656e74496e746572616374696f6e54657374732e6373"></a>
-
-### File: beauo.Tests/ComponentInteractionTests.cs
-
-Lines: 1-48
-
-```text
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Bunit;
-using Shouldly;
-using Microsoft.AspNetCore.Components.Web;
-
-namespace beauo.Tests;
-
-[TestClass]
-public class ComponentInteractionTests
-{
-    private Bunit.TestContext ctx = null!;
-
-    [TestInitialize]
-    public void Setup() => ctx = new Bunit.TestContext();
-
-    [TestCleanup]
-    public void Cleanup() => ctx.Dispose();
-
-    [TestMethod]
-    public void Button_OnClick_InvokesCallback()
-    {
-        var clicked = false;
-
-        var cut = ctx.RenderComponent<Beauo.Components.Button>(parameters => parameters
-            .Add(p => p.Text, "Click Me")
-            .Add(p => p.OnClick, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<MouseEventArgs>(this, (MouseEventArgs _) => clicked = true))
-        );
-
-        cut.Find("button").Click();
-        clicked.ShouldBeTrue();
-    }
-
-    [TestMethod]
-    public void Checkbox_Toggle_InvokesCallback()
-    {
-        var state = false;
-
-        var cut = ctx.RenderComponent<Beauo.Components.Settings.Checkbox>(parameters => parameters
-            .Add(p => p.Value, state)
-            .Add(p => p.ValueChanged, Microsoft.AspNetCore.Components.EventCallback.Factory.Create<bool>(this, (bool v) => state = v))
-            .AddChildContent("Enable")
-        );
-
-        var input = cut.Find("input[type=checkbox]");
-        input.Change(true);
-        state.ShouldBeTrue();
-    }
-}
-
-```
-
-<a id="source-626561756f2e54657374732f53746f726965734578697374656e636554657374732e6373"></a>
-
-### File: beauo.Tests/StoriesExistenceTests.cs
-
-Lines: 1-34
-
-```text
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-namespace beauo.Tests;
-
-[TestClass]
-public class StoriesExistenceTests
-{
-    [TestMethod]
-    public void AllPublicComponentsHaveStories()
-    {
-        string solutionRoot = Path.GetFullPath(Path.Combine("..", ""));
-        string projectRoot = Path.Combine(solutionRoot, "beauo");
-        IEnumerable<string> components = Directory.GetFiles(Path.Combine(projectRoot, "Components"), "*.razor", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(projectRoot, p).Replace("\', " / '))
-            .Where(p => !p.Contains("/Internal/") && !p.Contains("\\Internal\\"))
-            .ToList();
-
-        string storiesRoot = Path.Combine(solutionRoot, "beauo.stories", "Stories");
-        var stories = Directory.GetFiles(storiesRoot, "*.stories.razor", SearchOption.AllDirectories)
-            .Select(p => Path.GetFileNameWithoutExtension(p).Replace(".stories", ""))
-            .ToHashSet();
-
-        var missing = components.Where(c =>
-        {
-            string file = Path.GetFileNameWithoutExtension(c);
-            return !stories.Contains(file);
-        }).ToList();
-
-        missing.Count.ShouldBe(0, "Missing stories for components: " + string.Join(", ", missing));
-    }
-}
-```
-
 <a id="source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
 
 ### File: beauo.Tests/beauo.Tests.csproj
@@ -8275,17 +8174,14 @@ public abstract class SmartEnum<[DynamicallyAccessedMembers(DynamicallyAccessedM
 
 ### File: beauo/Types/Style/Base/CssClass.cs
 
-Lines: 1-17
+Lines: 1-14
 
 ```text
 namespace Beauo.Types.Style.Base;
 
 public abstract class CssClass
 {
-    internal CssClass(string displayText)
-    {
-        DisplayText = displayText;
-    }
+    protected CssClass(string displayText) => DisplayText = displayText;
 
     public string DisplayText { get; }
 
@@ -8295,7 +8191,6 @@ public abstract class CssClass
 internal sealed class CssVariableClass(string displayText) : CssClass(displayText)
 {
 }
-
 ```
 
 <a id="source-626561756f2f54797065732f5374796c652f426173652f437373436f6c6f722e6373"></a>
@@ -8317,23 +8212,19 @@ public abstract class CssColor(string name, string prefix, string className) : C
 
 ### File: beauo/Types/Style/Base/CssProperty.cs
 
-Lines: 1-13
+Lines: 1-10
 
 ```text
 namespace Beauo.Types.Style.Base;
 
 public sealed partial class CssProperty
 {
-    private CssProperty(string displayText)
-    {
-        DisplayText = displayText;
-    }
+    private CssProperty(string displayText) => DisplayText = displayText;
 
     public string DisplayText { get; }
 
     public override string ToString() => DisplayText;
 }
-
 ```
 
 <a id="source-626561756f2f54797065732f5374796c652f426173652f43737356616c75652e6373"></a>
