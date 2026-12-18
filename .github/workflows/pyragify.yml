@@ -1,0 +1,116 @@
+name: Update Pyragify Docs
+
+on:
+  push:
+    paths-ignore:
+      - 'docs/pyragify/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pyragify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pyragify
+        run: pip install pyragify
+
+      - name: Run pyragify
+        run: |
+          cat <<'EOF' > pyragify.yaml
+          repo_path: .
+          output_dir: ./docs/pyragify
+          graph:
+            enabled: false
+          skip_dirs:
+            - bin
+            - obj
+            - TestResults
+            - BenchmarkDotNet.Artifacts
+            - publish
+            - .vs
+            - .idea
+            - .vscode
+            - node_modules
+            - wwwroot/lib
+            - lib
+            - .git
+            - .github
+            - docs/pyragify
+          skip_patterns:
+            - "*.feature.cs"
+            - "*.feature.vb"
+            - "*.user"
+            - "*.suo"
+            - "*.userosscache"
+            - "*.sln.docstates"
+            - "*.csproj.user"
+            - "*.cache"
+            - "*.nupkg"
+            - "*.snupkg"
+            - "*.dll"
+            - "*.exe"
+            - "*.pdb"
+            - "*.deps.json"
+            - "*.runtimeconfig.json"
+            - "*.Designer.cs"
+            - "*.g.cs"
+            - "*.g.i.cs"
+            - "*.min.js"
+            - "*.min.css"
+            - "*.css.map"
+            - "*.js.map"
+            - "*.wasm"
+            - "*.br"
+            - "*.gz"
+            - "*.ico"
+            - "*.png"
+            - "*.jpg"
+            - "*.jpeg"
+            - "*.gif"
+            - "*.svg"
+            - "*.webp"
+            - "*.woff"
+            - "*.woff2"
+            - "*.ttf"
+            - "*.eot"
+            - "packages.lock.json"
+            - "package-lock.json"
+            - "yarn.lock"
+            - "pnpm-lock.yaml"
+            - "libman.json"
+            - "*.trx"
+            - "TestExecution.json"
+            - "LivingDoc.html"
+            - "coverage.*.xml"
+            - "coverage.*.json"
+            - "*.cobertura.xml"
+            - "*.log"
+            - "*.local.json"
+            - "appsettings.Development.json"
+            - ".env"
+            - ".env.*"
+          EOF
+          pyragify process-repo
+          rm pyragify.yaml
+
+      - name: Commit updated docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/pyragify
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update pyragify docs [skip ci]"
+            git push
+          fi

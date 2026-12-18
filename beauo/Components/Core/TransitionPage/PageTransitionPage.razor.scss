@@ -57,23 +57,23 @@
 }
 
 .exiting.forward {
-    animation: slideOutUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: slideOutUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .active.forward {
-    animation: slideInUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: slideInUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }
 
 .exiting.backward {
-    animation: slideOutDown 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: slideOutDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .active.backward {
-    animation: slideInDown 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: slideInDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }
