@@ -4928,7 +4928,7 @@ Lines: 1-22
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
-    <ProjectReference Include="..\beauo\beauo.csproj" />
+    <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -4960,9 +4960,19 @@ Lines: 1-11
 
 ```
 
-<a id="source-626561756f2e436f72652e54657374732f53656564656452616e646f6d54657374732e6373"></a>
+<a id="source-626561756f2e436f72652f626561756f2e436f72652e637370726f6a"></a>
 
-### File: beauo.Core.Tests/SeededRandomTests.cs
+### File: beauo.Core/beauo.Core.csproj
+
+Lines: 0-0
+
+```text
+
+```
+
+<a id="source-626561756f2e54657374732f53656564656452616e646f6d54657374732e6373"></a>
+
+### File: beauo.Tests/SeededRandomTests.cs
 
 Lines: 1-19
 
@@ -4989,9 +4999,9 @@ public sealed class SeededRandomTests
 
 ```
 
-<a id="source-626561756f2e436f72652e54657374732f626561756f2e436f72652e54657374732e637370726f6a"></a>
+<a id="source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
 
-### File: beauo.Core.Tests/beauo.Core.Tests.csproj
+### File: beauo.Tests/beauo.Tests.csproj
 
 Lines: 1-13
 
@@ -5006,621 +5016,42 @@ Lines: 1-13
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\beauo.Core\beauo.Core.csproj" />
+    <ProjectReference Include="..\beauo\beauo.csproj" />
   </ItemGroup>
 </Project>
 
 ```
 
-<a id="source-626561756f2e436f72652f53657276696365732f52616e646f6d2f4952616e646f6d536f757263652e6373"></a>
+<a id="source-626561756f2e736c6e78"></a>
 
-### File: beauo.Core/Services/Random/IRandomSource.cs
+### File: beauo.slnx
 
-Lines: 1-8
-
-```text
-namespace Beauo.Random;
-
-public interface IRandomSource
-{
-    int NextInt(int minInclusive, int maxExclusive);
-
-    double NextDouble();
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f52616e646f6d2f52616e646f6d536f75726365457874656e73696f6e732e6373"></a>
-
-### File: beauo.Core/Services/Random/RandomSourceExtensions.cs
-
-Lines: 1-20
+Lines: 1-17
 
 ```text
-namespace Beauo.Random;
-
-public static class RandomSourceExtensions
-{
-    public static void Shuffle<T>(this IRandomSource rng, IList<T> items)
-    {
-        for (int i = items.Count - 1; i > 0; i--)
-        {
-            int j = rng.NextInt(0, i + 1);
-            (items[i], items[j]) = (items[j], items[i]);
-        }
-    }
-
-    public static T PickOne<T>(this IRandomSource rng, IReadOnlyList<T> items)
-    {
-        return items.Count == 0
-            ? throw new InvalidOperationException("Cannot pick from an empty collection.")
-            : items[rng.NextInt(0, items.Count)];
-    }
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f52616e646f6d2f53656564656452616e646f6d2e6373"></a>
-
-### File: beauo.Core/Services/Random/SeededRandom.cs
-
-Lines: 1-18
-
-```text
-namespace Beauo.Random;
-
-public sealed class SeededRandom : IRandomSource
-{
-    private readonly System.Random _random;
-
-    public SeededRandom(int? seed = null)
-    {
-        Seed = seed ?? System.Random.Shared.Next();
-        _random = new System.Random(Seed);
-    }
-
-    public int Seed { get; }
-
-    public int NextInt(int minInclusive, int maxExclusive) => _random.Next(minInclusive, maxExclusive);
-
-    public double NextDouble() => _random.NextDouble();
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53657269616c697a6174696f6e2f536d617274456e756d4a736f6e436f6e766572746572466163746f72792e6373"></a>
-
-### File: beauo.Core/Services/Serialization/SmartEnumJsonConverterFactory.cs
-
-Lines: 1-58
-
-```text
-using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Beauo.Primitives;
-
-namespace Beauo.Serialization;
-
-public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
-{
-    public override bool CanConvert(Type typeToConvert) => FindSmartEnumRoot(typeToConvert) is not null;
-
-    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
-    {
-        Type enumRoot = FindSmartEnumRoot(typeToConvert)!;
-        Type converterType = typeof(SmartEnumJsonConverter<>).MakeGenericType(enumRoot);
-        return (JsonConverter)Activator.CreateInstance(converterType)!;
-    }
-
-    private static Type? FindSmartEnumRoot(Type type)
-    {
-        Type? current = type;
-        while (current is not null && current != typeof(object))
-        {
-            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(SmartEnum<>))
-            {
-                return current.GetGenericArguments()[0];
-            }
-
-            current = current.BaseType;
-        }
-
-        return null;
-    }
-
-    private sealed class SmartEnumJsonConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>
-        : JsonConverter<TEnum>
-        where TEnum : SmartEnum<TEnum>
-    {
-        public override bool CanConvert(Type typeToConvert)
-            => typeof(TEnum).IsAssignableFrom(typeToConvert);
-
-        public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            if (reader.TokenType != JsonTokenType.String)
-            {
-                throw new JsonException($"Expected string code for {typeof(TEnum).Name}.");
-            }
-
-            string? code = reader.GetString();
-            return SmartEnum<TEnum>.TryFromCode(code, out TEnum? value)
-                ? value
-                : throw new JsonException($"Unknown {typeof(TEnum).Name} code '{code}'.");
-        }
-
-        public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options)
-            => writer.WriteStringValue(value.Code);
-    }
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53746174652f4953746174654e6f7469666965722e6373"></a>
-
-### File: beauo.Core/Services/State/IStateNotifier.cs
-
-Lines: 1-6
-
-```text
-namespace Beauo.State;
-
-public interface IStateNotifier
-{
-    event Action? Changed;
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53746174652f49537461746550657273697374656e63652e6373"></a>
-
-### File: beauo.Core/Services/State/IStatePersistence.cs
-
-Lines: 1-15
-
-```text
-namespace Beauo.State;
-
-public sealed record PersistedStorePayload<TState>(
-    TState State,
-    IReadOnlyList<LogEntry> Log,
-    IReadOnlyList<TState> UndoHistory);
-
-public interface IStatePersistence<TState>
-{
-    Task SaveAsync(string key, PersistedStorePayload<TState> payload, CancellationToken ct = default);
-
-    Task<PersistedStorePayload<TState>?> LoadAsync(string key, CancellationToken ct = default);
-
-    Task ClearAsync(string key, CancellationToken ct = default);
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53746174652f4c6f67456e7472792e6373"></a>
-
-### File: beauo.Core/Services/State/LogEntry.cs
-
-Lines: 1-7
-
-```text
-namespace Beauo.State;
-
-public sealed record LogEntry(
-    DateTimeOffset Timestamp,
-    string Action,
-    string Summary,
-    bool IsUndo = false);
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53746174652f4f627365727661626c6553746f72652e6373"></a>
-
-### File: beauo.Core/Services/State/ObservableStore.cs
-
-Lines: 1-72
-
-```text
-namespace Beauo.State;
-
-public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
-    where TState : notnull
-{
-    private readonly Stack<TState> _undo = new();
-    private readonly List<LogEntry> _log = [];
-
-    public TState State { get; private set; } = initialState;
-    public IReadOnlyList<LogEntry> Log => _log.AsReadOnly();
-    public bool CanUndo => _undo.Count > 0;
-
-    public event Action? Changed;
-
-    public bool Undo()
-    {
-        if (_undo.Count == 0)
-        {
-            return false;
-        }
-
-        State = _undo.Pop();
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
-        Changed?.Invoke();
-        return true;
-    }
-
-    public PersistedStorePayload<TState> ExportSnapshot()
-        => new(State, [.. _log], _undo.Reverse().ToList());
-
-    public void ImportSnapshot(PersistedStorePayload<TState> payload)
-    {
-        _undo.Clear();
-        foreach (TState entry in payload.UndoHistory)
-        {
-            _undo.Push(entry);
-        }
-
-        _log.Clear();
-        _log.AddRange(payload.Log);
-        State = payload.State;
-        Changed?.Invoke();
-    }
-
-    protected void Commit(Func<TState, TState> transition, string action, string summary)
-    {
-        TState previous = State;
-        TState next = transition(previous);
-        if (EqualityComparer<TState>.Default.Equals(previous, next))
-        {
-            return;
-        }
-
-        _undo.Push(previous);
-        State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
-    }
-
-    protected void Reset(TState next, string action, string summary, bool clearLog = true)
-    {
-        _undo.Clear();
-        if (clearLog)
-        {
-            _log.Clear();
-        }
-
-        State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
-    }
-}
-```
-
-<a id="source-626561756f2e436f72652f53657276696365732f53746174652f50656e64696e674974656d2e6373"></a>
-
-### File: beauo.Core/Services/State/PendingItem.cs
-
-Lines: 1-6
-
-```text
-namespace Beauo.State;
-
-public sealed record PendingItem<TKey, TItem>(
-    Guid InstanceId,
-    TKey SourceKey,
-    TItem Item);
-```
-
-<a id="source-626561756f2e436f72652f54797065732f436f6c6c656374696f6e732f4261672e6373"></a>
-
-### File: beauo.Core/Types/Collections/Bag.cs
-
-Lines: 1-40
-
-```text
-using System.Text.Json.Serialization;
-using Beauo.Random;
-
-namespace Beauo.Collections;
-
-public sealed record Bag<T>(
-    IReadOnlyList<T> Items,
-    IReadOnlyList<T> DiscardPile,
-    IReadOnlyList<T> BurnedPile)
-{
-    [JsonIgnore] public int Count => Items.Count;
-    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
-
-    public static Bag<T> Create(IEnumerable<T> items)
-        => new([.. items], [], []);
-
-    public Bag<T> Refill()
-        => DiscardPile.Count == 0
-            ? this
-            : this with { Items = [.. Items, .. DiscardPile], DiscardPile = [] };
-
-    public (Bag<T> Bag, T? Item) Draw(IRandomSource rng, bool refillIfEmpty = false)
-    {
-        Bag<T> source = Items.Count == 0 && refillIfEmpty ? Refill() : this;
-        if (source.Items.Count == 0)
-        {
-            return (source, default);
-        }
-
-        int index = rng.NextInt(0, source.Items.Count);
-        var next = source.Items.ToList();
-        T? item = next[index];
-        next.RemoveAt(index);
-        return (source with { Items = next }, item);
-    }
-
-    public Bag<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
-    public Bag<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
-    public Bag<T> Return(T item) => this with { Items = [.. Items, item] };
-}
-```
-
-<a id="source-626561756f2e436f72652f54797065732f436f6c6c656374696f6e732f4465636b2e6373"></a>
-
-### File: beauo.Core/Types/Collections/Deck.cs
-
-Lines: 1-80
-
-```text
-using System.Text.Json.Serialization;
-using Beauo.Random;
-
-namespace Beauo.Collections;
-
-public sealed record Deck<T>(
-    IReadOnlyList<T> Items,
-    IReadOnlyList<T> DiscardPile,
-    IReadOnlyList<T> BurnedPile)
-{
-    [JsonIgnore] public int Count => Items.Count;
-    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
-
-    public static Deck<T> Create(IEnumerable<T> items, IRandomSource? shuffleWith = null)
-    {
-        var list = items.ToList();
-        shuffleWith?.Shuffle(list);
-        return new Deck<T>(list, [], []);
-    }
-
-    public Deck<T> Shuffle(IRandomSource rng)
-    {
-        var next = Items.ToList();
-        rng.Shuffle(next);
-        return this with { Items = next };
-    }
-
-    public Deck<T> ReshuffleDiscards(IRandomSource rng)
-    {
-        if (DiscardPile.Count == 0)
-        {
-            return this;
-        }
-
-        var combined = Items.Concat(DiscardPile).ToList();
-        rng.Shuffle(combined);
-        return this with { Items = combined, DiscardPile = [] };
-    }
-
-    public (Deck<T> Deck, T? Item) DrawTop(IRandomSource? reshuffleIfEmpty = null)
-    {
-        Deck<T> source = Items.Count == 0 && reshuffleIfEmpty is not null
-            ? ReshuffleDiscards(reshuffleIfEmpty)
-            : this;
-
-        if (source.Items.Count == 0)
-        {
-            return (source, default);
-        }
-
-        var next = source.Items.ToList();
-        T? item = next[^1];
-        next.RemoveAt(next.Count - 1);
-        return (source with { Items = next }, item);
-    }
-
-    public (Deck<T> Deck, T? Item) DrawBottom()
-    {
-        if (Items.Count == 0)
-        {
-            return (this, default);
-        }
-
-        var next = Items.ToList();
-        T? item = next[0];
-        next.RemoveAt(0);
-        return (this with { Items = next }, item);
-    }
-
-    public Deck<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
-    public Deck<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
-    public Deck<T> PutOnTop(T item) => this with { Items = [.. Items, item] };
-    public Deck<T> PutOnBottom(T item) => this with { Items = [item, .. Items] };
-    public Deck<T> Return(T item, IRandomSource rng)
-    {
-        var next = Items.ToList();
-        next.Insert(rng.NextInt(0, next.Count + 1), item);
-        return this with { Items = next };
-    }
-}
-```
-
-<a id="source-626561756f2e436f72652f54797065732f5072696d6974697665732f436f646552656769737472792e6373"></a>
-
-### File: beauo.Core/Types/Primitives/CodeRegistry.cs
-
-Lines: 1-41
-
-```text
-namespace Beauo.Primitives;
-
-public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
-{
-    private readonly Dictionary<string, T> _items;
-
-    public CodeRegistry(IEnumerable<T> items)
-    {
-        _items = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
-        foreach (T item in items)
-        {
-            if (!_items.TryAdd(item.Code, item))
-            {
-                throw new InvalidOperationException(
-                    $"Duplicate {typeof(T).Name} code '{item.Code}'.");
-            }
-        }
-    }
-
-    public IReadOnlyCollection<T> All => _items.Values;
-
-    public bool Contains(string? code)
-        => !string.IsNullOrWhiteSpace(code) && _items.ContainsKey(code.Trim());
-
-    public bool TryGet(string? code, out T item)
-    {
-        if (!string.IsNullOrWhiteSpace(code) && _items.TryGetValue(code.Trim(), out T? match))
-        {
-            item = match;
-            return true;
-        }
-
-        item = null!;
-        return false;
-    }
-
-    public T Get(string code)
-        => TryGet(code, out T? item)
-            ? item
-            : throw new KeyNotFoundException($"Unknown {typeof(T).Name} code '{code}'.");
-}
-```
-
-<a id="source-626561756f2e436f72652f54797065732f5072696d6974697665732f536d617274456e756d2e6373"></a>
-
-### File: beauo.Core/Types/Primitives/SmartEnum.cs
-
-Lines: 1-89
-
-```text
-using System.Collections.Frozen;
-using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-
-namespace Beauo.Primitives;
-
-public interface ICodeDisplayable
-{
-    string Code { get; }
-    string DisplayText { get; }
-}
-
-public abstract class SmartEnum<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TSelf>
-    : ICodeDisplayable, IEquatable<TSelf>
-    where TSelf : SmartEnum<TSelf>
-{
-    private static readonly Lazy<FrozenDictionary<string, TSelf>> ByCode = new(BuildLookup);
-
-    protected SmartEnum(string code, string displayText)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(code);
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayText);
-
-        Code = code.Trim();
-        DisplayText = displayText;
-    }
-
-    public string Code { get; }
-    public string DisplayText { get; }
-
-    public static IReadOnlyCollection<TSelf> All => ByCode.Value.Values;
-
-    public static bool TryFromCode(string? code, [NotNullWhen(true)] out TSelf? value)
-    {
-        if (!string.IsNullOrWhiteSpace(code) && ByCode.Value.TryGetValue(code.Trim(), out TSelf? match))
-        {
-            value = match;
-            return true;
-        }
-
-        value = null;
-        return false;
-    }
-
-    public static TSelf FromCode(string code)
-        => TryFromCode(code, out TSelf? value)
-            ? value
-            : throw new ArgumentException($"Unknown {typeof(TSelf).Name} code '{code}'.", nameof(code));
-
-    public bool Equals(TSelf? other)
-        => other is not null && string.Equals(Code, other.Code, StringComparison.OrdinalIgnoreCase);
-
-    public override bool Equals(object? obj) => obj is TSelf other && Equals(other);
-
-    public override int GetHashCode()
-        => StringComparer.OrdinalIgnoreCase.GetHashCode(Code);
-
-    public override string ToString() => DisplayText;
-
-    public static bool operator ==(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => Equals(left, right);
-
-    public static bool operator !=(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => !Equals(left, right);
-
-    private static FrozenDictionary<string, TSelf> BuildLookup()
-    {
-        RuntimeHelpers.RunClassConstructor(typeof(TSelf).TypeHandle);
-
-        var lookup = new Dictionary<string, TSelf>(StringComparer.OrdinalIgnoreCase);
-        FieldInfo[] fields = typeof(TSelf).GetFields(
-            BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
-
-        foreach (FieldInfo field in fields)
-        {
-            if (field.GetValue(null) is not TSelf instance)
-            {
-                continue;
-            }
-
-            if (!lookup.TryAdd(instance.Code, instance))
-            {
-                throw new InvalidOperationException(
-                    $"Duplicate {typeof(TSelf).Name} code '{instance.Code}'.");
-            }
-        }
-
-        return lookup.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-    }
-}
-```
-
-<a id="source-626561756f2e436f72652f626561756f2e436f72652e637370726f6a"></a>
-
-### File: beauo.Core/beauo.Core.csproj
-
-Lines: 1-19
-
-```text
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <AssemblyName>beauo.Core</AssemblyName>
-    <RootNamespace>Beauo</RootNamespace>
-    <PackageId>beauo.Core</PackageId>
-    <Version>1.0.0</Version>
-    <Authors>JHunter101</Authors>
-    <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>Framework-independent collections, primitives, and services for Beauo backend projects.</Description>
-    <PackageIcon>icon.png</PackageIcon>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="../icon.png" Pack="true" PackagePath="\" />
-    <None Include="README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
-</Project>
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".github/workflows/build-and-publish.yml" />
+    <File Path=".github/workflows/pyragify.yml" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="beauo.Tests/beauo.Tests.csproj" />
+  <Project Path="beauo/beauo.csproj" />
+  <Project Path="beauo.style.Tests/beauo.style.Tests.csproj" />
+  <Project Path="beauo.style/beauo.style.csproj" />
+  <Project Path="Web.Client/Web.Client.csproj" />
+</Solution>
 
 ```
 
-<a id="source-626561756f2e54657374732f417373656d626c7954797065466f7277617264696e6754657374732e6373"></a>
+<a id="source-626561756f2e7374796c652e54657374732f417373656d626c7954797065466f7277617264696e6754657374732e6373"></a>
 
-### File: beauo.Tests/AssemblyTypeForwardingTests.cs
+### File: beauo.style.Tests/AssemblyTypeForwardingTests.cs
 
 Lines: 1-42
 
@@ -5670,9 +5101,9 @@ public sealed class AssemblyTypeForwardingTests
 
 ```
 
-<a id="source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
+<a id="source-626561756f2e7374796c652e54657374732f626561756f2e7374796c652e54657374732e637370726f6a"></a>
 
-### File: beauo.Tests/beauo.Tests.csproj
+### File: beauo.style.Tests/beauo.style.Tests.csproj
 
 Lines: 1-15
 
@@ -5689,42 +5120,15 @@ Lines: 1-15
     <PackageReference Include="bunit" Version="2.15.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\beauo\beauo.csproj" />
+    <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
   </ItemGroup>
 </Project>
 
 ```
 
-<a id="source-626561756f2e736c6e78"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f427574746f6e2e72617a6f72"></a>
 
-### File: beauo.slnx
-
-Lines: 1-17
-
-```text
-<Solution>
-  <Folder Name="/Solution Items/">
-    <File Path=".editorconfig" />
-    <File Path=".gitattributes" />
-    <File Path=".github/workflows/build-and-publish.yml" />
-    <File Path=".github/workflows/pyragify.yml" />
-    <File Path=".gitignore" />
-    <File Path="Directory.Build.props" />
-    <File Path="LICENSE.txt" />
-    <File Path="README.md" />
-  </Folder>
-  <Project Path="beauo.Core.Tests/beauo.Core.Tests.csproj" />
-  <Project Path="beauo.Core/beauo.Core.csproj" />
-  <Project Path="beauo.Tests/beauo.Tests.csproj" />
-  <Project Path="beauo/beauo.csproj" />
-  <Project Path="Web.Client/Web.Client.csproj" />
-</Solution>
-
-```
-
-<a id="source-626561756f2f436f6d706f6e656e74732f416374696f6e732f427574746f6e2e72617a6f72"></a>
-
-### File: beauo/Components/Actions/Button.razor
+### File: beauo.style/Components/Actions/Button.razor
 
 Lines: 1-29
 
@@ -5761,9 +5165,9 @@ Lines: 1-29
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416374696f6e732f427574746f6e2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f427574746f6e2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Actions/Button.razor.scss
+### File: beauo.style/Components/Actions/Button.razor.scss
 
 Lines: 1-29
 
@@ -5799,9 +5203,9 @@ button {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416374696f6e732f4c696e6b2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f4c696e6b2e72617a6f72"></a>
 
-### File: beauo/Components/Actions/Link.razor
+### File: beauo.style/Components/Actions/Link.razor
 
 Lines: 1-31
 
@@ -5839,9 +5243,9 @@ else
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416374696f6e732f4c696e6b2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f4c696e6b2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Actions/Link.razor.scss
+### File: beauo.style/Components/Actions/Link.razor.scss
 
 Lines: 1-25
 
@@ -5874,9 +5278,9 @@ a {
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e2f416e696d6174696f6e57726170706572426173652e6373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f416e696d6174696f6e57726170706572426173652e6373"></a>
 
-### File: beauo/Components/Animation/AnimationWrapperBase.cs
+### File: beauo.style/Components/Animation/AnimationWrapperBase.cs
 
 Lines: 1-82
 
@@ -5965,9 +5369,9 @@ public abstract class AnimationWrapperBase : ComponentBase, IDisposable
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e2f466c6970577261707065722e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f466c6970577261707065722e72617a6f72"></a>
 
-### File: beauo/Components/Animation/FlipWrapper.razor
+### File: beauo.style/Components/Animation/FlipWrapper.razor
 
 Lines: 1-11
 
@@ -5985,9 +5389,9 @@ Lines: 1-11
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e2f466c6970577261707065722e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f466c6970577261707065722e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Animation/FlipWrapper.razor.scss
+### File: beauo.style/Components/Animation/FlipWrapper.razor.scss
 
 Lines: 1-31
 
@@ -6025,9 +5429,9 @@ div {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e2f5368616b65577261707065722e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f5368616b65577261707065722e72617a6f72"></a>
 
-### File: beauo/Components/Animation/ShakeWrapper.razor
+### File: beauo.style/Components/Animation/ShakeWrapper.razor
 
 Lines: 1-11
 
@@ -6045,9 +5449,9 @@ Lines: 1-11
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e2f5368616b65577261707065722e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f5368616b65577261707065722e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Animation/ShakeWrapper.razor.scss
+### File: beauo.style/Components/Animation/ShakeWrapper.razor.scss
 
 Lines: 1-62
 
@@ -6116,9 +5520,9 @@ div {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f426561756f506167652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f426561756f506167652e72617a6f72"></a>
 
-### File: beauo/Components/Core/BeauoPage.razor
+### File: beauo.style/Components/Core/BeauoPage.razor
 
 Lines: 1-14
 
@@ -6140,9 +5544,9 @@ Lines: 1-14
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f426561756f506167652e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f426561756f506167652e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Core/BeauoPage.razor.scss
+### File: beauo.style/Components/Core/BeauoPage.razor.scss
 
 Lines: 1-17
 
@@ -6166,9 +5570,9 @@ div {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f426561756f506167654e6f74466f756e642e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f426561756f506167654e6f74466f756e642e72617a6f72"></a>
 
-### File: beauo/Components/Core/BeauoPageNotFound.razor
+### File: beauo.style/Components/Core/BeauoPageNotFound.razor
 
 Lines: 1-25
 
@@ -6200,9 +5604,9 @@ Lines: 1-25
 </BeauoPage>
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f426561756f5265616374697665436f6d706f6e656e742e6373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f426561756f5265616374697665436f6d706f6e656e742e6373"></a>
 
-### File: beauo/Components/Core/BeauoReactiveComponent.cs
+### File: beauo.style/Components/Core/BeauoReactiveComponent.cs
 
 Lines: 1-43
 
@@ -6252,9 +5656,9 @@ public abstract class BeauoReactiveComponent : ComponentBase, IDisposable
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e2e72617a6f72"></a>
 
-### File: beauo/Components/Core/TransitionPage/PageTransition.razor
+### File: beauo.style/Components/Core/TransitionPage/PageTransition.razor
 
 Lines: 1-82
 
@@ -6344,9 +5748,9 @@ Lines: 1-82
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Core/TransitionPage/PageTransition.razor.scss
+### File: beauo.style/Components/Core/TransitionPage/PageTransition.razor.scss
 
 Lines: 1-7
 
@@ -6360,9 +5764,9 @@ Lines: 1-7
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e506167652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e506167652e72617a6f72"></a>
 
-### File: beauo/Components/Core/TransitionPage/PageTransitionPage.razor
+### File: beauo.style/Components/Core/TransitionPage/PageTransitionPage.razor
 
 Lines: 1-64
 
@@ -6434,9 +5838,9 @@ Lines: 1-64
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e506167652e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f506167655472616e736974696f6e506167652e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Core/TransitionPage/PageTransitionPage.razor.scss
+### File: beauo.style/Components/Core/TransitionPage/PageTransitionPage.razor.scss
 
 Lines: 1-81
 
@@ -6524,9 +5928,9 @@ Lines: 1-81
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f5472616e736974696f6e446972656374696f6e2e6373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f436f72652f5472616e736974696f6e506167652f5472616e736974696f6e446972656374696f6e2e6373"></a>
 
-### File: beauo/Components/Core/TransitionPage/TransitionDirection.cs
+### File: beauo.style/Components/Core/TransitionPage/TransitionDirection.cs
 
 Lines: 1-7
 
@@ -6540,9 +5944,9 @@ public enum TransitionDirection
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c656173652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c656173652e72617a6f72"></a>
 
-### File: beauo/Components/Documentation/Release.razor
+### File: beauo.style/Components/Documentation/Release.razor
 
 Lines: 1-69
 
@@ -6618,9 +6022,9 @@ Lines: 1-69
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c656173654e6f74657354696d656c696e652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c656173654e6f74657354696d656c696e652e72617a6f72"></a>
 
-### File: beauo/Components/Documentation/ReleaseNotesTimeline.razor
+### File: beauo.style/Components/Documentation/ReleaseNotesTimeline.razor
 
 Lines: 1-9
 
@@ -6636,9 +6040,9 @@ Lines: 1-9
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c65617365546167732e6373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c65617365546167732e6373"></a>
 
-### File: beauo/Components/Documentation/ReleaseTags.cs
+### File: beauo.style/Components/Documentation/ReleaseTags.cs
 
 Lines: 1-21
 
@@ -6666,9 +6070,9 @@ public static class ReleaseTag
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466565646261636b2f4c6f616465722e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4c6f616465722e72617a6f72"></a>
 
-### File: beauo/Components/Feedback/Loader.razor
+### File: beauo.style/Components/Feedback/Loader.razor
 
 Lines: 1-28
 
@@ -6703,9 +6107,9 @@ else
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f72"></a>
 
-### File: beauo/Components/Forms/Checkbox.razor
+### File: beauo.style/Components/Forms/Checkbox.razor
 
 Lines: 1-18
 
@@ -6730,9 +6134,9 @@ Lines: 1-18
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/Checkbox.razor.scss
+### File: beauo.style/Components/Forms/Checkbox.razor.scss
 
 Lines: 1-11
 
@@ -6750,9 +6154,9 @@ input[type="checkbox"] {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f436865636b626f7847726f75702e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f436865636b626f7847726f75702e72617a6f72"></a>
 
-### File: beauo/Components/Forms/CheckboxGroup.razor
+### File: beauo.style/Components/Forms/CheckboxGroup.razor
 
 Lines: 1-54
 
@@ -6813,9 +6217,9 @@ Lines: 1-54
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f4669656c642e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c642e72617a6f72"></a>
 
-### File: beauo/Components/Forms/Field.razor
+### File: beauo.style/Components/Forms/Field.razor
 
 Lines: 1-15
 
@@ -6837,9 +6241,9 @@ Lines: 1-15
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f4669656c642e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c642e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/Field.razor.scss
+### File: beauo.style/Components/Forms/Field.razor.scss
 
 Lines: 1-6
 
@@ -6852,9 +6256,9 @@ label {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f4669656c647365742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c647365742e72617a6f72"></a>
 
-### File: beauo/Components/Forms/Fieldset.razor
+### File: beauo.style/Components/Forms/Fieldset.razor
 
 Lines: 1-14
 
@@ -6875,9 +6279,9 @@ Lines: 1-14
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f4669656c647365742e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c647365742e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/Fieldset.razor.scss
+### File: beauo.style/Components/Forms/Fieldset.razor.scss
 
 Lines: 1-18
 
@@ -6903,9 +6307,9 @@ fieldset {
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f496e7075742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f496e7075742e72617a6f72"></a>
 
-### File: beauo/Components/Forms/Input.razor
+### File: beauo.style/Components/Forms/Input.razor
 
 Lines: 1-22
 
@@ -6934,9 +6338,9 @@ Lines: 1-22
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f496e7075742e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f496e7075742e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/Input.razor.scss
+### File: beauo.style/Components/Forms/Input.razor.scss
 
 Lines: 1-21
 
@@ -6965,9 +6369,9 @@ input[type="text"] {
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f72"></a>
 
-### File: beauo/Components/Forms/RadioGroup.razor
+### File: beauo.style/Components/Forms/RadioGroup.razor
 
 Lines: 1-42
 
@@ -7016,9 +6420,9 @@ Lines: 1-42
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/RadioGroup.razor.scss
+### File: beauo.style/Components/Forms/RadioGroup.razor.scss
 
 Lines: 1-11
 
@@ -7036,9 +6440,9 @@ input[type="radio"] {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f53656c6563742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f53656c6563742e72617a6f72"></a>
 
-### File: beauo/Components/Forms/Select.razor
+### File: beauo.style/Components/Forms/Select.razor
 
 Lines: 1-44
 
@@ -7089,9 +6493,9 @@ Lines: 1-44
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f466f726d732f53656c6563742e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f53656c6563742e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Forms/Select.razor.scss
+### File: beauo.style/Components/Forms/Select.razor.scss
 
 Lines: 1-22
 
@@ -7121,9 +6525,9 @@ select {
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f72"></a>
 
-### File: beauo/Components/Graphics/SvgIcon.razor
+### File: beauo.style/Components/Graphics/SvgIcon.razor
 
 Lines: 1-28
 
@@ -7159,9 +6563,9 @@ Lines: 1-28
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Graphics/SvgIcon.razor.scss
+### File: beauo.style/Components/Graphics/SvgIcon.razor.scss
 
 Lines: 1-8
 
@@ -7177,9 +6581,9 @@ Lines: 1-8
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f436f6c756d6e2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6c756d6e2e72617a6f72"></a>
 
-### File: beauo/Components/Layout/Column.razor
+### File: beauo.style/Components/Layout/Column.razor
 
 Lines: 1-21
 
@@ -7208,9 +6612,9 @@ Lines: 1-21
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f436f6c756d6e2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6c756d6e2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/Column.razor.scss
+### File: beauo.style/Components/Layout/Column.razor.scss
 
 Lines: 1-11
 
@@ -7228,9 +6632,9 @@ Lines: 1-11
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f436f6e7461696e65722e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6e7461696e65722e72617a6f72"></a>
 
-### File: beauo/Components/Layout/Container.razor
+### File: beauo.style/Components/Layout/Container.razor
 
 Lines: 1-17
 
@@ -7254,9 +6658,9 @@ Lines: 1-17
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f436f6e7461696e65722e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6e7461696e65722e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/Container.razor.scss
+### File: beauo.style/Components/Layout/Container.razor.scss
 
 Lines: 1-12
 
@@ -7275,9 +6679,9 @@ section {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f477269642e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f477269642e72617a6f72"></a>
 
-### File: beauo/Components/Layout/Grid.razor
+### File: beauo.style/Components/Layout/Grid.razor
 
 Lines: 1-31
 
@@ -7316,9 +6720,9 @@ Lines: 1-31
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f477269642e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f477269642e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/Grid.razor.scss
+### File: beauo.style/Components/Layout/Grid.razor.scss
 
 Lines: 1-5
 
@@ -7330,9 +6734,9 @@ Lines: 1-5
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f72"></a>
 
-### File: beauo/Components/Layout/HR.razor
+### File: beauo.style/Components/Layout/HR.razor
 
 Lines: 1-3
 
@@ -7342,9 +6746,9 @@ Lines: 1-3
 <hr />
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/HR.razor.scss
+### File: beauo.style/Components/Layout/HR.razor.scss
 
 Lines: 1-4
 
@@ -7355,9 +6759,9 @@ hr {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f526f772e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526f772e72617a6f72"></a>
 
-### File: beauo/Components/Layout/Row.razor
+### File: beauo.style/Components/Layout/Row.razor
 
 Lines: 1-23
 
@@ -7388,9 +6792,9 @@ Lines: 1-23
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f526f772e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526f772e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/Row.razor.scss
+### File: beauo.style/Components/Layout/Row.razor.scss
 
 Lines: 1-15
 
@@ -7413,9 +6817,9 @@ Lines: 1-15
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f537461636b526573706f6e736976652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f537461636b526573706f6e736976652e72617a6f72"></a>
 
-### File: beauo/Components/Layout/StackResponsive.razor
+### File: beauo.style/Components/Layout/StackResponsive.razor
 
 Lines: 1-21
 
@@ -7444,9 +6848,9 @@ Lines: 1-21
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f537461636b526573706f6e736976652e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f537461636b526573706f6e736976652e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/StackResponsive.razor.scss
+### File: beauo.style/Components/Layout/StackResponsive.razor.scss
 
 Lines: 1-21
 
@@ -7474,9 +6878,9 @@ div {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f54696d656c696e652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f54696d656c696e652e72617a6f72"></a>
 
-### File: beauo/Components/Layout/Timeline.razor
+### File: beauo.style/Components/Layout/Timeline.razor
 
 Lines: 1-12
 
@@ -7495,9 +6899,9 @@ Lines: 1-12
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f54696d656c696e654974656d2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f54696d656c696e654974656d2e72617a6f72"></a>
 
-### File: beauo/Components/Layout/TimelineItem.razor
+### File: beauo.style/Components/Layout/TimelineItem.razor
 
 Lines: 1-20
 
@@ -7524,9 +6928,9 @@ Lines: 1-20
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f4c61796f75742f54696d656c696e654974656d2e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f54696d656c696e654974656d2e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Layout/TimelineItem.razor.scss
+### File: beauo.style/Components/Layout/TimelineItem.razor.scss
 
 Lines: 1-18
 
@@ -7551,9 +6955,9 @@ Lines: 1-18
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5368617065732f53686170652e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5368617065732f53686170652e72617a6f72"></a>
 
-### File: beauo/Components/Shapes/Shape.razor
+### File: beauo.style/Components/Shapes/Shape.razor
 
 Lines: 1-21
 
@@ -7582,9 +6986,9 @@ Lines: 1-21
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5368617065732f53686170652e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5368617065732f53686170652e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Shapes/Shape.razor.scss
+### File: beauo.style/Components/Shapes/Shape.razor.scss
 
 Lines: 1-9
 
@@ -7600,9 +7004,9 @@ div {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f44617465546578742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f44617465546578742e72617a6f72"></a>
 
-### File: beauo/Components/Typography/DateText.razor
+### File: beauo.style/Components/Typography/DateText.razor
 
 Lines: 1-18
 
@@ -7627,9 +7031,9 @@ Lines: 1-18
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f48656164696e672e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f48656164696e672e72617a6f72"></a>
 
-### File: beauo/Components/Typography/Heading.razor
+### File: beauo.style/Components/Typography/Heading.razor
 
 Lines: 1-46
 
@@ -7682,9 +7086,9 @@ else
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973742e72617a6f72"></a>
 
-### File: beauo/Components/Typography/InlineList.razor
+### File: beauo.style/Components/Typography/InlineList.razor
 
 Lines: 1-7
 
@@ -7698,9 +7102,9 @@ Lines: 1-7
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973742e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973742e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Typography/InlineList.razor.scss
+### File: beauo.style/Components/Typography/InlineList.razor.scss
 
 Lines: 0-0
 
@@ -7708,9 +7112,9 @@ Lines: 0-0
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973744974656d2e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f496e6c696e654c6973744974656d2e72617a6f72"></a>
 
-### File: beauo/Components/Typography/InlineListItem.razor
+### File: beauo.style/Components/Typography/InlineListItem.razor
 
 Lines: 1-7
 
@@ -7724,9 +7128,9 @@ Lines: 1-7
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f5061726167726170682e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f5061726167726170682e72617a6f72"></a>
 
-### File: beauo/Components/Typography/Paragraph.razor
+### File: beauo.style/Components/Typography/Paragraph.razor
 
 Lines: 1-14
 
@@ -7747,9 +7151,9 @@ Lines: 1-14
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f5061726167726170682e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f5061726167726170682e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Typography/Paragraph.razor.scss
+### File: beauo.style/Components/Typography/Paragraph.razor.scss
 
 Lines: 1-3
 
@@ -7759,9 +7163,9 @@ p {
 }
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f546578742e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f546578742e72617a6f72"></a>
 
-### File: beauo/Components/Typography/Text.razor
+### File: beauo.style/Components/Typography/Text.razor
 
 Lines: 1-16
 
@@ -7785,9 +7189,9 @@ Lines: 1-16
 
 ```
 
-<a id="source-626561756f2f436f6d706f6e656e74732f5479706f6772617068792f546578742e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f546578742e72617a6f722e73637373"></a>
 
-### File: beauo/Components/Typography/Text.razor.scss
+### File: beauo.style/Components/Typography/Text.razor.scss
 
 Lines: 1-55
 
@@ -7849,9 +7253,9 @@ Lines: 1-55
 }
 ```
 
-<a id="source-626561756f2f44657369676e546f6b656e732f746f6b656e732e6a736f6e"></a>
+<a id="source-626561756f2e7374796c652f44657369676e546f6b656e732f746f6b656e732e6a736f6e"></a>
 
-### File: beauo/DesignTokens/tokens.json
+### File: beauo.style/DesignTokens/tokens.json
 
 Lines: 1-221
 
@@ -8080,9 +7484,9 @@ Lines: 1-221
 
 ```
 
-<a id="source-626561756f2f476c6f62616c496d706f7274732e6373"></a>
+<a id="source-626561756f2e7374796c652f476c6f62616c496d706f7274732e6373"></a>
 
-### File: beauo/GlobalImports.cs
+### File: beauo.style/GlobalImports.cs
 
 Lines: 1-1
 
@@ -8090,9 +7494,9 @@ Lines: 1-1
 ﻿
 ```
 
-<a id="source-626561756f2f5374796c65732f5f746f6b656e732e73637373"></a>
+<a id="source-626561756f2e7374796c652f5374796c65732f5f746f6b656e732e73637373"></a>
 
-### File: beauo/Styles/_tokens.scss
+### File: beauo.style/Styles/_tokens.scss
 
 Lines: 1-11
 
@@ -8111,9 +7515,9 @@ Lines: 1-11
 
 ```
 
-<a id="source-626561756f2f5374796c65732f626173652e73637373"></a>
+<a id="source-626561756f2e7374796c652f5374796c65732f626173652e73637373"></a>
 
-### File: beauo/Styles/base.scss
+### File: beauo.style/Styles/base.scss
 
 Lines: 1-26
 
@@ -8146,9 +7550,9 @@ body {
 }
 ```
 
-<a id="source-626561756f2f5374796c65732f636f6c6f72732e73637373"></a>
+<a id="source-626561756f2e7374796c652f5374796c65732f636f6c6f72732e73637373"></a>
 
-### File: beauo/Styles/colors.scss
+### File: beauo.style/Styles/colors.scss
 
 Lines: 1-45
 
@@ -8200,9 +7604,9 @@ $semantic-dark: ();
 }
 ```
 
-<a id="source-626561756f2f5374796c65732f636f6d6d6f6e2e73637373"></a>
+<a id="source-626561756f2e7374796c652f5374796c65732f636f6d6d6f6e2e73637373"></a>
 
-### File: beauo/Styles/common.scss
+### File: beauo.style/Styles/common.scss
 
 Lines: 1-69
 
@@ -8278,9 +7682,9 @@ $sizes: ();
 }
 ```
 
-<a id="source-626561756f2f5374796c65732f6c6f61642e73637373"></a>
+<a id="source-626561756f2e7374796c652f5374796c65732f6c6f61642e73637373"></a>
 
-### File: beauo/Styles/load.scss
+### File: beauo.style/Styles/load.scss
 
 Lines: 1-3
 
@@ -8291,9 +7695,9 @@ Lines: 1-3
 
 ```
 
-<a id="source-626561756f2f54797065466f72776172646572732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065466f72776172646572732e6373"></a>
 
-### File: beauo/TypeForwarders.cs
+### File: beauo.style/TypeForwarders.cs
 
 Lines: 1-17
 
@@ -8318,9 +7722,9 @@ using System.Runtime.CompilerServices;
 
 ```
 
-<a id="source-626561756f2f54797065732f436f6e74656e74732f5368617065436f6e74656e742e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f436f6e74656e74732f5368617065436f6e74656e742e6373"></a>
 
-### File: beauo/Types/Contents/ShapeContent.cs
+### File: beauo.style/Types/Contents/ShapeContent.cs
 
 Lines: 1-5
 
@@ -8332,9 +7736,9 @@ namespace Beauo.Types.Contents;
 public record ShapeContent(BgColorVar Color, string Text);
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f426173652f437373436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f437373436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Base/CssClass.cs
+### File: beauo.style/Types/Style/Base/CssClass.cs
 
 Lines: 1-14
 
@@ -8355,9 +7759,9 @@ internal sealed class CssVariableClass(string displayText) : CssClass(displayTex
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f426173652f437373436f6c6f722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f437373436f6c6f722e6373"></a>
 
-### File: beauo/Types/Style/Base/CssColor.cs
+### File: beauo.style/Types/Style/Base/CssColor.cs
 
 Lines: 1-6
 
@@ -8370,9 +7774,9 @@ public abstract class CssColor(string name, string prefix, string className) : C
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f426173652f43737350726f70657274792e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f43737350726f70657274792e6373"></a>
 
-### File: beauo/Types/Style/Base/CssProperty.cs
+### File: beauo.style/Types/Style/Base/CssProperty.cs
 
 Lines: 1-10
 
@@ -8389,9 +7793,9 @@ public sealed partial class CssProperty
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f426173652f43737356616c75652e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f43737356616c75652e6373"></a>
 
-### File: beauo/Types/Style/Base/CssValue.cs
+### File: beauo.style/Types/Style/Base/CssValue.cs
 
 Lines: 1-25
 
@@ -8424,9 +7828,9 @@ public sealed class CssValue
 
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f426173652f4373735661726961626c652e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f4373735661726961626c652e6373"></a>
 
-### File: beauo/Types/Style/Base/CssVariable.cs
+### File: beauo.style/Types/Style/Base/CssVariable.cs
 
 Lines: 1-17
 
@@ -8450,9 +7854,9 @@ public abstract class CssVariable
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f4275696c646572732f437373436c6173734275696c6465722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f4275696c646572732f437373436c6173734275696c6465722e6373"></a>
 
-### File: beauo/Types/Style/Builders/CssClassBuilder.cs
+### File: beauo.style/Types/Style/Builders/CssClassBuilder.cs
 
 Lines: 1-30
 
@@ -8490,9 +7894,9 @@ public sealed class CssClassBuilder
 
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f4275696c646572732f4373735374796c654275696c6465722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f4275696c646572732f4373735374796c654275696c6465722e6373"></a>
 
-### File: beauo/Types/Style/Builders/CssStyleBuilder.cs
+### File: beauo.style/Types/Style/Builders/CssStyleBuilder.cs
 
 Lines: 1-25
 
@@ -8525,9 +7929,9 @@ public sealed class CssStyleBuilder
 
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f416c69676e4974656d73436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f416c69676e4974656d73436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/AlignItemsClass.cs
+### File: beauo.style/Types/Style/Classes/AlignItemsClass.cs
 
 Lines: 1-10
 
@@ -8544,9 +7948,9 @@ public sealed partial class AlignItemsClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f476170436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f476170436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/GapClass.cs
+### File: beauo.style/Types/Style/Classes/GapClass.cs
 
 Lines: 1-9
 
@@ -8562,9 +7966,9 @@ public sealed partial class GapClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f4a757374696679436f6e74656e74436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f4a757374696679436f6e74656e74436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/JustifyContentClass.cs
+### File: beauo.style/Types/Style/Classes/JustifyContentClass.cs
 
 Lines: 1-10
 
@@ -8581,9 +7985,9 @@ public sealed partial class JustifyContentClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f5368617065436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f5368617065436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/ShapeClass.cs
+### File: beauo.style/Types/Style/Classes/ShapeClass.cs
 
 Lines: 1-10
 
@@ -8600,9 +8004,9 @@ public sealed partial class ShapeClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f53797374656d437373436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f53797374656d437373436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/SystemCssClass.cs
+### File: beauo.style/Types/Style/Classes/SystemCssClass.cs
 
 Lines: 1-10
 
@@ -8620,9 +8024,9 @@ public sealed partial class SystemCssClass : CssClass
 
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f54657874416c69676e436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f54657874416c69676e436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/TextAlignClass.cs
+### File: beauo.style/Types/Style/Classes/TextAlignClass.cs
 
 Lines: 1-10
 
@@ -8639,9 +8043,9 @@ public sealed partial class TextAlignClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f436c61737365732f5465787453697a65436c6173732e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f5465787453697a65436c6173732e6373"></a>
 
-### File: beauo/Types/Style/Classes/TextSizeClass.cs
+### File: beauo.style/Types/Style/Classes/TextSizeClass.cs
 
 Lines: 1-10
 
@@ -8658,9 +8062,9 @@ public sealed partial class TextSizeClass : CssClass
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f5661726961626c65732f4267436f6c6f725661722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f5661726961626c65732f4267436f6c6f725661722e6373"></a>
 
-### File: beauo/Types/Style/Variables/BgColorVar.cs
+### File: beauo.style/Types/Style/Variables/BgColorVar.cs
 
 Lines: 1-11
 
@@ -8678,9 +8082,9 @@ public sealed partial class BgColorVar : CssColor
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f5661726961626c65732f4667436f6c6f725661722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f5661726961626c65732f4667436f6c6f725661722e6373"></a>
 
-### File: beauo/Types/Style/Variables/FgColorVar.cs
+### File: beauo.style/Types/Style/Variables/FgColorVar.cs
 
 Lines: 1-12
 
@@ -8699,9 +8103,9 @@ public sealed partial class FgColorVar : CssColor
 }
 ```
 
-<a id="source-626561756f2f54797065732f5374796c652f5661726961626c65732f53697a655661722e6373"></a>
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f5661726961626c65732f53697a655661722e6373"></a>
 
-### File: beauo/Types/Style/Variables/SizeVar.cs
+### File: beauo.style/Types/Style/Variables/SizeVar.cs
 
 Lines: 1-10
 
@@ -8718,9 +8122,9 @@ public sealed partial class SizeVar : CssVariable
 }
 ```
 
-<a id="source-626561756f2f5f496d706f7274732e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f5f496d706f7274732e72617a6f72"></a>
 
-### File: beauo/_Imports.razor
+### File: beauo.style/_Imports.razor
 
 Lines: 1-7
 
@@ -8735,31 +8139,32 @@ Lines: 1-7
 
 ```
 
-<a id="source-626561756f2f626561756f2e637370726f6a"></a>
+<a id="source-626561756f2e7374796c652f626561756f2e7374796c652e637370726f6a"></a>
 
-### File: beauo/beauo.csproj
+### File: beauo.style/beauo.style.csproj
 
-Lines: 1-53
+Lines: 1-54
 
 ```text
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <AssemblyName>beauo</AssemblyName>
-    <PackageId>beauo</PackageId>
+    <AssemblyName>beauo.style</AssemblyName>
+    <PackageId>beauo.style</PackageId>
     <RootNamespace>Beauo</RootNamespace>
     <Version>1.0.0</Version>
     <Authors>JHunter101</Authors>
     <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Blazor components and styling for Beauo.</Description>
   </PropertyGroup>
 
   <PropertyGroup>
-   <PackageIcon>icon.png</PackageIcon>
+   <PackageIcon>beauo.png</PackageIcon>
    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-   <None Include="../icon.png" Pack="true" PackagePath="\" />
+   <None Include="../beauo.png" Pack="true" PackagePath="\" />
    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 	
@@ -8770,7 +8175,7 @@ Lines: 1-53
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
-    <ProjectReference Include="..\beauo.Core\beauo.Core.csproj" />
+    <ProjectReference Include="..\beauo\beauo.csproj" />
     <ProjectReference Include="..\tools\Beauo.DesignTokens.Generator\Beauo.DesignTokens.Generator.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
@@ -8794,6 +8199,612 @@ Lines: 1-53
 		</ItemGroup>
 	</Target>
 
+</Project>
+
+```
+
+<a id="source-626561756f2f53657276696365732f52616e646f6d2f4952616e646f6d536f757263652e6373"></a>
+
+### File: beauo/Services/Random/IRandomSource.cs
+
+Lines: 1-8
+
+```text
+namespace Beauo.Random;
+
+public interface IRandomSource
+{
+    int NextInt(int minInclusive, int maxExclusive);
+
+    double NextDouble();
+}
+```
+
+<a id="source-626561756f2f53657276696365732f52616e646f6d2f52616e646f6d536f75726365457874656e73696f6e732e6373"></a>
+
+### File: beauo/Services/Random/RandomSourceExtensions.cs
+
+Lines: 1-20
+
+```text
+namespace Beauo.Random;
+
+public static class RandomSourceExtensions
+{
+    public static void Shuffle<T>(this IRandomSource rng, IList<T> items)
+    {
+        for (int i = items.Count - 1; i > 0; i--)
+        {
+            int j = rng.NextInt(0, i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
+    }
+
+    public static T PickOne<T>(this IRandomSource rng, IReadOnlyList<T> items)
+    {
+        return items.Count == 0
+            ? throw new InvalidOperationException("Cannot pick from an empty collection.")
+            : items[rng.NextInt(0, items.Count)];
+    }
+}
+```
+
+<a id="source-626561756f2f53657276696365732f52616e646f6d2f53656564656452616e646f6d2e6373"></a>
+
+### File: beauo/Services/Random/SeededRandom.cs
+
+Lines: 1-18
+
+```text
+namespace Beauo.Random;
+
+public sealed class SeededRandom : IRandomSource
+{
+    private readonly System.Random _random;
+
+    public SeededRandom(int? seed = null)
+    {
+        Seed = seed ?? System.Random.Shared.Next();
+        _random = new System.Random(Seed);
+    }
+
+    public int Seed { get; }
+
+    public int NextInt(int minInclusive, int maxExclusive) => _random.Next(minInclusive, maxExclusive);
+
+    public double NextDouble() => _random.NextDouble();
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53657269616c697a6174696f6e2f536d617274456e756d4a736f6e436f6e766572746572466163746f72792e6373"></a>
+
+### File: beauo/Services/Serialization/SmartEnumJsonConverterFactory.cs
+
+Lines: 1-58
+
+```text
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Beauo.Primitives;
+
+namespace Beauo.Serialization;
+
+public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
+{
+    public override bool CanConvert(Type typeToConvert) => FindSmartEnumRoot(typeToConvert) is not null;
+
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+    {
+        Type enumRoot = FindSmartEnumRoot(typeToConvert)!;
+        Type converterType = typeof(SmartEnumJsonConverter<>).MakeGenericType(enumRoot);
+        return (JsonConverter)Activator.CreateInstance(converterType)!;
+    }
+
+    private static Type? FindSmartEnumRoot(Type type)
+    {
+        Type? current = type;
+        while (current is not null && current != typeof(object))
+        {
+            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(SmartEnum<>))
+            {
+                return current.GetGenericArguments()[0];
+            }
+
+            current = current.BaseType;
+        }
+
+        return null;
+    }
+
+    private sealed class SmartEnumJsonConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>
+        : JsonConverter<TEnum>
+        where TEnum : SmartEnum<TEnum>
+    {
+        public override bool CanConvert(Type typeToConvert)
+            => typeof(TEnum).IsAssignableFrom(typeToConvert);
+
+        public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.String)
+            {
+                throw new JsonException($"Expected string code for {typeof(TEnum).Name}.");
+            }
+
+            string? code = reader.GetString();
+            return SmartEnum<TEnum>.TryFromCode(code, out TEnum? value)
+                ? value
+                : throw new JsonException($"Unknown {typeof(TEnum).Name} code '{code}'.");
+        }
+
+        public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Code);
+    }
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f4953746174654e6f7469666965722e6373"></a>
+
+### File: beauo/Services/State/IStateNotifier.cs
+
+Lines: 1-6
+
+```text
+namespace Beauo.State;
+
+public interface IStateNotifier
+{
+    event Action? Changed;
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f49537461746550657273697374656e63652e6373"></a>
+
+### File: beauo/Services/State/IStatePersistence.cs
+
+Lines: 1-15
+
+```text
+namespace Beauo.State;
+
+public sealed record PersistedStorePayload<TState>(
+    TState State,
+    IReadOnlyList<LogEntry> Log,
+    IReadOnlyList<TState> UndoHistory);
+
+public interface IStatePersistence<TState>
+{
+    Task SaveAsync(string key, PersistedStorePayload<TState> payload, CancellationToken ct = default);
+
+    Task<PersistedStorePayload<TState>?> LoadAsync(string key, CancellationToken ct = default);
+
+    Task ClearAsync(string key, CancellationToken ct = default);
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f4c6f67456e7472792e6373"></a>
+
+### File: beauo/Services/State/LogEntry.cs
+
+Lines: 1-7
+
+```text
+namespace Beauo.State;
+
+public sealed record LogEntry(
+    DateTimeOffset Timestamp,
+    string Action,
+    string Summary,
+    bool IsUndo = false);
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f4f627365727661626c6553746f72652e6373"></a>
+
+### File: beauo/Services/State/ObservableStore.cs
+
+Lines: 1-72
+
+```text
+namespace Beauo.State;
+
+public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
+    where TState : notnull
+{
+    private readonly Stack<TState> _undo = new();
+    private readonly List<LogEntry> _log = [];
+
+    public TState State { get; private set; } = initialState;
+    public IReadOnlyList<LogEntry> Log => _log.AsReadOnly();
+    public bool CanUndo => _undo.Count > 0;
+
+    public event Action? Changed;
+
+    public bool Undo()
+    {
+        if (_undo.Count == 0)
+        {
+            return false;
+        }
+
+        State = _undo.Pop();
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
+        Changed?.Invoke();
+        return true;
+    }
+
+    public PersistedStorePayload<TState> ExportSnapshot()
+        => new(State, [.. _log], _undo.Reverse().ToList());
+
+    public void ImportSnapshot(PersistedStorePayload<TState> payload)
+    {
+        _undo.Clear();
+        foreach (TState entry in payload.UndoHistory)
+        {
+            _undo.Push(entry);
+        }
+
+        _log.Clear();
+        _log.AddRange(payload.Log);
+        State = payload.State;
+        Changed?.Invoke();
+    }
+
+    protected void Commit(Func<TState, TState> transition, string action, string summary)
+    {
+        TState previous = State;
+        TState next = transition(previous);
+        if (EqualityComparer<TState>.Default.Equals(previous, next))
+        {
+            return;
+        }
+
+        _undo.Push(previous);
+        State = next;
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
+        Changed?.Invoke();
+    }
+
+    protected void Reset(TState next, string action, string summary, bool clearLog = true)
+    {
+        _undo.Clear();
+        if (clearLog)
+        {
+            _log.Clear();
+        }
+
+        State = next;
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
+        Changed?.Invoke();
+    }
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f50656e64696e674974656d2e6373"></a>
+
+### File: beauo/Services/State/PendingItem.cs
+
+Lines: 1-6
+
+```text
+namespace Beauo.State;
+
+public sealed record PendingItem<TKey, TItem>(
+    Guid InstanceId,
+    TKey SourceKey,
+    TItem Item);
+```
+
+<a id="source-626561756f2f54797065732f436f6c6c656374696f6e732f4261672e6373"></a>
+
+### File: beauo/Types/Collections/Bag.cs
+
+Lines: 1-40
+
+```text
+using System.Text.Json.Serialization;
+using Beauo.Random;
+
+namespace Beauo.Collections;
+
+public sealed record Bag<T>(
+    IReadOnlyList<T> Items,
+    IReadOnlyList<T> DiscardPile,
+    IReadOnlyList<T> BurnedPile)
+{
+    [JsonIgnore] public int Count => Items.Count;
+    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
+
+    public static Bag<T> Create(IEnumerable<T> items)
+        => new([.. items], [], []);
+
+    public Bag<T> Refill()
+        => DiscardPile.Count == 0
+            ? this
+            : this with { Items = [.. Items, .. DiscardPile], DiscardPile = [] };
+
+    public (Bag<T> Bag, T? Item) Draw(IRandomSource rng, bool refillIfEmpty = false)
+    {
+        Bag<T> source = Items.Count == 0 && refillIfEmpty ? Refill() : this;
+        if (source.Items.Count == 0)
+        {
+            return (source, default);
+        }
+
+        int index = rng.NextInt(0, source.Items.Count);
+        var next = source.Items.ToList();
+        T? item = next[index];
+        next.RemoveAt(index);
+        return (source with { Items = next }, item);
+    }
+
+    public Bag<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
+    public Bag<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
+    public Bag<T> Return(T item) => this with { Items = [.. Items, item] };
+}
+```
+
+<a id="source-626561756f2f54797065732f436f6c6c656374696f6e732f4465636b2e6373"></a>
+
+### File: beauo/Types/Collections/Deck.cs
+
+Lines: 1-80
+
+```text
+using System.Text.Json.Serialization;
+using Beauo.Random;
+
+namespace Beauo.Collections;
+
+public sealed record Deck<T>(
+    IReadOnlyList<T> Items,
+    IReadOnlyList<T> DiscardPile,
+    IReadOnlyList<T> BurnedPile)
+{
+    [JsonIgnore] public int Count => Items.Count;
+    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
+
+    public static Deck<T> Create(IEnumerable<T> items, IRandomSource? shuffleWith = null)
+    {
+        var list = items.ToList();
+        shuffleWith?.Shuffle(list);
+        return new Deck<T>(list, [], []);
+    }
+
+    public Deck<T> Shuffle(IRandomSource rng)
+    {
+        var next = Items.ToList();
+        rng.Shuffle(next);
+        return this with { Items = next };
+    }
+
+    public Deck<T> ReshuffleDiscards(IRandomSource rng)
+    {
+        if (DiscardPile.Count == 0)
+        {
+            return this;
+        }
+
+        var combined = Items.Concat(DiscardPile).ToList();
+        rng.Shuffle(combined);
+        return this with { Items = combined, DiscardPile = [] };
+    }
+
+    public (Deck<T> Deck, T? Item) DrawTop(IRandomSource? reshuffleIfEmpty = null)
+    {
+        Deck<T> source = Items.Count == 0 && reshuffleIfEmpty is not null
+            ? ReshuffleDiscards(reshuffleIfEmpty)
+            : this;
+
+        if (source.Items.Count == 0)
+        {
+            return (source, default);
+        }
+
+        var next = source.Items.ToList();
+        T? item = next[^1];
+        next.RemoveAt(next.Count - 1);
+        return (source with { Items = next }, item);
+    }
+
+    public (Deck<T> Deck, T? Item) DrawBottom()
+    {
+        if (Items.Count == 0)
+        {
+            return (this, default);
+        }
+
+        var next = Items.ToList();
+        T? item = next[0];
+        next.RemoveAt(0);
+        return (this with { Items = next }, item);
+    }
+
+    public Deck<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
+    public Deck<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
+    public Deck<T> PutOnTop(T item) => this with { Items = [.. Items, item] };
+    public Deck<T> PutOnBottom(T item) => this with { Items = [item, .. Items] };
+    public Deck<T> Return(T item, IRandomSource rng)
+    {
+        var next = Items.ToList();
+        next.Insert(rng.NextInt(0, next.Count + 1), item);
+        return this with { Items = next };
+    }
+}
+```
+
+<a id="source-626561756f2f54797065732f5072696d6974697665732f436f646552656769737472792e6373"></a>
+
+### File: beauo/Types/Primitives/CodeRegistry.cs
+
+Lines: 1-41
+
+```text
+namespace Beauo.Primitives;
+
+public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
+{
+    private readonly Dictionary<string, T> _items;
+
+    public CodeRegistry(IEnumerable<T> items)
+    {
+        _items = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (T item in items)
+        {
+            if (!_items.TryAdd(item.Code, item))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate {typeof(T).Name} code '{item.Code}'.");
+            }
+        }
+    }
+
+    public IReadOnlyCollection<T> All => _items.Values;
+
+    public bool Contains(string? code)
+        => !string.IsNullOrWhiteSpace(code) && _items.ContainsKey(code.Trim());
+
+    public bool TryGet(string? code, out T item)
+    {
+        if (!string.IsNullOrWhiteSpace(code) && _items.TryGetValue(code.Trim(), out T? match))
+        {
+            item = match;
+            return true;
+        }
+
+        item = null!;
+        return false;
+    }
+
+    public T Get(string code)
+        => TryGet(code, out T? item)
+            ? item
+            : throw new KeyNotFoundException($"Unknown {typeof(T).Name} code '{code}'.");
+}
+```
+
+<a id="source-626561756f2f54797065732f5072696d6974697665732f536d617274456e756d2e6373"></a>
+
+### File: beauo/Types/Primitives/SmartEnum.cs
+
+Lines: 1-89
+
+```text
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
+namespace Beauo.Primitives;
+
+public interface ICodeDisplayable
+{
+    string Code { get; }
+    string DisplayText { get; }
+}
+
+public abstract class SmartEnum<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TSelf>
+    : ICodeDisplayable, IEquatable<TSelf>
+    where TSelf : SmartEnum<TSelf>
+{
+    private static readonly Lazy<FrozenDictionary<string, TSelf>> ByCode = new(BuildLookup);
+
+    protected SmartEnum(string code, string displayText)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayText);
+
+        Code = code.Trim();
+        DisplayText = displayText;
+    }
+
+    public string Code { get; }
+    public string DisplayText { get; }
+
+    public static IReadOnlyCollection<TSelf> All => ByCode.Value.Values;
+
+    public static bool TryFromCode(string? code, [NotNullWhen(true)] out TSelf? value)
+    {
+        if (!string.IsNullOrWhiteSpace(code) && ByCode.Value.TryGetValue(code.Trim(), out TSelf? match))
+        {
+            value = match;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    public static TSelf FromCode(string code)
+        => TryFromCode(code, out TSelf? value)
+            ? value
+            : throw new ArgumentException($"Unknown {typeof(TSelf).Name} code '{code}'.", nameof(code));
+
+    public bool Equals(TSelf? other)
+        => other is not null && string.Equals(Code, other.Code, StringComparison.OrdinalIgnoreCase);
+
+    public override bool Equals(object? obj) => obj is TSelf other && Equals(other);
+
+    public override int GetHashCode()
+        => StringComparer.OrdinalIgnoreCase.GetHashCode(Code);
+
+    public override string ToString() => DisplayText;
+
+    public static bool operator ==(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => Equals(left, right);
+
+    public static bool operator !=(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => !Equals(left, right);
+
+    private static FrozenDictionary<string, TSelf> BuildLookup()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(TSelf).TypeHandle);
+
+        var lookup = new Dictionary<string, TSelf>(StringComparer.OrdinalIgnoreCase);
+        FieldInfo[] fields = typeof(TSelf).GetFields(
+            BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+
+        foreach (FieldInfo field in fields)
+        {
+            if (field.GetValue(null) is not TSelf instance)
+            {
+                continue;
+            }
+
+            if (!lookup.TryAdd(instance.Code, instance))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate {typeof(TSelf).Name} code '{instance.Code}'.");
+            }
+        }
+
+        return lookup.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    }
+}
+```
+
+<a id="source-626561756f2f626561756f2e637370726f6a"></a>
+
+### File: beauo/beauo.csproj
+
+Lines: 1-19
+
+```text
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>beauo</AssemblyName>
+    <RootNamespace>Beauo</RootNamespace>
+    <PackageId>beauo</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>JHunter101</Authors>
+    <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Framework-independent collections, primitives, and services for Beauo backend projects.</Description>
+    <PackageIcon>beauo.core.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../beauo.core.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>
 
 ```
