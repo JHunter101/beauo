@@ -15622,7 +15622,7 @@ From applying TDD to TDD skill itself (2025-10-03):
 
 ### File: README.md
 
-Lines: 1-40
+Lines: 1-52
 
 ````markdown
 # beauo
@@ -15635,7 +15635,19 @@ A reusable Blazor component library with integrated styling.
 
 ## 📦 Installation
 
-Install the main package via the .NET CLI or NuGet Package Manager.
+Install the Blazor components and styling:
+
+```shell
+dotnet add package beauo
+```
+
+For framework-independent collections, primitives, and services in backend projects, install Core instead:
+
+```shell
+dotnet add package beauo.Core
+```
+
+The `beauo` package depends on `beauo.Core`, so Blazor projects can continue installing only `beauo`.
 
 ## SVG icons
 
@@ -15665,6 +15677,27 @@ var styles = new CssStyleBuilder()
 ```
 
 `CssClassBuilder` accepts CSS class tokens, while `CssStyleBuilder` takes a typed `CssProperty` and validated `CssValue`. `SmartEnum<T>` remains for coded domain values; CSS tokens use generated catalogs instead of runtime enumeration/reflection.
+
+````
+
+<a id="source-626561756f2e436f72652f524541444d452e6d64"></a>
+
+### File: beauo.Core/README.md
+
+Lines: 1-11
+
+````markdown
+# Beauo.Core
+
+Framework-independent collections, primitives, and services for Beauo backend projects.
+
+Install the package with the .NET CLI:
+
+```shell
+dotnet add package beauo.Core
+```
+
+This package targets .NET 11 and does not depend on ASP.NET Core Components. The Blazor components and styling remain in the `beauo` package.
 
 ````
 
