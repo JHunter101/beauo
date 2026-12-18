@@ -24,6 +24,11 @@ jobs:
       - name: Install pyragify
         run: pip install pyragify
 
+      - name: Clear previous Pyragify output
+        run: |
+          rm -rf docs/pyragify
+          mkdir -p docs/pyragify
+
       - name: Run pyragify
         run: |
           cat <<'EOF' > pyragify.yaml

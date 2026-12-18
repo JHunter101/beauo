@@ -3,11 +3,13 @@
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".github/workflows/build-and-publish.yml" />
+    <File Path=".github/workflows/pyragify.yml" />
     <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
     <File Path="LICENSE.txt" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="beauo.Stories/beauo.stories.csproj" />
+  <Project Path="beauo.Tests/beauo.Tests.csproj" />
   <Project Path="beauo/beauo.csproj" />
   <Project Path="Web.Client/Web.Client.csproj" />
 </Solution>

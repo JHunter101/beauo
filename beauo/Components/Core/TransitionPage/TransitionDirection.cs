@@ -1,4 +1,4 @@
-﻿namespace Web.Client.Pages;
+﻿namespace Beauo.Components.Core.TransitionPage;
 
 public enum TransitionDirection
 {

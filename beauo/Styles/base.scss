@@ -1,3 +1,5 @@
+@use "tokens" as tokens;
+
 @import url('https://fonts.cdnfonts.com/css/sf-pro-display');
 
 :root {
@@ -13,18 +15,12 @@ html {
 *::after {
     box-sizing: border-box;
     margin: 0;
-    font: inherit;
     color: inherit;
 }
 
 body {
-    background: rgba(var(--rgb-main-bg), 1);
+    background: rgba(var(#{tokens.variable("BgColorVar", "Main")}), 1);
     font-family: 'SF Pro Display', sans-serif;
     line-height: 1.5;
-    color: rgba(var(--rgb-main-fg), 1);
-}
-
-p,
-label {
-    display: inline-block;
+    color: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 1);
 }

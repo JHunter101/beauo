@@ -1,9 +1,9 @@
-﻿@typeparam TKey where TKey : struct, Enum
+@typeparam TKey where TKey : struct, Enum
 @implements IDisposable
 
 @if (IsRelevant)
 {
-	<div class="page-transition-panel @GetStateClass()">
+	<div class="@ClassNames">
 		@ChildContent
 	</div>
 }
@@ -29,26 +29,28 @@
 
 	private void OnParentStateChanged() => InvokeAsync(StateHasChanged);
 
-	private string GetStateClass()
+	private CssClass DirectionClass => Parent.Direction == TransitionDirection.Forward
+		? SystemCssClass.Forward
+		: SystemCssClass.Backward;
+
+	private string ClassNames
 	{
-		if (Parent is null)
+		get
 		{
-			return string.Empty;
+			var classes = new CssClassBuilder().Add(SystemCssClass.PageTransitionPanel);
+
+			if (Parent.IsExiting(Key))
+			{
+				return classes.Add(SystemCssClass.Exiting).Add(DirectionClass).ToString();
+			}
+
+			if (Parent.IsActive(Key))
+			{
+				return classes.Add(SystemCssClass.Active).Add(DirectionClass).ToString();
+			}
+
+			return classes.ToString();
 		}
-
-		var direction = Parent.Direction.ToString().ToLowerInvariant();
-
-		if (Parent.IsExiting(Key))
-		{
-			return $"exiting {direction}";
-		}
-
-		if (Parent.IsActive(Key))
-		{
-			return $"active {direction}";
-		}
-
-		return string.Empty;
 	}
 
 	public void Dispose()
@@ -60,4 +62,3 @@
 		Parent.UnregisterPage(this);
 	}
 }
-

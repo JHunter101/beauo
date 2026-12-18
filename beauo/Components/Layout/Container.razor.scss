@@ -1,0 +1,12 @@
+@use "../../Styles/tokens" as tokens;
+
+section {
+    .#{tokens.class-name("SystemCssClass", "Header")} {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+    }
+
+    & > .#{tokens.class-name("SystemCssClass", "Content")} {
+        border-top: 1px solid var(#{tokens.variable("FgColorVar", "Light")});
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+    }
+}

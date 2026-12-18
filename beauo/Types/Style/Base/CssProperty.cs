@@ -1,16 +1,10 @@
-﻿namespace Beauo.Types.Style.Base;
+namespace Beauo.Types.Style.Base;
 
-public sealed class CssProperty : Enumeration
+public sealed partial class CssProperty
 {
-    private readonly string _name;
+    private CssProperty(string displayText) => DisplayText = displayText;
 
-    public override string ToString() => _name;
+    public string DisplayText { get; }
 
-    public static readonly CssProperty GridTemplateColumns = new("grid-template-columns");
-    public static readonly CssProperty Width = new("width");
-    public static readonly CssProperty Height = new("height");
-    public static readonly CssProperty BackgroundColor = new("background-color");
-    public static readonly CssProperty Color = new("color");
-
-    private CssProperty(string name) : base(name) => _name = name;
+    public override string ToString() => DisplayText;
 }
