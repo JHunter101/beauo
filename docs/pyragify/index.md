@@ -284,7 +284,7 @@ See metadata.json for the machine-readable manifest. Excluded directories cover 
 - ["beauo/Types/Style/Variables/FgColorVar.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f5661726961626c65732f4667436f6c6f725661722e6373) — lines 1-12; MD5 b7a3838ea2915dca3928d6b37a9e2c75
 - ["beauo/Types/Style/Variables/SizeVar.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f5661726961626c65732f53697a655661722e6373) — lines 1-10; MD5 ae1e2e2688a7414621d72147279acb36
 - ["beauo/_Imports.razor"](other/chunk_0.md#source-626561756f2f5f496d706f7274732e72617a6f72) — lines 1-7; MD5 6f5b5a8e4fea8eae8e626806d2b24862
-- ["beauo/beauo.csproj"](other/chunk_0.md#source-626561756f2f626561756f2e637370726f6a) — lines 1-52; MD5 41357b1bb9f2323aef9b990ad5ff5ed0
+- ["beauo/beauo.csproj"](other/chunk_0.md#source-626561756f2f626561756f2e637370726f6a) — lines 1-52; MD5 7396fe60a73cc2ced9dd97d178c6ed76
 - ["pyragify.yaml"](other/chunk_0.md#source-70797261676966792e79616d6c) — lines 1-72; MD5 7ca9c5cdfa0083e469ddcecae02fa199
 - ["tools/Beauo.DesignTokens.Generator/Beauo.DesignTokens.Generator.csproj"](other/chunk_0.md#source-746f6f6c732f426561756f2e44657369676e546f6b656e732e47656e657261746f722f426561756f2e44657369676e546f6b656e732e47656e657261746f722e637370726f6a) — lines 1-5; MD5 ee0ca3c4cee26db144b2bdc7dc80110d
 - ["tools/Beauo.DesignTokens.Generator/Program.cs"](other/chunk_0.md#source-746f6f6c732f426561756f2e44657369676e546f6b656e732e47656e657261746f722f50726f6772616d2e6373) — lines 1-507; MD5 94dc2b8ff6141ada222645ea81fb0fb7
