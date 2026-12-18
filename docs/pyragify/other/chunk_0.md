@@ -871,40 +871,43 @@ public class ComponentInteractionTests
 
 ### File: beauo.Tests/StoriesExistenceTests.cs
 
-Lines: 1-30
+Lines: 1-34
 
 ```text
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+namespace beauo.Tests;
+
+[TestClass]
 public class StoriesExistenceTests
 {
-    [TestClass]
+    [TestMethod]
     public void AllPublicComponentsHaveStories()
     {
-        var solutionRoot = Path.GetFullPath(Path.Combine("..", ""));
-        var projectRoot = Path.Combine(solutionRoot, "beauo");
-        var components = Directory.GetFiles(Path.Combine(projectRoot, "Components"), "*.razor", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(projectRoot, p).Replace('\', '/'))
+        string solutionRoot = Path.GetFullPath(Path.Combine("..", ""));
+        string projectRoot = Path.Combine(solutionRoot, "beauo");
+        IEnumerable<string> components = Directory.GetFiles(Path.Combine(projectRoot, "Components"), "*.razor", SearchOption.AllDirectories)
+            .Select(p => Path.GetRelativePath(projectRoot, p).Replace("\', " / '))
             .Where(p => !p.Contains("/Internal/") && !p.Contains("\\Internal\\"))
             .ToList();
 
-        var storiesRoot = Path.Combine(solutionRoot, "beauo.stories", "Stories");
+        string storiesRoot = Path.Combine(solutionRoot, "beauo.stories", "Stories");
         var stories = Directory.GetFiles(storiesRoot, "*.stories.razor", SearchOption.AllDirectories)
             .Select(p => Path.GetFileNameWithoutExtension(p).Replace(".stories", ""))
             .ToHashSet();
 
         var missing = components.Where(c =>
         {
-            var file = Path.GetFileNameWithoutExtension(c);
+            string file = Path.GetFileNameWithoutExtension(c);
             return !stories.Contains(file);
         }).ToList();
 
         missing.Count.ShouldBe(0, "Missing stories for components: " + string.Join(", ", missing));
     }
 }
-
 ```
 
 <a id="source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
@@ -938,7 +941,7 @@ Lines: 1-17
 
 ### File: beauo.slnx
 
-Lines: 1-13
+Lines: 1-15
 
 ```text
 <Solution>
@@ -946,11 +949,13 @@ Lines: 1-13
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".github/workflows/build-and-publish.yml" />
+    <File Path=".github/workflows/pyragify.yml" />
     <File Path=".gitignore" />
     <File Path="LICENSE.txt" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="beauo.Stories/beauo.stories.csproj" />
+  <Project Path="beauo.stories/beauo.stories.csproj" />
+  <Project Path="beauo.Tests/beauo.Tests.csproj" />
   <Project Path="beauo/beauo.csproj" />
   <Project Path="Web.Client/Web.Client.csproj" />
 </Solution>
@@ -2208,6 +2213,144 @@ Lines: 1-26
 </Project>
 ```
 
+<a id="source-626561756f2f436f6c6c656374696f6e732f4261672e6373"></a>
+
+### File: beauo/Collections/Bag.cs
+
+Lines: 1-40
+
+```text
+﻿using System.Text.Json.Serialization;
+using Beauo.Random;
+
+namespace Beauo.Collections;
+
+public sealed record Bag<T>(
+    IReadOnlyList<T> Items,
+    IReadOnlyList<T> DiscardPile,
+    IReadOnlyList<T> BurnedPile)
+{
+    [JsonIgnore] public int Count => Items.Count;
+    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
+
+    public static Bag<T> Create(IEnumerable<T> items)
+        => new([.. items], [], []);
+
+    public Bag<T> Refill()
+        => DiscardPile.Count == 0
+            ? this
+            : this with { Items = [.. Items, .. DiscardPile], DiscardPile = [] };
+
+    public (Bag<T> Bag, T? Item) Draw(IRandomSource rng, bool refillIfEmpty = false)
+    {
+        Bag<T> source = Items.Count == 0 && refillIfEmpty ? Refill() : this;
+        if (source.Items.Count == 0)
+        {
+            return (source, default);
+        }
+
+        int index = rng.NextInt(0, source.Items.Count);
+        var next = source.Items.ToList();
+        T? item = next[index];
+        next.RemoveAt(index);
+        return (source with { Items = next }, item);
+    }
+
+    public Bag<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
+    public Bag<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
+    public Bag<T> Return(T item) => this with { Items = [.. Items, item] };
+}
+```
+
+<a id="source-626561756f2f436f6c6c656374696f6e732f4465636b2e6373"></a>
+
+### File: beauo/Collections/Deck.cs
+
+Lines: 1-80
+
+```text
+﻿using System.Text.Json.Serialization;
+using Beauo.Random;
+
+namespace Beauo.Collections;
+
+public sealed record Deck<T>(
+    IReadOnlyList<T> Items,
+    IReadOnlyList<T> DiscardPile,
+    IReadOnlyList<T> BurnedPile)
+{
+    [JsonIgnore] public int Count => Items.Count;
+    [JsonIgnore] public bool IsEmpty => Items.Count == 0;
+
+    public static Deck<T> Create(IEnumerable<T> items, IRandomSource? shuffleWith = null)
+    {
+        var list = items.ToList();
+        shuffleWith?.Shuffle(list);
+        return new Deck<T>(list, [], []);
+    }
+
+    public Deck<T> Shuffle(IRandomSource rng)
+    {
+        var next = Items.ToList();
+        rng.Shuffle(next);
+        return this with { Items = next };
+    }
+
+    public Deck<T> ReshuffleDiscards(IRandomSource rng)
+    {
+        if (DiscardPile.Count == 0)
+        {
+            return this;
+        }
+
+        var combined = Items.Concat(DiscardPile).ToList();
+        rng.Shuffle(combined);
+        return this with { Items = combined, DiscardPile = [] };
+    }
+
+    public (Deck<T> Deck, T? Item) DrawTop(IRandomSource? reshuffleIfEmpty = null)
+    {
+        Deck<T> source = Items.Count == 0 && reshuffleIfEmpty is not null
+            ? ReshuffleDiscards(reshuffleIfEmpty)
+            : this;
+
+        if (source.Items.Count == 0)
+        {
+            return (source, default);
+        }
+
+        var next = source.Items.ToList();
+        T? item = next[^1];
+        next.RemoveAt(next.Count - 1);
+        return (source with { Items = next }, item);
+    }
+
+    public (Deck<T> Deck, T? Item) DrawBottom()
+    {
+        if (Items.Count == 0)
+        {
+            return (this, default);
+        }
+
+        var next = Items.ToList();
+        T? item = next[0];
+        next.RemoveAt(0);
+        return (this with { Items = next }, item);
+    }
+
+    public Deck<T> Discard(T item) => this with { DiscardPile = [.. DiscardPile, item] };
+    public Deck<T> Burn(T item) => this with { BurnedPile = [.. BurnedPile, item] };
+    public Deck<T> PutOnTop(T item) => this with { Items = [.. Items, item] };
+    public Deck<T> PutOnBottom(T item) => this with { Items = [item, .. Items] };
+    public Deck<T> Return(T item, IRandomSource rng)
+    {
+        var next = Items.ToList();
+        next.Insert(rng.NextInt(0, next.Count + 1), item);
+        return this with { Items = next };
+    }
+}
+```
+
 <a id="source-626561756f2f436f6d706f6e656e74732f416e696d6174696f6e732f416e696d6174696f6e57726170706572426173652e6373"></a>
 
 ### File: beauo/Components/Animations/AnimationWrapperBase.cs
@@ -2328,7 +2471,7 @@ $flip-duration: 0.5s;
 
 div {
     &.active {
-        animation: flip var(--flip-animation-duration, $flip-duration) linear;
+        animation: flip var(--flip-duration, $flip-duration) linear;
         animation-delay: var(--flip-stagger-delay, 0s);
         animation-fill-mode: forwards;
     }
@@ -2386,7 +2529,7 @@ $shake-duration: 0.5s;
 
 div {
     &.active {
-        animation: shake var(--shake-animation-duration, $shake-duration) ease-in-out forwards;
+        animation: shake var(--shake-duration, $shake-duration) ease-in-out forwards;
         animation-delay: var(--shake-stagger-delay, 0s);
     }
 }
@@ -2440,6 +2583,58 @@ div {
 @media (prefers-reduced-motion: reduce) {
     .active {
         animation: none;
+    }
+}
+```
+
+<a id="source-626561756f2f436f6d706f6e656e74732f426561756f5265616374697665436f6d706f6e656e742e6373"></a>
+
+### File: beauo/Components/BeauoReactiveComponent.cs
+
+Lines: 1-43
+
+```text
+﻿using Beauo.State;
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Components;
+
+public abstract class BeauoReactiveComponent : ComponentBase, IDisposable
+{
+    private readonly List<IStateNotifier> _subscriptions = [];
+    private bool _disposed;
+
+    protected void Subscribe(IStateNotifier notifier)
+    {
+        if (_subscriptions.Contains(notifier))
+        {
+            return;
+        }
+
+        notifier.Changed += OnSourceChanged;
+        _subscriptions.Add(notifier);
+    }
+
+    private void OnSourceChanged()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public virtual void Dispose()
+    {
+        _disposed = true;
+        foreach (IStateNotifier notifier in _subscriptions)
+        {
+            notifier.Changed -= OnSourceChanged;
+        }
+
+        _subscriptions.Clear();
+        GC.SuppressFinalize(this);
     }
 }
 ```
@@ -3028,13 +3223,11 @@ Lines: 1-22
 
 ### File: beauo/Components/Common/Structure/Grid.razor.scss
 
-Lines: 1-5
+Lines: 1-3
 
 ```text
 .grid {
     display: grid;
-    width: var(--width);
-    grid-template-columns: var(--grid-template-columns);
 }
 ```
 
@@ -3136,21 +3329,28 @@ Lines: 1-13
 
 ### File: beauo/Components/Common/Structure/StackResponsive.razor.scss
 
-Lines: 1-11
+Lines: 1-19
 
 ```text
 div {
     flex: 1;
     display: flex;
     flex-direction: column;
+
+    &.reverse {
+        flex-direction: column-reverse;
+    }
 }
 
 @media (min-width: 768px) {
     div {
         flex-direction: row;
+
+        &.reverse {
+            flex-direction: row-reverse;
+        }
     }
 }
-
 ```
 
 <a id="source-626561756f2f436f6d706f6e656e74732f436f6d6d6f6e2f5374727563747572652f54696d656c696e652e72617a6f72"></a>
@@ -3189,7 +3389,7 @@ Lines: 1-20
 		@Extras
 	</div>
 	
-	<Container Title="Title" Subtitle="Subtitle" ChildContent="ExpandedContent" />
+	<Container Title="@Title" Subtitle="@Subtitle" ChildContent="@ExpandedContent" />
 </StackResponsive>
 
 <HR/>
@@ -3581,7 +3781,7 @@ Lines: 1-79
 Lines: 1-7
 
 ```text
-﻿namespace Web.Client.Pages;
+﻿namespace Beauo.Components.Core.TransitionPage;
 
 public enum TransitionDirection
 {
@@ -3767,7 +3967,7 @@ input[type="checkbox"] {
 
 ### File: beauo/Components/Settings/CheckboxGroup.razor
 
-Lines: 1-53
+Lines: 1-54
 
 ```text
 ﻿@namespace Beauo.Components.Settings
@@ -3781,7 +3981,8 @@ Lines: 1-53
 			var currentOption = option;
 
 			<Checkbox Value="@Values.Contains(currentOption)"
-					  ValueChanged="@(value => ToggleOption(currentOption, value))">
+					  ValueChanged="@(value => ToggleOption(currentOption, value))"
+					  IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
 				@if (ChildContent != null)
 				{
 					@ChildContent(option)
@@ -4137,11 +4338,452 @@ Lines: 1-1
 ﻿
 ```
 
+<a id="source-626561756f2f5072696d6974697665732f436f646552656769737472792e6373"></a>
+
+### File: beauo/Primitives/CodeRegistry.cs
+
+Lines: 1-41
+
+```text
+﻿namespace Beauo.Primitives;
+
+public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
+{
+    private readonly Dictionary<string, T> _items;
+
+    public CodeRegistry(IEnumerable<T> items)
+    {
+        _items = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (T item in items)
+        {
+            if (!_items.TryAdd(item.Code, item))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate {typeof(T).Name} code '{item.Code}'.");
+            }
+        }
+    }
+
+    public IReadOnlyCollection<T> All => _items.Values;
+
+    public bool Contains(string? code)
+        => !string.IsNullOrWhiteSpace(code) && _items.ContainsKey(code.Trim());
+
+    public bool TryGet(string? code, out T item)
+    {
+        if (!string.IsNullOrWhiteSpace(code) && _items.TryGetValue(code.Trim(), out T? match))
+        {
+            item = match;
+            return true;
+        }
+
+        item = null!;
+        return false;
+    }
+
+    public T Get(string code)
+        => TryGet(code, out T? item)
+            ? item
+            : throw new KeyNotFoundException($"Unknown {typeof(T).Name} code '{code}'.");
+}
+```
+
+<a id="source-626561756f2f5072696d6974697665732f536d617274456e756d2e6373"></a>
+
+### File: beauo/Primitives/SmartEnum.cs
+
+Lines: 1-89
+
+```text
+﻿using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
+namespace Beauo.Primitives;
+
+public interface ICodeDisplayable
+{
+    string Code { get; }
+    string DisplayText { get; }
+}
+
+public abstract class SmartEnum<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TSelf>
+    : ICodeDisplayable, IEquatable<TSelf>
+    where TSelf : SmartEnum<TSelf>
+{
+    private static readonly Lazy<FrozenDictionary<string, TSelf>> ByCode = new(BuildLookup);
+
+    protected SmartEnum(string code, string displayText)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayText);
+
+        Code = code.Trim();
+        DisplayText = displayText;
+    }
+
+    public string Code { get; }
+    public string DisplayText { get; }
+
+    public static IReadOnlyCollection<TSelf> All => ByCode.Value.Values;
+
+    public static bool TryFromCode(string? code, [NotNullWhen(true)] out TSelf? value)
+    {
+        if (!string.IsNullOrWhiteSpace(code) && ByCode.Value.TryGetValue(code.Trim(), out TSelf? match))
+        {
+            value = match;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    public static TSelf FromCode(string code)
+        => TryFromCode(code, out TSelf? value)
+            ? value
+            : throw new ArgumentException($"Unknown {typeof(TSelf).Name} code '{code}'.", nameof(code));
+
+    public bool Equals(TSelf? other)
+        => other is not null && string.Equals(Code, other.Code, StringComparison.OrdinalIgnoreCase);
+
+    public override bool Equals(object? obj) => obj is TSelf other && Equals(other);
+
+    public override int GetHashCode()
+        => StringComparer.OrdinalIgnoreCase.GetHashCode(Code);
+
+    public override string ToString() => DisplayText;
+
+    public static bool operator ==(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => Equals(left, right);
+
+    public static bool operator !=(SmartEnum<TSelf>? left, SmartEnum<TSelf>? right) => !Equals(left, right);
+
+    private static FrozenDictionary<string, TSelf> BuildLookup()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(TSelf).TypeHandle);
+
+        var lookup = new Dictionary<string, TSelf>(StringComparer.OrdinalIgnoreCase);
+        FieldInfo[] fields = typeof(TSelf).GetFields(
+            BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
+
+        foreach (FieldInfo field in fields)
+        {
+            if (field.GetValue(null) is not TSelf instance)
+            {
+                continue;
+            }
+
+            if (!lookup.TryAdd(instance.Code, instance))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate {typeof(TSelf).Name} code '{instance.Code}'.");
+            }
+        }
+
+        return lookup.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    }
+}
+```
+
+<a id="source-626561756f2f52616e646f6d2f4952616e646f6d536f757263652e6373"></a>
+
+### File: beauo/Random/IRandomSource.cs
+
+Lines: 1-8
+
+```text
+﻿namespace Beauo.Random;
+
+public interface IRandomSource
+{
+    int NextInt(int minInclusive, int maxExclusive);
+
+    double NextDouble();
+}
+```
+
+<a id="source-626561756f2f52616e646f6d2f52616e646f6d536f75726365457874656e73696f6e732e6373"></a>
+
+### File: beauo/Random/RandomSourceExtensions.cs
+
+Lines: 1-20
+
+```text
+﻿namespace Beauo.Random;
+
+public static class RandomSourceExtensions
+{
+    public static void Shuffle<T>(this IRandomSource rng, IList<T> items)
+    {
+        for (int i = items.Count - 1; i > 0; i--)
+        {
+            int j = rng.NextInt(0, i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
+    }
+
+    public static T PickOne<T>(this IRandomSource rng, IReadOnlyList<T> items)
+    {
+        return items.Count == 0
+            ? throw new InvalidOperationException("Cannot pick from an empty collection.")
+            : items[rng.NextInt(0, items.Count)];
+    }
+}
+```
+
+<a id="source-626561756f2f52616e646f6d2f53656564656452616e646f6d2e6373"></a>
+
+### File: beauo/Random/SeededRandom.cs
+
+Lines: 1-20
+
+```text
+﻿using Beauo.Random;
+
+namespace Core.Shared.Beauo.Random;
+
+public sealed class SeededRandom : IRandomSource
+{
+    private readonly System.Random _random;
+
+    public SeededRandom(int? seed = null)
+    {
+        Seed = seed ?? System.Random.Shared.Next();
+        _random = new System.Random(Seed);
+    }
+
+    public int Seed { get; }
+
+    public int NextInt(int minInclusive, int maxExclusive) => _random.Next(minInclusive, maxExclusive);
+
+    public double NextDouble() => _random.NextDouble();
+}
+```
+
+<a id="source-626561756f2f53657269616c697a6174696f6e2f536d617274456e756d4a736f6e436f6e766572746572466163746f72792e6373"></a>
+
+### File: beauo/Serialization/SmartEnumJsonConverterFactory.cs
+
+Lines: 1-58
+
+```text
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Beauo.Primitives;
+
+namespace Beauo.Serialization;
+
+public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
+{
+    public override bool CanConvert(Type typeToConvert) => FindSmartEnumRoot(typeToConvert) is not null;
+
+    public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+    {
+        Type enumRoot = FindSmartEnumRoot(typeToConvert)!;
+        Type converterType = typeof(SmartEnumJsonConverter<>).MakeGenericType(enumRoot);
+        return (JsonConverter)Activator.CreateInstance(converterType)!;
+    }
+
+    private static Type? FindSmartEnumRoot(Type type)
+    {
+        Type? current = type;
+        while (current is not null && current != typeof(object))
+        {
+            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(SmartEnum<>))
+            {
+                return current.GetGenericArguments()[0];
+            }
+
+            current = current.BaseType;
+        }
+
+        return null;
+    }
+
+    private sealed class SmartEnumJsonConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>
+        : JsonConverter<TEnum>
+        where TEnum : SmartEnum<TEnum>
+    {
+        public override bool CanConvert(Type typeToConvert)
+            => typeof(TEnum).IsAssignableFrom(typeToConvert);
+
+        public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.String)
+            {
+                throw new JsonException($"Expected string code for {typeof(TEnum).Name}.");
+            }
+
+            string? code = reader.GetString();
+            return SmartEnum<TEnum>.TryFromCode(code, out TEnum? value)
+                ? value
+                : throw new JsonException($"Unknown {typeof(TEnum).Name} code '{code}'.");
+        }
+
+        public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Code);
+    }
+}
+```
+
+<a id="source-626561756f2f53746174652f4953746174654e6f7469666965722e6373"></a>
+
+### File: beauo/State/IStateNotifier.cs
+
+Lines: 1-6
+
+```text
+﻿namespace Beauo.State;
+
+public interface IStateNotifier
+{
+    event Action? Changed;
+}
+```
+
+<a id="source-626561756f2f53746174652f49537461746550657273697374656e63652e6373"></a>
+
+### File: beauo/State/IStatePersistence.cs
+
+Lines: 1-15
+
+```text
+﻿namespace Beauo.State;
+
+public sealed record PersistedStorePayload<TState>(
+    TState State,
+    IReadOnlyList<LogEntry> Log,
+    IReadOnlyList<TState> UndoHistory);
+
+public interface IStatePersistence<TState>
+{
+    Task SaveAsync(string key, PersistedStorePayload<TState> payload, CancellationToken ct = default);
+
+    Task<PersistedStorePayload<TState>?> LoadAsync(string key, CancellationToken ct = default);
+
+    Task ClearAsync(string key, CancellationToken ct = default);
+}
+```
+
+<a id="source-626561756f2f53746174652f4c6f67456e7472792e6373"></a>
+
+### File: beauo/State/LogEntry.cs
+
+Lines: 1-7
+
+```text
+﻿namespace Beauo.State;
+
+public sealed record LogEntry(
+    DateTimeOffset Timestamp,
+    string Action,
+    string Summary,
+    bool IsUndo = false);
+```
+
+<a id="source-626561756f2f53746174652f4f627365727661626c6553746f72652e6373"></a>
+
+### File: beauo/State/ObservableStore.cs
+
+Lines: 1-72
+
+```text
+﻿namespace Beauo.State;
+
+public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
+    where TState : notnull
+{
+    private readonly Stack<TState> _undo = new();
+    private readonly List<LogEntry> _log = [];
+
+    public TState State { get; private set; } = initialState;
+    public IReadOnlyList<LogEntry> Log => _log.AsReadOnly();
+    public bool CanUndo => _undo.Count > 0;
+
+    public event Action? Changed;
+
+    public bool Undo()
+    {
+        if (_undo.Count == 0)
+        {
+            return false;
+        }
+
+        State = _undo.Pop();
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
+        Changed?.Invoke();
+        return true;
+    }
+
+    public PersistedStorePayload<TState> ExportSnapshot()
+        => new(State, [.. _log], _undo.Reverse().ToList());
+
+    public void ImportSnapshot(PersistedStorePayload<TState> payload)
+    {
+        _undo.Clear();
+        foreach (TState entry in payload.UndoHistory)
+        {
+            _undo.Push(entry);
+        }
+
+        _log.Clear();
+        _log.AddRange(payload.Log);
+        State = payload.State;
+        Changed?.Invoke();
+    }
+
+    protected void Commit(Func<TState, TState> transition, string action, string summary)
+    {
+        TState previous = State;
+        TState next = transition(previous);
+        if (EqualityComparer<TState>.Default.Equals(previous, next))
+        {
+            return;
+        }
+
+        _undo.Push(previous);
+        State = next;
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
+        Changed?.Invoke();
+    }
+
+    protected void Reset(TState next, string action, string summary, bool clearLog = true)
+    {
+        _undo.Clear();
+        if (clearLog)
+        {
+            _log.Clear();
+        }
+
+        State = next;
+        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
+        Changed?.Invoke();
+    }
+}
+```
+
+<a id="source-626561756f2f53746174652f50656e64696e674974656d2e6373"></a>
+
+### File: beauo/State/PendingItem.cs
+
+Lines: 1-6
+
+```text
+﻿namespace Beauo.State;
+
+public sealed record PendingItem<TKey, TItem>(
+    Guid InstanceId,
+    TKey SourceKey,
+    TItem Item);
+```
+
 <a id="source-626561756f2f5374796c65732f626173652e73637373"></a>
 
 ### File: beauo/Styles/base.scss
 
-Lines: 1-30
+Lines: 1-24
 
 ```text
 @import url('https://fonts.cdnfonts.com/css/sf-pro-display');
@@ -4159,7 +4801,6 @@ html {
 *::after {
     box-sizing: border-box;
     margin: 0;
-    font: inherit;
     color: inherit;
 }
 
@@ -4168,11 +4809,6 @@ body {
     font-family: 'SF Pro Display', sans-serif;
     line-height: 1.5;
     color: rgba(var(--rgb-main-fg), 1);
-}
-
-p,
-label {
-    display: inline-block;
 }
 ```
 
