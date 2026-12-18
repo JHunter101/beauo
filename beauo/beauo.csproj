@@ -30,16 +30,16 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <CssTokenOutputDirectory>$(MSBuildProjectDirectory)\obj\DesignTokens</CssTokenOutputDirectory>
+    <CssTokenOutputDirectory>$(MSBuildProjectDirectory)/obj/DesignTokens</CssTokenOutputDirectory>
   </PropertyGroup>
 
   <Target Name="GenerateCssTokenArtifacts" BeforeTargets="CoreCompile;Compile Sass" DependsOnTargets="ResolveProjectReferences">
     <MSBuild Projects="$(MSBuildProjectDirectory)\..\tools\Beauo.DesignTokens.Generator\Beauo.DesignTokens.Generator.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
       <Output TaskParameter="TargetOutputs" ItemName="_CssTokenGeneratorAssembly" />
     </MSBuild>
-    <Exec Command="dotnet &quot;@(_CssTokenGeneratorAssembly)&quot; &quot;$(MSBuildProjectDirectory)\DesignTokens\tokens.json&quot; &quot;$(CssTokenOutputDirectory)\CssTokenValues.g.cs&quot; &quot;$(CssTokenOutputDirectory)\_generated-tokens.scss&quot;" />
+    <Exec Command="dotnet &quot;@(_CssTokenGeneratorAssembly)&quot; &quot;$(MSBuildProjectDirectory)/DesignTokens/tokens.json&quot; &quot;$(CssTokenOutputDirectory)/CssTokenValues.g.cs&quot; &quot;$(CssTokenOutputDirectory)/_generated-tokens.scss&quot;" />
     <ItemGroup>
-      <Compile Include="$(CssTokenOutputDirectory)\CssTokenValues.g.cs" />
+      <Compile Include="$(CssTokenOutputDirectory)/CssTokenValues.g.cs" />
     </ItemGroup>
   </Target>
 
