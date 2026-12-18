@@ -8,7 +8,19 @@ A reusable Blazor component library with integrated styling.
 
 ## 📦 Installation
 
-Install the main package via the .NET CLI or NuGet Package Manager.
+Install the Blazor components and styling:
+
+```shell
+dotnet add package beauo
+```
+
+For framework-independent collections, primitives, and services in backend projects, install Core instead:
+
+```shell
+dotnet add package beauo.Core
+```
+
+The `beauo` package depends on `beauo.Core`, so Blazor projects can continue installing only `beauo`.
 
 ## SVG icons
 
