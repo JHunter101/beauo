@@ -2,10 +2,7 @@ namespace Beauo.Types.Style.Base;
 
 public abstract class CssClass
 {
-    internal CssClass(string displayText)
-    {
-        DisplayText = displayText;
-    }
+    protected CssClass(string displayText) => DisplayText = displayText;
 
     public string DisplayText { get; }
 
