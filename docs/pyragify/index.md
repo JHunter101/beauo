@@ -179,8 +179,6 @@ See metadata.json for the machine-readable manifest. Excluded directories cover 
 - ["Web.Client/Web.Client.csproj"](other/chunk_0.md#source-5765622e436c69656e742f5765622e436c69656e742e637370726f6a) — lines 1-22; MD5 b506535a4c9c89b6aa6e9117bee7829b
 - ["Web.Client/_Imports.razor"](other/chunk_0.md#source-5765622e436c69656e742f5f496d706f7274732e72617a6f72) — lines 1-11; MD5 4f430fc9fc4120c9a1053e05b16cb7a9
 - ["Web.Client/wwwroot/index.html"](html/chunk_0.md#source-5765622e436c69656e742f777777726f6f742f696e6465782e68746d6c) — lines 1-47; MD5 6b02e969624d60cb88cbec27f4291aa8
-- ["beauo.Tests/ComponentInteractionTests.cs"](other/chunk_0.md#source-626561756f2e54657374732f436f6d706f6e656e74496e746572616374696f6e54657374732e6373) — lines 1-48; MD5 a15498dce1cbd7cd308cea4e2724be85
-- ["beauo.Tests/StoriesExistenceTests.cs"](other/chunk_0.md#source-626561756f2e54657374732f53746f726965734578697374656e636554657374732e6373) — lines 1-34; MD5 098d0abeb72bb1a61a04e4f1d1726379
 - ["beauo.Tests/beauo.Tests.csproj"](other/chunk_0.md#source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a) — lines 1-15; MD5 ad8294f40cca7b33e76454596fff8a67
 - ["beauo.slnx"](other/chunk_0.md#source-626561756f2e736c6e78) — lines 1-15; MD5 e06fa9837ab4c563dd347bdde1ce3b65
 - ["beauo/Components/Actions/Button.razor"](other/chunk_0.md#source-626561756f2f436f6d706f6e656e74732f416374696f6e732f427574746f6e2e72617a6f72) — lines 1-29; MD5 0bf823fdd4c2676262d2f77dba790903
@@ -268,9 +266,9 @@ See metadata.json for the machine-readable manifest. Excluded directories cover 
 - ["beauo/Types/Contents/ShapeContent.cs"](other/chunk_0.md#source-626561756f2f54797065732f436f6e74656e74732f5368617065436f6e74656e742e6373) — lines 1-5; MD5 30468628d9102520cc21150b6012c1e8
 - ["beauo/Types/Primitives/CodeRegistry.cs"](other/chunk_0.md#source-626561756f2f54797065732f5072696d6974697665732f436f646552656769737472792e6373) — lines 1-41; MD5 785f7b8c743ef47f2b6d5b84d86e1556
 - ["beauo/Types/Primitives/SmartEnum.cs"](other/chunk_0.md#source-626561756f2f54797065732f5072696d6974697665732f536d617274456e756d2e6373) — lines 1-89; MD5 167eeb3f5a0d6cdb006500107151082f
-- ["beauo/Types/Style/Base/CssClass.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f437373436c6173732e6373) — lines 1-17; MD5 9e7eb6b2a56fda8059793130c99429a6
+- ["beauo/Types/Style/Base/CssClass.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f437373436c6173732e6373) — lines 1-14; MD5 54a45562265738c78c2b2c3888bf5e78
 - ["beauo/Types/Style/Base/CssColor.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f437373436f6c6f722e6373) — lines 1-6; MD5 3dc0fe1e6cc8ac5724db4e779832c790
-- ["beauo/Types/Style/Base/CssProperty.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f43737350726f70657274792e6373) — lines 1-13; MD5 d9a6650ed43618b61d7b0f9d4da54942
+- ["beauo/Types/Style/Base/CssProperty.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f43737350726f70657274792e6373) — lines 1-10; MD5 94bb1c8c398110cbc15589a5182fe95f
 - ["beauo/Types/Style/Base/CssValue.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f43737356616c75652e6373) — lines 1-25; MD5 8d8c50673e80d8c1595ad05d530488e0
 - ["beauo/Types/Style/Base/CssVariable.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f426173652f4373735661726961626c652e6373) — lines 1-17; MD5 2c16f49613564b6c7d6b599d09d40746
 - ["beauo/Types/Style/Builders/CssClassBuilder.cs"](other/chunk_0.md#source-626561756f2f54797065732f5374796c652f4275696c646572732f437373436c6173734275696c6465722e6373) — lines 1-30; MD5 0bc911acdfd0191f98f4f364739299eb
