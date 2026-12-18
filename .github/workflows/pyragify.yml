@@ -102,12 +102,16 @@ jobs:
           EOF
           pyragify process-repo
           rm pyragify.yaml
+          rm -f docs/pyragify/.pyragify-cache.json \
+                docs/pyragify/.pyragify-artifacts.json \
+                docs/pyragify/hashes.json \
+                docs/pyragify/metadata.json
 
       - name: Commit updated docs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/pyragify
+          git add -A docs/pyragify
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
