@@ -1,0 +1,17 @@
+using System.Runtime.CompilerServices;
+
+[assembly: TypeForwardedTo(typeof(Beauo.Collections.Bag<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.Collections.Deck<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.Primitives.CodeRegistry<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.Primitives.ICodeDisplayable))]
+[assembly: TypeForwardedTo(typeof(Beauo.Primitives.SmartEnum<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.Random.IRandomSource))]
+[assembly: TypeForwardedTo(typeof(Beauo.Random.RandomSourceExtensions))]
+[assembly: TypeForwardedTo(typeof(Beauo.Random.SeededRandom))]
+[assembly: TypeForwardedTo(typeof(Beauo.Serialization.SmartEnumJsonConverterFactory))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.IStateNotifier))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.IStatePersistence<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.PersistedStorePayload<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.LogEntry))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.ObservableStore<>))]
+[assembly: TypeForwardedTo(typeof(Beauo.State.PendingItem<,>))]

@@ -1,14 +1,26 @@
 # beauo
 
-A reusable Blazor component library with integrated styling. 
+Framework-independent collections, primitives, and services, with a separate Blazor components package.
 
-![Nuget](https://img.shields.io/nuget/v/beauo)
-![Nuget](https://img.shields.io/nuget/dt/beauo)
+![NuGet beauo](https://img.shields.io/nuget/v/beauo)
+![NuGet beauo.style](https://img.shields.io/nuget/v/beauo.style)
 ![License](https://img.shields.io/github/license/YourUsername/beauo)
 
 ## 📦 Installation
 
-Install the main package via the .NET CLI or NuGet Package Manager.
+For backend projects, install the framework-independent core package:
+
+```shell
+dotnet add package beauo
+```
+
+For Blazor components and styling, install `beauo.style`:
+
+```shell
+dotnet add package beauo.style
+```
+
+The `beauo.style` package depends on `beauo`, so Blazor projects can install the style package alone.
 
 ## SVG icons
 
@@ -22,7 +34,7 @@ Set `Alt` to an empty string for a decorative icon.
 
 ## Design tokens
 
-[`beauo/DesignTokens/tokens.json`](beauo/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.
+[`beauo.style/DesignTokens/tokens.json`](beauo.style/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.
 
 Use the typed catalogs when composing classes and inline styles:
 

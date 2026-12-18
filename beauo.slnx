@@ -11,5 +11,7 @@
   </Folder>
   <Project Path="beauo.Tests/beauo.Tests.csproj" />
   <Project Path="beauo/beauo.csproj" />
+  <Project Path="beauo.style.Tests/beauo.style.Tests.csproj" />
+  <Project Path="beauo.style/beauo.style.csproj" />
   <Project Path="Web.Client/Web.Client.csproj" />
 </Solution>

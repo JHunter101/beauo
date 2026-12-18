@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g., 1.2.0).'
+        description: 'Release version (e.g., 2.0.0).'
         required: true
-        default: '1.0.0'
+        default: '2.0.0'
 
 permissions:
   contents: read
@@ -85,7 +85,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Determine Version
         id: version
@@ -122,8 +122,10 @@ jobs:
             echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pack Package
-        run: dotnet pack beauo/beauo.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
+      - name: Pack Packages
+        run: |
+          dotnet pack beauo/beauo.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
+          dotnet pack beauo.style/beauo.style.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
 
       - name: NuGet Login
         uses: NuGet/login@v1

@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
-    <ProjectReference Include="..\beauo\beauo.csproj" />
+    <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
   </ItemGroup>
 
   <ItemGroup>

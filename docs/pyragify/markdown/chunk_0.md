@@ -15622,20 +15622,32 @@ From applying TDD to TDD skill itself (2025-10-03):
 
 ### File: README.md
 
-Lines: 1-40
+Lines: 1-52
 
 ````markdown
 # beauo
 
-A reusable Blazor component library with integrated styling. 
+Framework-independent collections, primitives, and services, with a separate Blazor components package.
 
-![Nuget](https://img.shields.io/nuget/v/beauo)
-![Nuget](https://img.shields.io/nuget/dt/beauo)
+![NuGet beauo](https://img.shields.io/nuget/v/beauo)
+![NuGet beauo.style](https://img.shields.io/nuget/v/beauo.style)
 ![License](https://img.shields.io/github/license/YourUsername/beauo)
 
 ## 📦 Installation
 
-Install the main package via the .NET CLI or NuGet Package Manager.
+For backend projects, install the framework-independent core package:
+
+```shell
+dotnet add package beauo
+```
+
+For Blazor components and styling, install `beauo.style`:
+
+```shell
+dotnet add package beauo.style
+```
+
+The `beauo.style` package depends on `beauo`, so Blazor projects can install the style package alone.
 
 ## SVG icons
 
@@ -15649,7 +15661,7 @@ Set `Alt` to an empty string for a decorative icon.
 
 ## Design tokens
 
-[`beauo/DesignTokens/tokens.json`](beauo/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.
+[`beauo.style/DesignTokens/tokens.json`](beauo.style/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.
 
 Use the typed catalogs when composing classes and inline styles:
 
@@ -15668,16 +15680,45 @@ var styles = new CssStyleBuilder()
 
 ````
 
+<a id="source-626561756f2e7374796c652f524541444d452e6d64"></a>
+
+### File: beauo.style/README.md
+
+Lines: 1-11
+
+````markdown
+# Beauo.Style
+
+Blazor components and styling for Beauo.
+
+Install the package with the .NET CLI:
+
+```shell
+dotnet add package beauo.style
+```
+
+The `beauo.style` package depends on `beauo` for framework-independent collections, primitives, and services.
+
+````
+
 <a id="source-626561756f2f524541444d452e6d64"></a>
 
 ### File: beauo/README.md
 
-Lines: 1-3
+Lines: 1-11
 
-```markdown
+````markdown
 # Beauo
 
-A reusable Blazor component library. 
+Framework-independent collections, primitives, and services for backend projects.
 
+Install the package with the .NET CLI:
+
+```shell
+dotnet add package beauo
 ```
+
+This package targets .NET 11 and does not depend on ASP.NET Core Components. Blazor components and styling are available separately in `beauo.style`.
+
+````
 
