@@ -223,6 +223,48 @@ Lines: 1-215
 
 ```
 
+<a id="source-5765622e436c69656e742f777777726f6f742f3430342e68746d6c"></a>
+
+### File: Web.Client/wwwroot/404.html
+
+Lines: 1-33
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting to Beauo documentation</title>
+    <script>
+        (function (location) {
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var segments = location.pathname.split("/").filter(Boolean);
+            var routeIndex = segments.findIndex(function (segment) {
+                return routeRoots.includes(segment);
+            });
+
+            if (routeIndex < 0) {
+                routeIndex = Math.max(segments.length - 1, 0);
+            }
+
+            var baseSegments = segments.slice(0, routeIndex);
+            var basePath = "/" + baseSegments.join("/") + (baseSegments.length ? "/" : "");
+            var route = segments.slice(routeIndex).join("/");
+            var query = location.search.length > 1
+                ? "&" + location.search.slice(1).replace(/&/g, "~and~")
+                : "";
+
+            location.replace(basePath + "?/" + route + query + location.hash);
+        }(window.location));
+    </script>
+</head>
+<body>
+    <p>Redirecting to the requested Beauo documentation page...</p>
+</body>
+</html>
+```
+
 <a id="source-5765622e436c69656e742f777777726f6f742f696e6465782e68746d6c"></a>
 
 ### File: Web.Client/wwwroot/index.html

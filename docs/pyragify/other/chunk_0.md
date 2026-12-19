@@ -4569,6 +4569,28 @@ Lines: 1-8
 </Project>
 ```
 
+<a id="source-4469726563746f72792e4275696c642e74617267657473"></a>
+
+### File: Directory.Build.targets
+
+Lines: 1-12
+
+```text
+<Project>
+  <Target Name="CleanGeneratedSassOutputs"
+		  BeforeTargets="Compile Sass;Build"
+		  Condition="'$(DesignTimeBuild)' != 'true' and '$(SassCompilerEnableBuildTask)' != 'false'">
+	<ItemGroup>
+	  <_GeneratedStyles Include="*.razor.css;*.razor.css.map;*.razor.min.css;*.razor.min.css.map;Components\**\*.css;Components\**\*.css.map;Layout\**\*.css;Layout\**\*.css.map;Views\**\*.css;Views\**\*.css.map;Pages\**\*.css;Pages\**\*.css.map;Shared\**\*.css;Shared\**\*.css.map;wwwroot\css\**\*.css;wwwroot\css\**\*.css.map" />
+	  <Content Remove="@(_GeneratedStyles)" />
+	  <None Remove="@(_GeneratedStyles)" />
+	</ItemGroup>
+	<Delete Files="@(_GeneratedStyles)" />
+  </Target>
+</Project>
+
+```
+
 <a id="source-4c4943454e53452e747874"></a>
 
 ### File: LICENSE.txt
@@ -4604,28 +4626,3901 @@ SOFTWARE.
 
 ### File: Web.Client/App.razor
 
-Lines: 1-6
+Lines: 1-13
 
 ```text
-﻿<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+@using Web.Client.Pages
+
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <NotFound />
+        </LayoutView>
+    </NotFound>
 </Router>
 
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6465426c6f636b2e72617a6f72"></a>
+
+### File: Web.Client/Components/Documentation/CodeBlock.razor
+
+Lines: 1-8
+
+```text
+<details class="component-example-code">
+	<summary>View usage code</summary>
+	<pre><code>@Code</code></pre>
+</details>
+
+@code {
+	[Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6465426c6f636b2e72617a6f722e73637373"></a>
+
+### File: Web.Client/Components/Documentation/CodeBlock.razor.scss
+
+Lines: 1-16
+
+```text
+.component-example-code {
+    margin-top: 0.75rem;
+}
+
+    .component-example-code summary {
+        color: var(--docs-accent);
+        cursor: pointer;
+        font-size: 0.925rem;
+        font-weight: 600;
+        padding: 0.45rem 0;
+        width: fit-content;
+    }
+
+    .component-example-code pre {
+        margin-top: 0.5rem;
+    }
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e744578616d706c652e72617a6f72"></a>
+
+### File: Web.Client/Components/Documentation/ComponentExample.razor
+
+Lines: 1-20
+
+```text
+<section id="@Id" class="component-example" aria-labelledby="@($"{Id}-heading")">
+    <header class="component-example-header">
+        <h2 id="@($"{Id}-heading")">@Title</h2>
+        <p>@Description</p>
+    </header>
+
+    <div class="component-example-demo">
+        @ChildContent
+    </div>
+
+    <CodeBlock Code="@Code" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e744578616d706c652e72617a6f722e73637373"></a>
+
+### File: Web.Client/Components/Documentation/ComponentExample.razor.scss
+
+Lines: 1-28
+
+```text
+.component-example {
+    border-top: 1px solid var(--docs-line);
+    padding-top: 1.25rem;
+    scroll-margin-top: 1.5rem;
+}
+
+.component-example-header {
+    margin-bottom: 1rem;
+    max-width: 70ch;
+}
+
+    .component-example-header h2 {
+        font-size: 1.45rem;
+        letter-spacing: -0.025em;
+        margin: 0;
+    }
+
+    .component-example-header p {
+        color: var(--docs-muted);
+        margin: 0.35rem 0 0;
+    }
+
+.component-example-demo {
+    background: var(--docs-surface);
+    border-left: 3px solid var(--docs-accent);
+    border-radius: 0.25rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e7446616d696c79496e6465782e72617a6f72"></a>
+
+### File: Web.Client/Components/Documentation/ComponentFamilyIndex.razor
+
+Lines: 1-23
+
+```text
+@using System.Linq
+
+<DocumentationPage Title="@Title" Description="@Description">
+	<section class="docs-content-section">
+		<ul class="docs-link-list">
+			@foreach (var component in Group.Components)
+			{
+				<li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
+			}
+			@AdditionalLinks
+		</ul>
+	</section>
+</DocumentationPage>
+
+@code {
+	[Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string FamilyHref { get; set; } = string.Empty;
+	[Parameter] public RenderFragment? AdditionalLinks { get; set; }
+
+	private ComponentNavigationGroup Group => ComponentNavigation.Groups.Single(
+		group => string.Equals(group.Href, FamilyHref, StringComparison.Ordinal));
+}
+
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e744e617669676174696f6e2e6373"></a>
+
+### File: Web.Client/Components/Documentation/ComponentNavigation.cs
+
+Lines: 1-110
+
+```text
+namespace Web.Client.Components.Documentation;
+
+public sealed record ComponentNavigationItem(string Name, string Href);
+
+public sealed record ComponentNavigationGroup(
+    string Name,
+    string Href,
+    IReadOnlyList<ComponentNavigationItem> Components);
+
+public static class ComponentNavigation
+{
+    public const string StylingHref = "/components/styling";
+
+    public static string ToBaseRelativeHref(string href) => href.TrimStart('/');
+
+    public static IReadOnlyList<ComponentNavigationGroup> Groups { get; } = new[]
+    {
+        new ComponentNavigationGroup("Core", "/components/core", new[]
+        {
+            new ComponentNavigationItem("BeauoPage", "/components/core/beauo-page"),
+            new ComponentNavigationItem("BeauoPageNotFound", "/components/core/beauo-page-not-found"),
+            new ComponentNavigationItem("PageTransition", "/components/core/page-transition"),
+            new ComponentNavigationItem("PageTransitionPage", "/components/core/page-transition-page")
+        }),
+        new ComponentNavigationGroup("Actions", "/components/actions", new[]
+        {
+            new ComponentNavigationItem("Button", "/components/actions/button"),
+            new ComponentNavigationItem("ButtonGroup", "/components/actions/button-group"),
+            new ComponentNavigationItem("Link", "/components/actions/link"),
+            new ComponentNavigationItem("ToggleButton", "/components/actions/toggle-button")
+        }),
+        new ComponentNavigationGroup("Forms", "/components/forms", new[]
+        {
+            new ComponentNavigationItem("Checkbox", "/components/forms/checkbox"),
+            new ComponentNavigationItem("CheckboxGroup", "/components/forms/checkbox-group"),
+            new ComponentNavigationItem("Field", "/components/forms/field"),
+            new ComponentNavigationItem("Fieldset", "/components/forms/fieldset"),
+            new ComponentNavigationItem("FormLabel", "/components/forms/form-label"),
+            new ComponentNavigationItem("Input", "/components/forms/input"),
+            new ComponentNavigationItem("MultiSelect", "/components/forms/multi-select"),
+            new ComponentNavigationItem("RadioGroup", "/components/forms/radio-group"),
+            new ComponentNavigationItem("Select", "/components/forms/select"),
+            new ComponentNavigationItem("Switch", "/components/forms/switch")
+        }),
+        new ComponentNavigationGroup("Feedback", "/components/feedback", new[]
+        {
+            new ComponentNavigationItem("ActionLog", "/components/feedback/action-log"),
+            new ComponentNavigationItem("Alert", "/components/feedback/alert"),
+            new ComponentNavigationItem("AlertDialog", "/components/feedback/alert-dialog"),
+            new ComponentNavigationItem("Dialog", "/components/feedback/dialog"),
+            new ComponentNavigationItem("Drawer", "/components/feedback/drawer"),
+            new ComponentNavigationItem("Loader", "/components/feedback/loader"),
+            new ComponentNavigationItem("ProgressIndicator", "/components/feedback/progress-indicator"),
+            new ComponentNavigationItem("ToastHost", "/components/feedback/toast-host"),
+            new ComponentNavigationItem("ToastItem", "/components/feedback/toast-item"),
+            new ComponentNavigationItem("Tooltip", "/components/feedback/tooltip")
+        }),
+        new ComponentNavigationGroup("Layout", "/components/layout", new[]
+        {
+            new ComponentNavigationItem("Accordion", "/components/layout/accordion"),
+            new ComponentNavigationItem("Breadcrumb", "/components/layout/breadcrumb"),
+            new ComponentNavigationItem("Column", "/components/layout/column"),
+            new ComponentNavigationItem("ContentPanel", "/components/layout/content-panel"),
+            new ComponentNavigationItem("Container", "/components/layout/container"),
+            new ComponentNavigationItem("Grid", "/components/layout/grid"),
+            new ComponentNavigationItem("HeaderPanel", "/components/layout/header-panel"),
+            new ComponentNavigationItem("PanelGroup", "/components/layout/panel-group"),
+            new ComponentNavigationItem("Separator", "/components/layout/separator"),
+            new ComponentNavigationItem("Row", "/components/layout/row"),
+            new ComponentNavigationItem("ResizableHandle", "/components/layout/resizable-handle"),
+            new ComponentNavigationItem("ResizablePanel", "/components/layout/resizable-panel"),
+            new ComponentNavigationItem("ResizablePanelGroup", "/components/layout/resizable-panel-group"),
+            new ComponentNavigationItem("ScrollArea", "/components/layout/scroll-area"),
+            new ComponentNavigationItem("StackResponsive", "/components/layout/stack-responsive"),
+            new ComponentNavigationItem("Tab", "/components/layout/tab"),
+            new ComponentNavigationItem("Tabs", "/components/layout/tabs"),
+            new ComponentNavigationItem("Timeline", "/components/layout/timeline"),
+            new ComponentNavigationItem("TimelineItem", "/components/layout/timeline-item")
+        }),
+        new ComponentNavigationGroup("Data", "/components/data", new[]
+        {
+            new ComponentNavigationItem("DataTable", "/components/data/data-table"),
+            new ComponentNavigationItem("DataTableColumn", "/components/data/data-table-column")
+        }),
+        new ComponentNavigationGroup("Typography", "/components/typography", new[]
+        {
+            new ComponentNavigationItem("DateText", "/components/typography/date-text"),
+            new ComponentNavigationItem("Heading", "/components/typography/heading"),
+            new ComponentNavigationItem("InlineList", "/components/typography/inline-list"),
+            new ComponentNavigationItem("InlineListItem", "/components/typography/inline-list-item"),
+            new ComponentNavigationItem("Paragraph", "/components/typography/paragraph"),
+            new ComponentNavigationItem("Text", "/components/typography/text")
+        }),
+        new ComponentNavigationGroup("Animation", "/components/animation", new[]
+        {
+            new ComponentNavigationItem("FlipWrapper", "/components/animation/flip-wrapper"),
+            new ComponentNavigationItem("ShakeWrapper", "/components/animation/shake-wrapper")
+        }),
+        new ComponentNavigationGroup("Graphics and shapes", "/components/visuals", new[]
+        {
+            new ComponentNavigationItem("Shape", "/components/visuals/shape"),
+            new ComponentNavigationItem("SvgIcon", "/components/visuals/svg-icon")
+        }),
+        new ComponentNavigationGroup("Release components", "/components/documentation", new[]
+        {
+            new ComponentNavigationItem("Release", "/components/documentation/release"),
+            new ComponentNavigationItem("ReleaseNotesTimeline", "/components/documentation/release-notes-timeline")
+        })
+    };
+}
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f446f63756d656e746174696f6e506167652e72617a6f72"></a>
+
+### File: Web.Client/Components/Documentation/DocumentationPage.razor
+
+Lines: 1-17
+
+```text
+<PageTitle>@Title - Beauo documentation</PageTitle>
+
+<article class="docs-page">
+    <header class="docs-page-header">
+        <h1>@Title</h1>
+        <p>@Description</p>
+    </header>
+    <div class="docs-page-content">
+        @ChildContent
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f446f63756d656e746174696f6e506167652e72617a6f722e73637373"></a>
+
+### File: Web.Client/Components/Documentation/DocumentationPage.razor.scss
+
+Lines: 1-30
+
+```text
+.docs-page {
+    margin-inline: auto;
+    max-width: 76rem;
+}
+
+.docs-page-header {
+    border-bottom: 1px solid var(--docs-line);
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    max-width: 70ch;
+    padding-bottom: 1.5rem;
+}
+
+    .docs-page-header h1 {
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+        margin: 0;
+    }
+
+    .docs-page-header p {
+        color: var(--docs-muted);
+        font-size: 1.1rem;
+        margin: 1rem 0 0;
+        max-width: 62ch;
+    }
+
+.docs-page-content {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+}
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f536964656261722e72617a6f72"></a>
+
+### File: Web.Client/Components/Documentation/Sidebar.razor
+
+Lines: 1-29
+
+```text
+<details class="docs-navigation">
+	<summary>Browse documentation</summary>
+	<nav aria-label="Documentation">
+		<div class="docs-nav-group">
+			<NavLink href="./" Match="NavLinkMatch.All">Overview</NavLink>
+			<NavLink href="getting-started">Getting started</NavLink>
+			<NavLink href="components" Match="NavLinkMatch.All">Components</NavLink>
+		</div>
+		<div class="docs-nav-group">
+			<span class="docs-nav-heading">Components</span>
+			@foreach (var group in ComponentNavigation.Groups)
+			{
+				<div class="docs-nav-family">
+					<NavLink class="docs-nav-family-heading" href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink>
+					<div class="docs-nav-family-items">
+						@foreach (var component in group.Components)
+						{
+							<NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink>
+						}
+					</div>
+				</div>
+			}
+			<NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Styling and tokens</NavLink>
+		</div>
+		<div class="docs-nav-group">
+			<NavLink href="releases">Release history</NavLink>
+		</div>
+	</nav>
+</details>
+
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f536964656261722e72617a6f722e73637373"></a>
+
+### File: Web.Client/Components/Documentation/Sidebar.razor.scss
+
+Lines: 1-107
+
+```text
+.docs-navigation {
+    align-self: start;
+    grid-column: 1;
+    grid-row: 2;
+    height: calc(100vh - 4.5rem);
+    overflow-y: auto;
+    padding: 1.25rem 1rem 2rem;
+    position: sticky;
+    top: 0;
+}
+
+    .docs-navigation > summary {
+        display: none;
+    }
+
+    .docs-navigation:not([open]) > nav {
+        display: flex;
+    }
+
+    .docs-navigation nav {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+.docs-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.docs-nav-heading {
+    color: var(--docs-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+    margin: 0 0 0.35rem 0.75rem;
+}
+
+.docs-nav-family {
+    display: grid;
+    gap: 0.1rem;
+}
+
+.docs-navigation ::deep .docs-nav-family-heading {
+    color: var(--docs-muted);
+    font-size: 0.875rem;
+    font-weight: 650;
+    padding-bottom: 0.25rem;
+    padding-top: 0.5rem;
+}
+
+.docs-navigation ::deep .docs-nav-family-items {
+    display: grid;
+    gap: 0.1rem;
+    padding-left: 0.55rem;
+}
+
+.docs-navigation ::deep a {
+    border-radius: 0.35rem;
+    color: var(--docs-ink);
+    display: block;
+    font-size: 0.925rem;
+    padding: 0.48rem 0.75rem;
+    text-decoration: none;
+}
+
+    .docs-navigation ::deep a:hover {
+        background: var(--docs-surface);
+    }
+
+    .docs-navigation ::deep a.active {
+        background: rgb(59 130 246 / 12%);
+        box-shadow: inset 3px 0 var(--docs-accent);
+        font-weight: 650;
+    }
+
+@media (max-width: 760px) {
+    .docs-navigation {
+        background: var(--docs-paper);
+        border-bottom: 1px solid var(--docs-line);
+        grid-column: 1;
+        grid-row: 2;
+        height: auto;
+        padding: 0.5rem 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+        .docs-navigation > summary {
+            cursor: pointer;
+            display: list-item;
+            font-size: 0.95rem;
+            font-weight: 650;
+            padding: 0.55rem 0;
+        }
+
+        .docs-navigation:not([open]) > nav {
+            display: none;
+        }
+
+        .docs-navigation nav {
+            gap: 1rem;
+            max-height: min(65vh, 30rem);
+            overflow-y: auto;
+            padding: 0.5rem 0 0.75rem;
+        }
+}
 ```
 
 <a id="source-5765622e436c69656e742f4c61796f75742f4d61696e4c61796f75742e72617a6f72"></a>
 
 ### File: Web.Client/Layout/MainLayout.razor
 
-Lines: 1-3
+Lines: 1-22
 
 ```text
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@using Beauo.Components.Feedback
 
-@Body
+<div class="docs-layout">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="docs-header">
+        <a class="docs-brand" href="./" aria-label="beauo documentation home">
+            <span class="docs-brand-mark">b</span>
+            <span>beauo</span>
+        </a>
+        <span class="docs-header-label">Documentation</span>
+    </header>
+
+    <Sidebar />
+
+    <main class="docs-main" id="main-content" tabindex="-1">
+        @Body
+    </main>
+</div>
+
+<ToastHost />
+
+```
+
+<a id="source-5765622e436c69656e742f4c61796f75742f4d61696e4c61796f75742e72617a6f722e73637373"></a>
+
+### File: Web.Client/Layout/MainLayout.razor.scss
+
+Lines: 1-91
+
+```text
+.docs-layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+}
+
+.docs-header {
+    align-items: center;
+    border-bottom: 1px solid var(--docs-line);
+    display: flex;
+    gap: 0.75rem;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 4.5rem;
+    padding: 0.75rem 1rem 0.75rem 1.5rem;
+}
+
+.docs-brand {
+    align-items: center;
+    color: var(--docs-ink);
+    display: inline-flex;
+    font-size: 1.35rem;
+    font-weight: 750;
+    gap: 0.55rem;
+    letter-spacing: -0.06em;
+    text-decoration: none;
+}
+
+.docs-brand-mark {
+    align-items: center;
+    background: var(--docs-ink);
+    border-radius: 0.55rem 0.55rem 0.55rem 0.15rem;
+    color: var(--docs-paper);
+    display: inline-flex;
+    font-size: 1rem;
+    height: 1.8rem;
+    justify-content: center;
+    letter-spacing: 0;
+    width: 1.8rem;
+}
+
+.docs-header-label {
+    border-left: 1px solid var(--docs-line);
+    color: var(--docs-muted);
+    font-size: 0.875rem;
+    padding-left: 0.75rem;
+}
+
+.docs-main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    padding: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.skip-link {
+    background: var(--docs-ink);
+    border-radius: 0.25rem;
+    color: var(--docs-paper);
+    left: 1rem;
+    padding: 0.65rem 0.9rem;
+    position: fixed;
+    top: 1rem;
+    transform: translateY(-180%);
+    z-index: 20;
+}
+
+    .skip-link:focus {
+        transform: translateY(0);
+    }
+
+@media (max-width: 760px) {
+    .docs-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .docs-header {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 3.75rem;
+        padding: 0.65rem 1rem;
+    }
+
+    .docs-main {
+        grid-column: 1;
+        grid-row: 3;
+        padding: 1.5rem 1rem 3rem;
+    }
+}
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416374696f6e732f427574746f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Actions/Button.razor
+
+Lines: 1-67
+
+```text
+@page "/components/actions/button"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Button"
+				   Description="Use Button to trigger an action. Group related states and text-size variants together for comparison.">
+	<ComponentExample Id="button-variants"
+					  Title="Button variants and sizes"
+					  Description="Standard and thick buttons are active. Disabled and loading examples cannot be activated. The size parameter uses Beauo text-size tokens."
+					  Code="@ButtonCode">
+		<h3>Variants</h3>
+		<div class="demo-variant-set">
+			<Button Text="Standard" OnClick="RecordButtonClick" />
+			<Button Text="Thick" Thick="true" OnClick="RecordButtonClick" />
+			<Button Text="Disabled" IsDisabled="true" OnClick="RecordButtonClick" />
+			<Button Text="Loading" IsLoading="true" OnClick="RecordButtonClick" />
+		</div>
+		<h3>Sizes</h3>
+		<div class="demo-variant-set">
+			<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="RecordButtonClick" />
+			<Button Text="Small" Size="TextSizeClass.Small" OnClick="RecordButtonClick" />
+			<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="RecordButtonClick" />
+			<Button Text="Large" Size="TextSizeClass.Large" OnClick="RecordButtonClick" />
+			<Button Text="Huge" Size="TextSizeClass.Huge" OnClick="RecordButtonClick" />
+			<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="RecordButtonClick" />
+		</div>
+		<p class="demo-status" role="status">@_lastAction</p>
+	</ComponentExample>
+	<ComponentExample Id="button-additional-actions"
+					  Title="Additional actions"
+					  Description="Keep the primary action visible and place related actions in a dropdown."
+					  Code="@AdditionalActionsCode">
+		<Button Text="Save" OnClick="@(() => _lastAction = "Saved.")" AdditionalActionsLabel="More save actions">
+			<AdditionalActions>
+				<button type="button" @onclick="@(() => _lastAction = "Saved a copy.")">Save a copy</button>
+				<button type="button" @onclick="@(() => _lastAction = "Saved as draft.")">Save as draft</button>
+			</AdditionalActions>
+		</Button>
+		<p class="demo-status" role="status">@_lastAction</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _lastAction = "No button has been pressed.";
+
+	private const string ButtonCode = """
+		<Button Text="Standard" OnClick="HandleButtonClick" />
+		<Button Text="Thick" Thick="true" OnClick="HandleButtonClick" />
+		<Button Text="Disabled" IsDisabled="true" OnClick="HandleButtonClick" />
+		<Button Text="Loading" IsLoading="true" OnClick="HandleButtonClick" />
+
+		<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="HandleButtonClick" />
+		<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="HandleButtonClick" />
+		<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="HandleButtonClick" />
+		""";
+
+	private const string AdditionalActionsCode = """
+		<Button Text="Save" OnClick="Save" AdditionalActionsLabel="More save actions">
+			<AdditionalActions>
+				<button type="button" @onclick="SaveCopy">Save a copy</button>
+				<button type="button" @onclick="SaveDraft">Save as draft</button>
+			</AdditionalActions>
+		</Button>
+		""";
+
+	private void RecordButtonClick(MouseEventArgs _) => _lastAction = "Button activated.";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416374696f6e732f427574746f6e47726f75702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Actions/ButtonGroup.razor
+
+Lines: 1-21
+
+```text
+@page "/components/actions/button-group"
+
+<DocumentationPage Title="ButtonGroup" Description="Choose one option from a group of related buttons.">
+	<ComponentExample Id="button-group-example" Title="Single selection" Description="Use the arrow keys or click to select an alignment." Code="@ExampleCode">
+		<ButtonGroup TValue="string" Label="Alignment" Options="_options" @bind-Value="_alignment" />
+		<p role="status">Alignment: @_alignment</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _alignment = "Left";
+	private readonly string[] _options = ["Left", "Center", "Right"];
+	private const string ExampleCode = """
+		<ButtonGroup TValue="string" Label="Alignment" Options="options" @bind-Value="alignment" />
+
+		@code {
+			private string alignment = "Left";
+			private readonly string[] options = ["Left", "Center", "Right"];
+		}
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416374696f6e732f4c696e6b2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Actions/Link.razor
+
+Lines: 1-24
+
+```text
+@page "/components/actions/link"
+
+<DocumentationPage Title="Link"
+				   Description="Use Link for navigation. Use AsButton when a navigation link should receive button styling without losing link semantics.">
+	<ComponentExample Id="link-variants"
+					  Title="Link variants"
+					  Description="The examples navigate within the documentation site. Disabled links remain unavailable for interaction."
+					  Code="@LinkCode">
+		<h3>Navigation variants</h3>
+		<div class="demo-variant-set">
+			<Link Href="/getting-started" Text="Read getting started" />
+			<Link Href="/components" Text="Browse components" AsButton="true" />
+			<Link Href="/getting-started" Text="Unavailable link" IsDisabled="true" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string LinkCode = """
+		<Link Href="/getting-started" Text="Read getting started" />
+		<Link Href="/components" Text="Browse components" AsButton="true" />
+		<Link Href="/getting-started" Text="Unavailable link" IsDisabled="true" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416374696f6e732f546f67676c65427574746f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Actions/ToggleButton.razor
+
+Lines: 1-19
+
+```text
+@page "/components/actions/toggle-button"
+
+<DocumentationPage Title="ToggleButton" Description="Use a toggle button for an independent pressed or unpressed action.">
+	<ComponentExample Id="toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state." Code="@ExampleCode">
+		<div class="demo-variant-set">
+			<ToggleButton Text="Bold" @bind-Value="_bold" />
+			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
+		</div>
+		<p role="status">Bold: @(_bold ? "on" : "off")</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _bold;
+	private const string ExampleCode = """
+		<ToggleButton Text="Bold" @bind-Value="bold" />
+		<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416e696d6174696f6e2f466c6970577261707065722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Animation/FlipWrapper.razor
+
+Lines: 1-34
+
+```text
+@page "/components/animation/flip-wrapper"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Animations
+
+<DocumentationPage Title="FlipWrapper"
+				   Description="Use FlipWrapper to replay a flip animation when its AnimationToken changes.">
+	<ComponentExample Id="flip-wrapper-replay"
+					 Title="Replay on demand"
+					 Description="The initial token does not animate on page load. Activate Replay flip to change the token; the wrapper also honors the reduced-motion preference."
+					 Code="@FlipCode">
+		<div class="demo-animation-row">
+			<FlipWrapper AnimationToken="@_animationToken" Duration="@TimeSpan.FromMilliseconds(500)">
+				<div class="demo-animation-card">Flip example</div>
+			</FlipWrapper>
+			<Button Text="Replay flip" OnClick="ReplayFlip" />
+		</div>
+		<p>Motion respects the user's reduced-motion preference.</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private int _animationToken;
+
+	private const string FlipCode = """
+		<FlipWrapper AnimationToken="@animationToken"
+					 Duration="@TimeSpan.FromMilliseconds(500)">
+			<div>Flip example</div>
+		</FlipWrapper>
+
+		<Button Text="Replay flip" OnClick="ReplayFlip" />
+		""";
+
+	private void ReplayFlip(MouseEventArgs _) => _animationToken++;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416e696d6174696f6e2f5368616b65577261707065722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Animation/ShakeWrapper.razor
+
+Lines: 1-39
+
+```text
+@page "/components/animation/shake-wrapper"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Animations
+
+<DocumentationPage Title="ShakeWrapper"
+				   Description="Use ShakeWrapper to replay a shake animation when its AnimationToken changes.">
+	<ComponentExample Id="shake-wrapper-replay"
+					 Title="Replay with stagger"
+					 Description="The initial token does not animate on page load. Change the token to replay the animation; Index and Stagger can offset multiple wrappers."
+					 Code="@ShakeCode">
+		<div class="demo-animation-row">
+			<ShakeWrapper AnimationToken="@_animationToken"
+						  Duration="@TimeSpan.FromMilliseconds(500)"
+						  Stagger="@TimeSpan.FromMilliseconds(80)"
+						  Index="1">
+				<div class="demo-animation-card">Shake example</div>
+			</ShakeWrapper>
+			<Button Text="Replay shake" OnClick="ReplayShake" />
+		</div>
+		<p>Motion respects the user's reduced-motion preference.</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private int _animationToken;
+
+	private const string ShakeCode = """
+		<ShakeWrapper AnimationToken="@animationToken"
+					  Duration="@TimeSpan.FromMilliseconds(500)"
+					  Stagger="@TimeSpan.FromMilliseconds(80)"
+					  Index="1">
+			<div>Shake example</div>
+		</ShakeWrapper>
+
+		<Button Text="Replay shake" OnClick="ReplayShake" />
+		""";
+
+	private void ReplayShake(MouseEventArgs _) => _animationToken++;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f436f72652f426561756f506167652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Core/BeauoPage.razor
+
+Lines: 1-41
+
+```text
+@page "/components/core/beauo-page"
+@using Beauo.Components.Core
+
+<DocumentationPage Title="BeauoPage"
+				   Description="Wrap page content in Beauo's page container. Set NoScroll when the page itself owns scrolling.">
+	<ComponentExample Id="beauo-page-example"
+					  Title="Page content"
+					  Description="BeauoPage renders its child content inside the library's page container."
+					  Code="@PageCode">
+		<BeauoPage>
+			<h2>Account overview</h2>
+			<p>This content is rendered inside the Beauo page container.</p>
+		</BeauoPage>
+	</ComponentExample>
+
+	<ComponentExample Id="beauo-page-no-scroll"
+					  Title="Page-managed scrolling"
+					  Description="Set NoScroll when a page transition viewport or another parent owns scrolling."
+					  Code="@NoScrollCode">
+		<BeauoPage NoScroll="true">
+			<h2>Transition panel</h2>
+			<p>The containing view manages scrolling.</p>
+		</BeauoPage>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string PageCode = """
+		<BeauoPage>
+			<h2>Account overview</h2>
+			<p>Page content</p>
+		</BeauoPage>
+		""";
+
+	private const string NoScrollCode = """
+		<BeauoPage NoScroll="true">
+			<h2>Transition panel</h2>
+			<p>The containing view manages scrolling.</p>
+		</BeauoPage>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f436f72652f426561756f506167654e6f74466f756e642e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Core/BeauoPageNotFound.razor
+
+Lines: 1-20
+
+```text
+@page "/components/core/beauo-page-not-found"
+@using Beauo.Components.Core
+
+<DocumentationPage Title="BeauoPageNotFound"
+				   Description="Render Beauo's not-found view when an application route cannot be resolved.">
+	<ComponentExample Id="not-found-view"
+					  Title="Not-found view"
+					  Description="The view includes a 404 heading, recovery guidance, and a home link. Use it as the router's not-found content."
+					  Code="@NotFoundCode">
+		<div class="demo-not-found">
+			<BeauoPageNotFound />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string NotFoundCode = """
+		<BeauoPageNotFound />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f436f72652f506167655472616e736974696f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Core/PageTransition.razor
+
+Lines: 1-57
+
+```text
+@page "/components/core/page-transition"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Core.TransitionPage
+
+<DocumentationPage Title="PageTransition"
+				   Description="Keep keyed pages mounted during navigation so the outgoing page can complete its exit transition.">
+	<ComponentExample Id="transition-panels"
+					  Title="PageTransition and PageTransitionPage"
+					  Description="Choose the active enum key. PageTransitionPage components must be nested inside the matching PageTransition; the outgoing panel remains for its exit animation."
+					  Code="@TransitionCode">
+		<h3>Transition controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show overview" OnClick="ShowOverview" />
+			<Button Text="Show details" OnClick="ShowDetails" />
+		</div>
+		<PageTransition ActiveKey="@_activePanel">
+			<PageTransitionPage Key="@TransitionPanel.Overview">
+				<div class="demo-transition-panel">
+					<h2>Overview panel</h2>
+					<p>This panel is active first.</p>
+				</div>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@TransitionPanel.Details">
+				<div class="demo-transition-panel">
+					<h2>Details panel</h2>
+					<p>This panel becomes active when selected.</p>
+				</div>
+			</PageTransitionPage>
+		</PageTransition>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private TransitionPanel _activePanel = TransitionPanel.Overview;
+
+	private const string TransitionCode = """
+		<PageTransition ActiveKey="@activePanel">
+			<PageTransitionPage Key="@TransitionPanel.Overview">
+				<h2>Overview panel</h2>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@TransitionPanel.Details">
+				<h2>Details panel</h2>
+			</PageTransitionPage>
+		</PageTransition>
+
+		<Button Text="Show details" OnClick="ShowDetails" />
+		""";
+
+	private void ShowOverview(MouseEventArgs _) => _activePanel = TransitionPanel.Overview;
+	private void ShowDetails(MouseEventArgs _) => _activePanel = TransitionPanel.Details;
+
+	private enum TransitionPanel
+	{
+		Overview,
+		Details
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f436f72652f506167655472616e736974696f6e506167652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Core/PageTransitionPage.razor
+
+Lines: 1-55
+
+```text
+@page "/components/core/page-transition-page"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Core.TransitionPage
+
+<DocumentationPage Title="PageTransitionPage"
+				   Description="Use each keyed panel as a child of a matching PageTransition component.">
+	<ComponentExample Id="transition-page-composition"
+					  Title="A keyed transition panel"
+					  Description="PageTransitionPage requires a parent PageTransition with the same enum key type. Give each panel a unique Key; HideExiting removes outgoing content immediately."
+					  Code="@TransitionPageCode">
+		<h3>Panel controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show first panel" OnClick="ShowFirst" />
+			<Button Text="Show second panel" OnClick="ShowSecond" />
+		</div>
+		<PageTransition ActiveKey="@_activePanel">
+			<PageTransitionPage Key="@Panel.First">
+				<div class="demo-transition-panel">
+					<h2>First keyed panel</h2>
+					<p>Only the selected panel is active.</p>
+				</div>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@Panel.Second" HideExiting="true">
+				<div class="demo-transition-panel">
+					<h2>Second keyed panel</h2>
+					<p>This panel hides its outgoing content immediately.</p>
+				</div>
+			</PageTransitionPage>
+		</PageTransition>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private Panel _activePanel = Panel.First;
+
+	private const string TransitionPageCode = """
+		<PageTransition ActiveKey="@activePanel">
+			<PageTransitionPage Key="@Panel.First">
+				<h2>First keyed panel</h2>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@Panel.Second" HideExiting="true">
+				<h2>Second keyed panel</h2>
+			</PageTransitionPage>
+		</PageTransition>
+		""";
+
+	private void ShowFirst(MouseEventArgs _) => _activePanel = Panel.First;
+	private void ShowSecond(MouseEventArgs _) => _activePanel = Panel.Second;
+
+	private enum Panel
+	{
+		First,
+		Second
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f446174612f446174615461626c652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Data/DataTable.razor
+
+Lines: 1-83
+
+```text
+@page "/components/data/data-table"
+@using Beauo.Components.Data
+@using Microsoft.AspNetCore.Components.Web
+
+<DocumentationPage Title="DataTable"
+				   Description="Use DataTable for typed rows, sortable columns, custom cells, selection, and empty states.">
+	<ComponentExample Id="data-table-team"
+					 Title="Team directory"
+					 Description="Sort the Name column, select rows, or reset the selection. Pagination and filtering can be composed outside the table."
+					 Code="@DataTableCode">
+		<DataTable TItem="Person"
+				   Items="_people"
+				   SelectionMode="DataTableSelectionMode.Multiple"
+				   SelectedItems="_selected"
+				   SelectedItemsChanged="OnSelectedChanged"
+				   Sort="_sort"
+				   SortChanged="OnSortChanged">
+			<Columns>
+				<DataTableColumn TItem="Person"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(person => person.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="Person"
+								 Header="Role"
+								 SortSelector="@(person => person.Role)">
+					<CellTemplate Context="person">
+						<strong>@person.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+				<DataTableColumn TItem="Person"
+								 Header="Status"
+								 SortSelector="@(person => person.Status)"
+								 Sortable="true">
+					<CellTemplate Context="person">
+						<span>@person.Status</span>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+			<EmptyContent>
+				<span>No team members found.</span>
+			</EmptyContent>
+		</DataTable>
+		<p role="status">Selected: @_selected.Count</p>
+		<Button Text="Clear selection" OnClick="ClearSelection" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly Person[] _people =
+	[
+		new("Ada Lovelace", "Engineer", "Active"),
+		new("Grace Hopper", "Technical lead", "Away"),
+		new("Katherine Johnson", "Analyst", "Active")
+	];
+
+	private IReadOnlyCollection<Person> _selected = Array.Empty<Person>();
+	private DataTableSortState? _sort;
+
+	private const string DataTableCode = """
+		<DataTable TItem="Person"
+				   Items="people"
+				   SelectionMode="DataTableSelectionMode.Multiple"
+				   SelectedItems="selected"
+				   SelectedItemsChanged="OnSelectedChanged"
+				   Sort="sort"
+				   SortChanged="OnSortChanged">
+			<Columns>
+				<DataTableColumn TItem="Person"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(person => person.Name)"
+								 Sortable="true" />
+			</Columns>
+		</DataTable>
+		""";
+
+	private void OnSelectedChanged(IReadOnlyCollection<Person> selected) => _selected = selected;
+	private void OnSortChanged(DataTableSortState? sort) => _sort = sort;
+	private void ClearSelection(MouseEventArgs _) => _selected = Array.Empty<Person>();
+
+	private sealed record Person(string Name, string Role, string Status);
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f446174612f446174615461626c65436f6c756d6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Data/DataTableColumn.razor
+
+Lines: 1-53
+
+```text
+@page "/components/data/data-table-column"
+@using Beauo.Components.Data
+
+<DocumentationPage Title="DataTableColumn"
+				   Description="Define typed headers, cell values, sorting behavior, and custom cell content for DataTable.">
+	<ComponentExample Id="data-table-column-example"
+					  Title="Typed and sortable columns"
+					  Description="DataTableColumn components belong inside the Columns fragment of DataTable. Use Field for a value or CellTemplate for custom markup."
+					  Code="@ColumnCode">
+		<DataTable TItem="TeamMember" Items="_members">
+			<Columns>
+				<DataTableColumn TItem="TeamMember"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(member => member.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="TeamMember"
+								 Header="Role"
+								 Field="@(member => member.Role)">
+					<CellTemplate Context="member">
+						<strong>@member.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+		</DataTable>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly TeamMember[] _members =
+	[
+		new("Ada Lovelace", "Engineer"),
+		new("Grace Hopper", "Technical lead")
+	];
+
+	private const string ColumnCode = """
+		<DataTable TItem="TeamMember" Items="members">
+			<Columns>
+				<DataTableColumn TItem="TeamMember"
+								 Header="Name"
+								 SortSelector="@(member => member.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="TeamMember" Header="Role">
+					<CellTemplate Context="member">
+						<strong>@member.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+		</DataTable>
+		""";
+
+	private sealed record TeamMember(string Name, string Role);
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f446f63756d656e746174696f6e2f52656c656173652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Documentation/Release.razor
+
+Lines: 1-39
+
+```text
+@page "/components/documentation/release"
+@using Beauo.Components.Documentation
+
+<DocumentationPage Title="Release"
+				   Description="Describe one release with a version, date, summary, and only the change sections that apply.">
+	<ComponentExample Id="release-component-example"
+					  Title="The initial release"
+					  Description="Release records can be shown inside a ReleaseNotesTimeline. The version, date, and overview match the recorded release history."
+					  Code="@ReleaseCode">
+		<ReleaseNotesTimeline>
+			<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
+				<Overview>
+					Initial beta release of beauo with the first collection of reusable Blazor UI components,
+					layout primitives, styling utilities, and documentation components.
+				</Overview>
+				<New>
+					<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
+				</New>
+			</Release>
+		</ReleaseNotesTimeline>
+	</ComponentExample>
+	<p>See the <NavLink href="releases">full release history</NavLink> for the complete recorded change list.</p>
+</DocumentationPage>
+
+@code {
+	private const string ReleaseCode = """
+		<Release Major="0" Minor="1" Patch="0"
+				 Date="@(new DateOnly(2026, 7, 19))"
+				 Tags="@([ReleaseTag.Initial])">
+			<Overview>
+				Initial beta release of beauo with the first collection of reusable Blazor UI components,
+				layout primitives, styling utilities, and documentation components.
+			</Overview>
+			<New>
+				<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
+			</New>
+		</Release>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f446f63756d656e746174696f6e2f52656c656173654e6f74657354696d656c696e652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Documentation/ReleaseNotesTimeline.razor
+
+Lines: 1-40
+
+```text
+@page "/components/documentation/release-notes-timeline"
+@using Beauo.Components.Documentation
+
+<DocumentationPage Title="ReleaseNotesTimeline"
+				   Description="Wrap a sequence of Release entries in the titled release-history timeline.">
+	<ComponentExample Id="release-notes-timeline-example"
+					  Title="A release history"
+					  Description="Compose the timeline with one Release for each recorded version. This example uses the initial beauo release."
+					  Code="@TimelineCode">
+		<ReleaseNotesTimeline>
+			<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
+				<Overview>
+					Initial beta release of beauo with the first collection of reusable Blazor UI components,
+					layout primitives, styling utilities, and documentation components.
+				</Overview>
+				<New>
+					<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
+				</New>
+			</Release>
+		</ReleaseNotesTimeline>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TimelineCode = """
+		<ReleaseNotesTimeline>
+			<Release Major="0" Minor="1" Patch="0"
+					 Date="@(new DateOnly(2026, 7, 19))"
+					 Tags="@([ReleaseTag.Initial])">
+				<Overview>
+					Initial beta release of beauo with the first collection of reusable Blazor UI components,
+					layout primitives, styling utilities, and documentation components.
+				</Overview>
+				<New>
+					<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
+				</New>
+			</Release>
+		</ReleaseNotesTimeline>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f416374696f6e4c6f672e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/ActionLog.razor
+
+Lines: 1-50
+
+```text
+@page "/components/feedback/action-log"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@using Beauo.Services.State
+@implements IDisposable
+
+<DocumentationPage Title="ActionLog"
+				   Description="Use ActionLog to display recent events collected from connected action sources.">
+	<ComponentExample Id="action-log-events"
+					 Title="Connected action history"
+					 Description="Connect a SessionActionLog to an IActionSource. This example connects on initialization, records only user-triggered actions, and disposes the log with the page."
+					 Code="@ActionLogCode">
+		<h3>History controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Record player action" OnClick="RecordAttack" />
+			<Button Text="Record system event" OnClick="RecordWeather" />
+			<Button Text="Clear action history" OnClick="ClearHistory" />
+		</div>
+		<ActionLog Log="_history" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly SessionActionLog _history = new();
+	private readonly ActionReporter _actions = new();
+
+	private const string ActionLogCode = """
+		private readonly SessionActionLog history = new();
+		private readonly ActionReporter actions = new();
+
+		protected override void OnInitialized() => history.Connect(actions);
+
+		private void RecordAction()
+			=> actions.Report("Attack", "The player attacked the goblin.");
+
+		<ActionLog Log="history" />
+		""";
+
+	protected override void OnInitialized() => _history.Connect(_actions);
+
+	private void RecordAttack(MouseEventArgs _)
+		=> _actions.Report("Attack", "The player attacked the goblin.");
+
+	private void RecordWeather(MouseEventArgs _)
+		=> _actions.Report("Weather", "Rain started.");
+
+	private void ClearHistory(MouseEventArgs _) => _history.Clear();
+
+	public void Dispose() => _history.Dispose();
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f416c6572742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/Alert.razor
+
+Lines: 1-36
+
+```text
+@page "/components/feedback/alert"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="Alert"
+                   Description="Present persistent feedback in page content with severity, optional title, and optional dismissal.">
+    <ComponentExample Id="alert-variants"
+                      Title="Severity variants"
+                      Description="Use information for neutral context, success for completed actions, warning for caution, and error for failures."
+                      Code="@AlertCode">
+        <div class="demo-variant-set">
+            <Alert Severity="ToastSeverity.Information" Title="Information">
+                <p>The maintenance window begins tonight at 10 PM.</p>
+            </Alert>
+            <Alert Severity="ToastSeverity.Success" Title="Changes saved">
+                <p>Your profile updates are live.</p>
+            </Alert>
+            <Alert Severity="ToastSeverity.Warning" Title="Review required" Dismissible="true">
+                <p>Complete the remaining fields before publishing.</p>
+            </Alert>
+            <Alert Severity="ToastSeverity.Error" Title="Upload failed">
+                <p>Choose a new file and try again.</p>
+            </Alert>
+        </div>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string AlertCode = """
+        <Alert Severity="ToastSeverity.Warning"
+               Title="Review required"
+               Dismissible="true"
+               OnDismiss="HandleDismiss">
+            <p>Complete the remaining fields before publishing.</p>
+        </Alert>
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f416c6572744469616c6f672e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/AlertDialog.razor
+
+Lines: 1-41
+
+```text
+@page "/components/feedback/alert-dialog"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="AlertDialog"
+				   Description="Ask for explicit confirmation before completing a consequential or destructive action.">
+	<ComponentExample Id="alert-dialog-example"
+					  Title="Confirm a destructive action"
+					  Description="Provide a clear title, consequence, and action labels. IsDestructive marks the confirmation as destructive."
+					  Code="@AlertDialogCode">
+		<Button Text="Delete project" OnClick="OpenDialog" />
+		<AlertDialog Open="_isOpen"
+					 OpenChanged="SetOpen"
+					 Title="Delete project?"
+					 Description="This action cannot be undone."
+					 ConfirmText="Delete"
+					 IsDestructive="true"
+					 OnCancel="CancelDelete"
+					 OnConfirm="ConfirmDelete" />
+		<p class="demo-status" role="status">@_status</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _isOpen;
+	private string _status = "No project action taken.";
+
+	private void OpenDialog(MouseEventArgs _) => _isOpen = true;
+	private void SetOpen(bool open) => _isOpen = open;
+	private void CancelDelete() => _status = "Project deletion canceled.";
+	private void ConfirmDelete() => _status = "Project deletion confirmed.";
+
+	private const string AlertDialogCode = """
+		<AlertDialog Open="_isOpen"
+					 OpenChanged="SetOpen"
+					 Title="Delete project?"
+					 Description="This action cannot be undone."
+					 ConfirmText="Delete"
+					 IsDestructive="true"
+					 OnConfirm="DeleteProject" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f4469616c6f672e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/Dialog.razor
+
+Lines: 1-43
+
+```text
+@page "/components/feedback/dialog"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="Dialog"
+                   Description="Present flexible modal content with a title, body, and optional footer.">
+    <ComponentExample Id="dialog-example"
+                      Title="Edit a profile"
+                      Description="Control the open state from the parent and provide optional footer actions."
+                      Code="@DialogCode">
+        <Button Text="Open dialog" OnClick="OpenDialog" />
+        <Dialog Open="_dialogOpen"
+                OpenChanged="SetDialogOpen"
+                Title="Edit profile"
+                FooterContent="@DialogFooter">
+            <p>Update your display name and notification preferences.</p>
+        </Dialog>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private bool _dialogOpen;
+
+    private RenderFragment DialogFooter => builder =>
+    {
+        builder.OpenComponent<Button>(0);
+        builder.AddAttribute(1, "Text", "Save");
+        builder.AddAttribute(2, "OnClick", EventCallback.Factory.Create<MouseEventArgs>(this, CloseDialog));
+        builder.CloseComponent();
+    };
+
+    private void OpenDialog(MouseEventArgs _) => _dialogOpen = true;
+    private void CloseDialog(MouseEventArgs _) => _dialogOpen = false;
+    private void SetDialogOpen(bool open) => _dialogOpen = open;
+
+    private const string DialogCode = """
+        <Dialog Open="_dialogOpen"
+                OpenChanged="SetDialogOpen"
+                Title="Edit profile"
+                FooterContent="@DialogFooter">
+            <p>Update your display name and notification preferences.</p>
+        </Dialog>
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f4472617765722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/Drawer.razor
+
+Lines: 1-45
+
+```text
+@page "/components/feedback/drawer"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="Drawer"
+				   Description="Present contextual tools or settings in a panel that enters from a chosen edge of the screen.">
+	<ComponentExample Id="drawer-placement-example"
+					  Title="Choose a drawer placement"
+					  Description="Set Placement to Left, Right, Top, or Bottom. The open state remains controlled by the parent."
+					  Code="@DrawerCode">
+		<h3>Drawer placements</h3>
+		<div class="demo-variant-set">
+			<Button Text="Open left drawer" OnClick="OpenLeftDrawer" />
+			<Button Text="Open right drawer" OnClick="OpenRightDrawer" />
+		</div>
+		<Drawer Open="_isOpen"
+				OpenChanged="SetOpen"
+				Title="Filters"
+				Placement="_placement">
+			<p>Choose the filters to apply to this view.</p>
+		</Drawer>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _isOpen;
+	private DrawerPlacement _placement = DrawerPlacement.Right;
+
+	private void OpenLeftDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Left);
+	private void OpenRightDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Right);
+	private void OpenDrawer(DrawerPlacement placement)
+	{
+		_placement = placement;
+		_isOpen = true;
+	}
+	private void SetOpen(bool open) => _isOpen = open;
+
+	private const string DrawerCode = """
+		<Drawer Open="_isOpen"
+				OpenChanged="SetOpen"
+				Title="Filters"
+				Placement="DrawerPlacement.Left">
+			<p>Choose the filters to apply.</p>
+		</Drawer>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f4c6f616465722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/Loader.razor
+
+Lines: 1-42
+
+```text
+@page "/components/feedback/loader"
+@using Microsoft.AspNetCore.Components.Web
+
+<DocumentationPage Title="Loader"
+				   Description="Use Loader to render a loading fragment until its required value is available.">
+	<ComponentExample Id="loader-states"
+					 Title="Loading and ready states"
+					 Description="The initial value is null, so LoadingContent renders. Load a sample report to render ChildContent, or reset to the loading state."
+					 Code="@LoaderCode">
+		<h3>Loader states</h3>
+		<div class="demo-variant-set">
+			<Button Text="Load sample report" OnClick="LoadReport" />
+			<Button Text="Reset loader" OnClick="ResetLoader" />
+		</div>
+		<Loader T="string" Value="@_report">
+			<LoadingContent>
+				<p role="status">Waiting for a report.</p>
+			</LoadingContent>
+			<ChildContent Context="report">
+				<p role="status">Loaded report: @report</p>
+			</ChildContent>
+		</Loader>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string? _report;
+
+	private const string LoaderCode = """
+		<Loader T="string" Value="@report">
+			<LoadingContent>
+				<p>Waiting for a report.</p>
+			</LoadingContent>
+			<ChildContent Context="report">
+				<p>Loaded report: @report</p>
+			</ChildContent>
+		</Loader>
+		""";
+
+	private void LoadReport(MouseEventArgs _) => _report = "Today's service is available.";
+	private void ResetLoader(MouseEventArgs _) => _report = null;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f50726f6772657373496e64696361746f722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/ProgressIndicator.razor
+
+Lines: 1-32
+
+```text
+@page "/components/feedback/progress-indicator"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="ProgressIndicator"
+                   Description="Show a known percentage as a bar or indicate unknown-duration work with a circle.">
+    <ComponentExample Id="progress-linear"
+                      Title="Known progress"
+                      Description="Provide a label and a finite percentage from 0 to 100. The bar updates when the value changes."
+                      Code="@LinearCode">
+        <ProgressIndicator Label="Uploading report" Value="42" />
+    </ComponentExample>
+    <ComponentExample Id="progress-circular"
+                      Title="Indeterminate loading"
+                      Description="Use the circular variant when the duration is unknown. Do not supply a value. Animation stops when reduced motion is requested."
+                      Code="@CircularCode">
+        <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string LinearCode = """
+        @using Beauo.Components.Feedback
+
+        <ProgressIndicator Label="Uploading report" Value="42" />
+        """;
+
+    private const string CircularCode = """
+        @using Beauo.Components.Feedback
+
+        <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f546f617374486f73742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/ToastHost.razor
+
+Lines: 1-39
+
+```text
+@page "/components/feedback/toast-host"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@inject ToastService Toasts
+
+<DocumentationPage Title="ToastHost"
+				   Description="Use one shared ToastHost to place, announce, and dismiss notifications across the application.">
+	<ComponentExample Id="toast-host-shared"
+					 Title="Shared notification host"
+					 Description="The documentation shell renders one shared host in MainLayout. These controls send notifications to it; this page does not create a second host."
+					 Code="@ToastHostCode">
+		<h3>Show a notification in the shared host</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show timed notification" OnClick="ShowTimed" />
+			<Button Text="Clear notifications" OnClick="ClearToasts" />
+		</div>
+		<p role="status">@_status</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _status = "No notifications are active.";
+
+	private const string ToastHostCode = """
+		<ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+		""";
+
+	private void ShowTimed(MouseEventArgs _)
+	{
+		Toasts.Show("Your changes were saved.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+		_status = "Timed success notification sent to the shared host.";
+	}
+
+	private void ClearToasts(MouseEventArgs _)
+	{
+		Toasts.Clear();
+		_status = "Notifications cleared.";
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f546f6173744974656d2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/ToastItem.razor
+
+Lines: 1-39
+
+```text
+@page "/components/feedback/toast-item"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@inject ToastService Toasts
+
+<DocumentationPage Title="ToastItem"
+				   Description="ToastItem is created and managed by ToastHost for each visible notification; applications normally publish notifications through ToastService instead of rendering items directly.">
+	<ComponentExample Id="toast-item-through-host"
+					 Title="Create a notification item through the host"
+					 Description="Show a notification to see its ToastItem in the shared host. The host owns placement, dismissal, announcements, and timed behavior."
+					 Code="@ToastItemCode">
+		<h3>Notification item behavior</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show persistent item" OnClick="ShowPersistent" />
+			<Button Text="Clear notifications" OnClick="ClearToasts" />
+		</div>
+		<p role="status">@_status</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _status = "No notification is active.";
+
+	private const string ToastItemCode = """
+		Toasts.Show("Review this message before continuing.");
+		""";
+
+	private void ShowPersistent(MouseEventArgs _)
+	{
+		Toasts.Show("Review this message before continuing.");
+		_status = "Persistent notification sent to the shared host.";
+	}
+
+	private void ClearToasts(MouseEventArgs _)
+	{
+		Toasts.Clear();
+		_status = "Notifications cleared.";
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f546f6f6c7469702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Feedback/Tooltip.razor
+
+Lines: 1-26
+
+```text
+@page "/components/feedback/tooltip"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="Tooltip"
+				   Description="Add a brief contextual hint to an interactive element without replacing its visible label.">
+	<ComponentExample Id="tooltip-example"
+					  Title="A focusable tooltip trigger"
+					  Description="The tooltip appears when its child receives focus or pointer hover. Connect the trigger to the generated tooltip id with aria-describedby."
+					  Code="@TooltipCode">
+		<Tooltip Text="Copies a link to this project">
+			<ChildContent Context="tooltipId">
+				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
+			</ChildContent>
+		</Tooltip>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TooltipCode = """
+		<Tooltip Text="Copies a link to this project">
+			<ChildContent Context="tooltipId">
+				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
+			</ChildContent>
+		</Tooltip>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f436865636b626f782e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Checkbox.razor
+
+Lines: 1-31
+
+```text
+@page "/components/forms/checkbox"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Checkbox"
+				   Description="Use Checkbox for a single independently selectable setting.">
+	<ComponentExample Id="checkbox-states"
+					 Title="Checkbox states"
+					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state."
+					 Code="@CheckboxCode">
+		<div class="docs-form-controls">
+			<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true" Label="Required setting" />
+			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		</div>
+		<p role="status">Email updates: @(_emailUpdates ? "on" : "off")</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _termsAccepted = true;
+
+	private const string CheckboxCode = """
+		<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
+		<Checkbox @bind-Value="termsAccepted" IsDisabled="true" Label="Required setting" />
+		<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		""";
+
+	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f436865636b626f7847726f75702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/CheckboxGroup.razor
+
+Lines: 1-41
+
+```text
+@page "/components/forms/checkbox-group"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="CheckboxGroup"
+				   Description="Use CheckboxGroup when people can choose multiple options from a labeled set.">
+	<ComponentExample Id="checkbox-group-options"
+					 Title="Topic selection"
+					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default."
+					 Code="@CheckboxGroupCode">
+		<div class="docs-form-controls">
+			<CheckboxGroup TValue="string"
+						   @bind-Values="_selectedTopics"
+						   Label="Topics"
+						   Options="_topicOptions" />
+			<Button Text="Reset topics" OnClick="ResetTopics" />
+		</div>
+		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
+	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
+
+	private const string CheckboxGroupCode = """
+		<CheckboxGroup TValue="string"
+					   @bind-Values="selectedTopics"
+					   Label="Topics"
+					   Options="topicOptions" />
+		<Button Text="Reset topics" OnClick="ResetTopics" />
+
+		@code {
+		    private HashSet<string> selectedTopics = ["Forms"];
+		    private string[] topicOptions = ["Feedback", "Forms", "Layout"];
+		}
+		""";
+
+	private void ResetTopics(MouseEventArgs _) =>
+		_selectedTopics = new HashSet<string>(StringComparer.Ordinal) { "Forms" };
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f4669656c642e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Field.razor
+
+Lines: 1-28
+
+```text
+@page "/components/forms/field"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Field"
+				   Description="Field pairs a visible label with the control in its child content.">
+	<ComponentExample Id="field-label"
+					 Title="Label and control"
+					 Description="Field associates a label with the control using its ID."
+					 Code="@FieldCode">
+		<Field For="email-example" InputFirst="true">
+			<ChildContent>
+				<input id="email-example" type="email" value="reader@example.test" readonly />
+			</ChildContent>
+			<Label>Email address</Label>
+		</Field>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string FieldCode = """
+		<Field For="email-example" InputFirst="true">
+			<ChildContent>
+				<input id="email-example" type="email" value="reader@example.test" readonly />
+			</ChildContent>
+			<Label>Email address</Label>
+		</Field>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f4669656c647365742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Fieldset.razor
+
+Lines: 1-37
+
+```text
+@page "/components/forms/fieldset"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Fieldset"
+				   Description="Use Fieldset to group related form controls under a shared legend.">
+	<ComponentExample Id="fieldset-preferences"
+					 Title="Grouped preferences"
+					 Description="The legend names the group, while each checkbox keeps its own accessible label."
+					 Code="@FieldsetCode">
+		<div class="docs-form-controls">
+			<Fieldset Label="Contact preferences">
+				<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+				<Checkbox @bind-Value="_productNews" Label="Product announcements" />
+			</Fieldset>
+			<Button Text="Reset preferences" OnClick="ResetPreferences" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _productNews;
+
+	private const string FieldsetCode = """
+		<Fieldset Label="Contact preferences">
+			<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
+			<Checkbox @bind-Value="productNews" Label="Product announcements" />
+		</Fieldset>
+		""";
+
+	private void ResetPreferences(MouseEventArgs _)
+	{
+		_emailUpdates = true;
+		_productNews = false;
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f466f726d4c6162656c2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/FormLabel.razor
+
+Lines: 1-20
+
+```text
+@page "/components/forms/form-label"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="FormLabel"
+				   Description="Associate a visible label with the form control whose id matches the For parameter.">
+	<ComponentExample Id="form-label-example"
+					  Title="Label a project field"
+					  Description="Keep the label text visible and point For at the control's id so activating the label focuses its input."
+					  Code="@FormLabelCode">
+		<FormLabel For="project-name">Project name</FormLabel>
+		<input id="project-name" type="text" value="Beauo docs" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string FormLabelCode = """
+		<FormLabel For="project-name">Project name</FormLabel>
+		<input id="project-name" type="text" value="Beauo docs" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f496e7075742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Input.razor
+
+Lines: 1-78
+
+```text
+@page "/components/forms/input"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+@using Beauo
+@using FluentValidation
+
+<DocumentationPage Title="Input"
+				   Description="Use Input for a labeled text value controlled by the parent page.">
+	<ComponentExample Id="input-display-name"
+					 Title="Controlled text input"
+					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default."
+					 Code="@InputCode">
+		<div class="docs-form-controls">
+			<Input @bind-Value="_displayName" Label="Display name" />
+			<Button Text="Reset input" OnClick="ResetInput" />
+		</div>
+		<p role="status">Current value: @_displayName</p>
+	</ComponentExample>
+	<ComponentExample Id="input-validation"
+					 Title="FluentValidation"
+					 Description="Submit an empty name to see a validation error, then enter a name to save."
+					 Code="@ValidationCode">
+		<EditForm Model="_model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+			<FluentValidationValidator TModel="NameModel" Validator="_validator" />
+			<ValidationSummary />
+			<Input @bind-Value="_model.Name" Label="Name" />
+			<button type="submit">Save name</button>
+		</EditForm>
+		<p role="status">@_validationStatus</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _displayName = "Ada Lovelace";
+	private readonly NameModel _model = new();
+	private readonly NameValidator _validator = new();
+	private string _validationStatus = string.Empty;
+
+	private const string InputCode = """
+		<Input @bind-Value="displayName" Label="Display name" />
+		<Button Text="Reset input" OnClick="ResetInput" />
+		""";
+
+	private void ResetInput(MouseEventArgs _) => _displayName = "Ada Lovelace";
+
+	private const string ValidationCode = """
+		<EditForm Model="model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+		    <FluentValidationValidator TModel="NameModel" Validator="validator" />
+		    <ValidationSummary />
+		    <Input @bind-Value="model.Name" Label="Name" />
+		    <button type="submit">Save name</button>
+		</EditForm>
+		""";
+
+	private void Save() => _validationStatus = $"Saved {_model.Name}.";
+	private void Invalid(EditContext context) => _validationStatus = context.IsValidationFaulted()
+		? "Validation could not finish. Please try again."
+		: "Please correct the errors.";
+
+	private sealed class NameModel
+	{
+		public string Name { get; set; } = string.Empty;
+	}
+
+	private sealed class NameValidator : AbstractValidator<NameModel>
+	{
+		public NameValidator()
+		{
+			RuleFor(model => model.Name).NotEmpty().WithMessage("Name is required.")
+				.MustAsync(async (name, token) =>
+				{
+					await Task.Yield();
+					token.ThrowIfCancellationRequested();
+					return !string.Equals(name, "reserved", StringComparison.OrdinalIgnoreCase);
+				}).WithMessage("That name is reserved.");
+		}
+	}
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f4d756c746953656c6563742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/MultiSelect.razor
+
+Lines: 1-35
+
+```text
+@page "/components/forms/multi-select"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="MultiSelect"
+				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
+	<ComponentExample Id="multi-select-frameworks"
+					 Title="Framework selection"
+					 Description="Blazor and React are selected initially. Search the framework list, change the selection, or reset it to the documented defaults."
+					 Code="@FrameworkSelectionCode">
+		<MultiSelect @bind-Values="_selectedFrameworks"
+					 Label="Frameworks"
+					 Options="_frameworks" />
+		<Button Text="Reset selection" OnClick="ResetSelection" />
+		<p role="status">Selected frameworks: @SelectedFrameworks</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly string[] _frameworks = ["Blazor", "React", "Vue", "Angular", "Svelte"];
+	private HashSet<string> _selectedFrameworks = ["Blazor", "React"];
+
+	private string SelectedFrameworks => _selectedFrameworks.Count == 0
+		? "None"
+		: string.Join(", ", _selectedFrameworks.Order(StringComparer.Ordinal));
+
+	private const string FrameworkSelectionCode = """
+		<MultiSelect @bind-Values="selectedFrameworks"
+					 Label="Frameworks"
+					 Options="frameworks" />
+		<Button Text="Reset selection" OnClick="ResetSelection" />
+		""";
+
+	private void ResetSelection(MouseEventArgs _) => _selectedFrameworks = ["Blazor", "React"];
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f526164696f47726f75702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/RadioGroup.razor
+
+Lines: 1-40
+
+```text
+@page "/components/forms/radio-group"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="RadioGroup"
+				   Description="Use RadioGroup when exactly one option should be selected from a labeled set.">
+	<ComponentExample Id="radio-group-options"
+					 Title="Result density"
+					 Description="Choose one density option. The initial selection is Comfortable, and the reset action restores it."
+					 Code="@RadioGroupCode">
+		<div class="docs-form-controls">
+			<RadioGroup TValue="string"
+						@bind-Value="_density"
+						Label="Result density"
+						Options="_densityOptions" />
+			<Button Text="Reset density" OnClick="ResetDensity" />
+		</div>
+		<p role="status">Selected density: @_density</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _density = "Comfortable";
+	private readonly string[] _densityOptions = ["Compact", "Comfortable"];
+
+	private const string RadioGroupCode = """
+		<RadioGroup TValue="string"
+					@bind-Value="density"
+					Label="Result density"
+					Options="densityOptions" />
+		<Button Text="Reset density" OnClick="ResetDensity" />
+
+		@code {
+		    private string density = "Comfortable";
+		    private string[] densityOptions = ["Compact", "Comfortable"];
+		}
+		""";
+
+	private void ResetDensity(MouseEventArgs _) => _density = "Comfortable";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f53656c6563742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Select.razor
+
+Lines: 1-35
+
+```text
+@page "/components/forms/select"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Select"
+				   Description="Use Select for a labeled choice from searchable options.">
+	<ComponentExample Id="select-delivery-speed"
+					 Title="Delivery speed"
+					 Description="The select begins with Standard. Search the options or choose another value, then reset to the default."
+					 Code="@SelectCode">
+		<div class="docs-form-controls">
+			<Select TValue="string"
+					@bind-Value="_delivery"
+					Label="Delivery speed"
+					Options="_deliveryOptions" />
+			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
+		</div>
+		<p role="status">Selected speed: @_delivery</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _delivery = "Standard";
+	private readonly string[] _deliveryOptions = ["Standard", "Express"];
+
+	private const string SelectCode = """
+		<Select TValue="string"
+				@bind-Value="delivery"
+				Label="Delivery speed"
+				Options="deliveryOptions" />
+		<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
+		""";
+
+	private void ResetDeliverySpeed(MouseEventArgs _) => _delivery = "Standard";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f5377697463682e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/Switch.razor
+
+Lines: 1-20
+
+```text
+@page "/components/forms/switch"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Switch" Description="Use a switch for an on or off setting.">
+	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting." Code="@ExampleCode">
+		<div class="docs-form-controls">
+			<Switch @bind-Value="_notifications">Notifications</Switch>
+			<Switch Value="true" IsDisabled="true">Required setting</Switch>
+		</div>
+		<p role="status">Notifications: @(_notifications ? "on" : "off")</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _notifications = true;
+	private const string ExampleCode = """
+		<Switch @bind-Value="notifications">Notifications</Switch>
+		<Switch Value="true" IsDisabled="true">Required setting</Switch>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f47726170686963732f53766749636f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Graphics/SvgIcon.razor
+
+Lines: 1-24
+
+```text
+@page "/components/visuals/svg-icon"
+
+<DocumentationPage Title="SvgIcon"
+				   Description="Render local SVG assets at a consistent square size with meaningful or decorative alternative text.">
+	<ComponentExample Id="svg-icon-sizes"
+					  Title="Icon size and alternative text"
+					  Description="Use concise alternative text when the icon adds information. Use an empty Alt value when nearby text already conveys its meaning."
+					  Code="@SvgIconCode">
+		<h3>Size and alternative text</h3>
+		<div class="demo-variant-set">
+			<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
+			<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
+			<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string SvgIconCode = """
+		<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
+		<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
+		<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f4163636f7264696f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Accordion.razor
+
+Lines: 1-29
+
+```text
+@page "/components/layout/accordion"
+
+<DocumentationPage Title="Accordion"
+                   Description="Reveal related content on demand while keeping its state mounted.">
+    <ComponentExample Id="accordion-example" Title="Expandable section"
+                      Description="Sections start closed. Bind IsExpanded to observe or change the state."
+                      Code="@Example">
+        <Beauo.Components.Accordion @bind-IsExpanded="_expanded">
+            <Header>Account details</Header>
+            <ChildContent><p>Manage your account preferences here.</p></ChildContent>
+        </Beauo.Components.Accordion>
+        <p>Expanded: @_expanded</p>
+    </ComponentExample>
+    <p>Use a PanelGroup to stack accordions. Do not place interactive controls inside the header button. Set IsDisabled to prevent user activation.</p>
+</DocumentationPage>
+
+@code {
+    private bool _expanded;
+    private const string Example = """
+        <Accordion @bind-IsExpanded="expanded">
+            <Header>Account details</Header>
+            <ChildContent><p>Manage your account preferences here.</p></ChildContent>
+        </Accordion>
+
+        @code {
+            private bool expanded;
+        }
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f42726561646372756d622e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Breadcrumb.razor
+
+Lines: 1-39
+
+```text
+@page "/components/layout/breadcrumb"
+
+<DocumentationPage Title="Breadcrumb"
+				   Description="Use Breadcrumb to show a page's location in a hierarchy, with optional collapsing for long paths.">
+	<ComponentExample Id="breadcrumb-path"
+					  Title="Collapsed page path"
+					  Description="Breadcrumb keeps the first and final locations visible. Activate the ellipsis to reveal hidden ancestors inline. The final item is the current page."
+					  Code="@BreadcrumbCode">
+		<Breadcrumb Label="Page location" Items="@BreadcrumbPath" MaxVisibleItems="4" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private static readonly IReadOnlyList<BreadcrumbItem> BreadcrumbPath =
+	[
+		new("Home", "/"),
+		new("Products", "/products"),
+		new("Computers", "/products/computers"),
+		new("Laptops", "/products/computers/laptops"),
+		new("Model Z", "/products/computers/laptops/model-z")
+	];
+
+	private const string BreadcrumbCode = """
+		@using Beauo.Components
+
+		<Breadcrumb Label="Page location" Items="@BreadcrumbPath" MaxVisibleItems="4" />
+
+		@code {
+			private static readonly IReadOnlyList<BreadcrumbItem> BreadcrumbPath =
+			[
+				new("Home", "/"),
+				new("Products", "/products"),
+				new("Computers", "/products/computers"),
+				new("Laptops", "/products/computers/laptops"),
+				new("Model Z", "/products/computers/laptops/model-z")
+			];
+		}
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f436f6c756d6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Column.razor
+
+Lines: 1-26
+
+```text
+@page "/components/layout/column"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Column"
+				   Description="Use Column to arrange related content vertically with consistent spacing.">
+	<ComponentExample Id="column-flow"
+					 Title="Vertical flow"
+					 Description="Column stacks its child content and accepts Beauo spacing and alignment options."
+					 Code="@ColumnCode">
+		<Column Gap="GapClass.Small">
+			<span class="layout-swatch">Account details</span>
+			<span class="layout-swatch">Notification preferences</span>
+			<span class="layout-swatch">Privacy settings</span>
+		</Column>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ColumnCode = """
+		<Column Gap="GapClass.Small">
+			<span>Account details</span>
+			<span>Notification preferences</span>
+			<span>Privacy settings</span>
+		</Column>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f436f6e7461696e65722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Container.razor
+
+Lines: 1-29
+
+```text
+@page "/components/layout/container"
+
+<DocumentationPage Title="Container"
+				   Description="Use Container to keep a title, optional subtitle, and related content together.">
+	<ComponentExample Id="container-content"
+					 Title="Header and content"
+					 Description="Provide the title and content as named fragments; the subtitle is optional."
+					 Code="@ContainerCode">
+		<Container>
+			<Title>Account details</Title>
+			<Subtitle>Information used for this example</Subtitle>
+			<ChildContent>
+				<p>Keep related settings and their introduction together.</p>
+			</ChildContent>
+		</Container>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ContainerCode = """
+		<Container>
+			<Title>Account details</Title>
+			<Subtitle>Information used for this example</Subtitle>
+			<ChildContent>
+				<p>Keep related settings together.</p>
+			</ChildContent>
+		</Container>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f436f6e74656e7450616e656c2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/ContentPanel.razor
+
+Lines: 1-20
+
+```text
+@page "/components/layout/content-panel"
+
+<DocumentationPage Title="ContentPanel" Description="Show a header and content together without a toggle.">
+    <ComponentExample Id="content-panel-example" Title="Always-visible content"
+                      Description="Set Bordered to false for an unbordered panel." Code="@Example">
+        <Beauo.Components.ContentPanel Bordered="false">
+            <Header>Contact</Header>
+            <ChildContent><p>Your contact information is visible here.</p></ChildContent>
+        </Beauo.Components.ContentPanel>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string Example = """
+        <ContentPanel Bordered="false">
+            <Header>Contact</Header>
+            <ChildContent><p>Your contact information is visible here.</p></ChildContent>
+        </ContentPanel>
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f477269642e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Grid.razor
+
+Lines: 1-26
+
+```text
+@page "/components/layout/grid"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Grid"
+				   Description="Use Grid to arrange content into a defined number of responsive columns.">
+	<ComponentExample Id="grid-columns"
+					 Title="Three-column layout"
+					 Description="Set the column count and use Beauo spacing and alignment classes to control the grid."
+					 Code="@GridCode">
+		<Grid Columns="3" Gap="GapClass.Small" Align="AlignItemsClass.Stretch">
+			<span class="layout-swatch">Overview</span>
+			<span class="layout-swatch">Activity</span>
+			<span class="layout-swatch">Settings</span>
+		</Grid>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string GridCode = """
+		<Grid Columns="3" Gap="GapClass.Small" Align="AlignItemsClass.Stretch">
+			<span>Overview</span>
+			<span>Activity</span>
+			<span>Settings</span>
+		</Grid>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f48656164657250616e656c2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/HeaderPanel.razor
+
+Lines: 1-14
+
+```text
+@page "/components/layout/header-panel"
+
+<DocumentationPage Title="HeaderPanel" Description="Display a header-only panel without an expansion control.">
+    <ComponentExample Id="header-panel-example" Title="Header-only panel"
+                      Description="Use PanelGroup to stack matching header panels." Code="@Example">
+        <Beauo.Components.HeaderPanel><Header>Account settings</Header></Beauo.Components.HeaderPanel>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string Example = """
+        <HeaderPanel><Header>Account settings</Header></HeaderPanel>
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f50616e656c47726f75702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/PanelGroup.razor
+
+Lines: 1-43
+
+```text
+@page "/components/layout/panel-group"
+
+<DocumentationPage Title="PanelGroup" Description="Stack panels of the same kind with a shared border.">
+    <ComponentExample Id="panel-group-accordion" Title="Single-open accordion group"
+                      Description="Set AllowMultiple to false to allow at most one open section. By default several sections can be open."
+                      Code="@AccordionExample">
+        <Beauo.Components.PanelGroup AllowMultiple="false">
+            <Beauo.Components.Accordion><Header>Profile</Header><ChildContent><p>Profile details.</p></ChildContent></Beauo.Components.Accordion>
+            <Beauo.Components.Accordion><Header>Security</Header><ChildContent><p>Security details.</p></ChildContent></Beauo.Components.Accordion>
+        </Beauo.Components.PanelGroup>
+    </ComponentExample>
+    <ComponentExample Id="panel-group-static" Title="Always-visible panels"
+                      Description="All children must be the same panel type. The group controls their shared border."
+                      Code="@StaticExample">
+        <Beauo.Components.PanelGroup Bordered="false">
+            <Beauo.Components.ContentPanel><Header>Profile</Header><ChildContent><p>Profile details.</p></ChildContent></Beauo.Components.ContentPanel>
+            <Beauo.Components.ContentPanel><Header>Security</Header><ChildContent><p>Security details.</p></ChildContent></Beauo.Components.ContentPanel>
+        </Beauo.Components.PanelGroup>
+        <Beauo.Components.PanelGroup>
+            <Beauo.Components.HeaderPanel><Header>First section</Header></Beauo.Components.HeaderPanel>
+            <Beauo.Components.HeaderPanel><Header>Second section</Header></Beauo.Components.HeaderPanel>
+        </Beauo.Components.PanelGroup>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string AccordionExample = """
+        <PanelGroup AllowMultiple="false">
+            <Accordion><Header>Profile</Header><ChildContent>Profile details.</ChildContent></Accordion>
+            <Accordion><Header>Security</Header><ChildContent>Security details.</ChildContent></Accordion>
+        </PanelGroup>
+        """;
+    private const string StaticExample = """
+        <PanelGroup Bordered="false">
+            <ContentPanel><Header>Profile</Header><ChildContent>Profile details.</ChildContent></ContentPanel>
+            <ContentPanel><Header>Security</Header><ChildContent>Security details.</ChildContent></ContentPanel>
+        </PanelGroup>
+        <PanelGroup>
+            <HeaderPanel><Header>First section</Header></HeaderPanel>
+            <HeaderPanel><Header>Second section</Header></HeaderPanel>
+        </PanelGroup>
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f526573697a61626c6548616e646c652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/ResizableHandle.razor
+
+Lines: 1-34
+
+```text
+@page "/components/layout/resizable-handle"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizableHandle"
+				   Description="Use ResizableHandle between adjacent panels to expose their shared boundary and accessible name.">
+	<ComponentExample Id="resizable-handle-divider"
+					 Title="Named panel boundary"
+					 Description="A handle belongs inside a group between two panels. Its label describes which panels the boundary separates."
+					 Code="@HandleCode">
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="50">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="50">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string HandleCode = """
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="50">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="50">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f526573697a61626c6550616e656c2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/ResizablePanel.razor
+
+Lines: 1-34
+
+```text
+@page "/components/layout/resizable-panel"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizablePanel"
+				   Description="Use ResizablePanel as a bounded section within a ResizablePanelGroup.">
+	<ComponentExample Id="resizable-panel-editor"
+					 Title="Bounded editor panel"
+					 Description="Panel sizes are percentages. Set an initial size for every panel in the group, or omit all initial sizes."
+					 Code="@PanelCode">
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string PanelCode = """
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f526573697a61626c6550616e656c47726f75702e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/ResizablePanelGroup.razor
+
+Lines: 1-61
+
+```text
+@page "/components/layout/resizable-panel-group"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizablePanelGroup"
+				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
+	<ComponentExample Id="resizable-panel-group-workspace"
+					 Title="Editor and preview"
+					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100."
+					 Code="@GroupCode">
+		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
+			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+	<ComponentExample Id="resizable-panel-group-stacked"
+					 Title="Stacked panels"
+					 Description="Set Direction to Vertical to place panels above and below each other."
+					 Code="@VerticalCode">
+		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Outline</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize outline and details" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Details</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+	<p>Handles are keyboard accessible. Use the arrow keys to resize by one percent, Page Up or Page Down for a larger step, and Home or End to reach a bound.</p>
+</DocumentationPage>
+
+@code {
+	private const string GroupCode = """
+		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
+			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+
+	private const string VerticalCode = """
+		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Outline</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize outline and details" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Details</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f526f772e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Row.razor
+
+Lines: 1-26
+
+```text
+@page "/components/layout/row"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Row"
+				   Description="Use Row to arrange related content horizontally with consistent spacing.">
+	<ComponentExample Id="row-flow"
+					 Title="Wrapping items"
+					 Description="Row provides horizontal flow. Set Wrap when content should continue on another line when space is limited."
+					 Code="@RowCode">
+		<Row Gap="GapClass.Small" Wrap="true">
+			<span class="layout-swatch">Overview</span>
+			<span class="layout-swatch">Activity</span>
+			<span class="layout-swatch">Settings</span>
+		</Row>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string RowCode = """
+		<Row Gap="GapClass.Small" Wrap="true">
+			<span>Overview</span>
+			<span>Activity</span>
+			<span>Settings</span>
+		</Row>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f5363726f6c6c417265612e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/ScrollArea.razor
+
+Lines: 1-25
+
+```text
+@page "/components/layout/scroll-area"
+
+<DocumentationPage Title="ScrollArea"
+				   Description="Use ScrollArea to keep overflowing content inside a bounded, scrollable container.">
+	<ComponentExample Id="scroll-area-overflow"
+					  Title="Scrollable content"
+					  Description="Scroll within the area when its content exceeds the default max-height. Set MaxHeight to choose a different limit."
+					  Code="@ScrollAreaCode">
+		<ScrollArea MaxHeight="8rem">
+			<p>Scrollable content stays inside this bounded area instead of making the page longer.</p>
+			<p>Continue adding content as needed; the area provides its own scrollbars when it overflows.</p>
+			<p>The max-height can be customized for the available space.</p>
+		</ScrollArea>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ScrollAreaCode = """
+		<ScrollArea MaxHeight="8rem">
+			<p>Scrollable content stays inside this bounded area.</p>
+			<p>Continue adding content as needed.</p>
+			<p>The max-height can be customized for the available space.</p>
+		</ScrollArea>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f536570617261746f722e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Separator.razor
+
+Lines: 1-43
+
+```text
+@page "/components/layout/separator"
+
+<DocumentationPage Title="Separator"
+				   Description="Use Separator to separate related sections with the library's horizontal rule.">
+	<ComponentExample Id="horizontal-rule"
+					 Title="Section divider"
+					 Description="Place Separator between content groups that need a clear visual boundary."
+					 Code="@SeparatorCode">
+		<section>
+			<h3>Primary contact</h3>
+			<p>reader@example.test</p>
+		</section>
+		<Separator />
+		<section>
+			<h3>Additional details</h3>
+			<p>Optional information for this example.</p>
+		</section>
+	</ComponentExample>
+	<ComponentExample Id="separator-with-text"
+					 Title="Separator with text"
+					 Description="Set Text to display a label between the lines."
+					 Code="@SeparatorWithTextCode">
+		<Separator Text="Or continue with" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string SeparatorWithTextCode = """
+		<Separator Text="Or continue with" />
+		""";
+
+	private const string SeparatorCode = """
+		<section>
+			<h3>Primary contact</h3>
+			<p>reader@example.test</p>
+		</section>
+		<Separator />
+		<section>
+			<h3>Additional details</h3>
+			<p>Optional information for this example.</p>
+		</section>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f537461636b526573706f6e736976652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/StackResponsive.razor
+
+Lines: 1-24
+
+```text
+@page "/components/layout/stack-responsive"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="StackResponsive"
+				   Description="Use StackResponsive when content should stack vertically on narrow screens and flow horizontally at the responsive breakpoint.">
+	<ComponentExample Id="responsive-stack"
+					 Title="Responsive direction"
+					 Description="StackResponsive preserves the item order while changing its direction at the responsive breakpoint."
+					 Code="@StackCode">
+		<StackResponsive Gap="GapClass.Small">
+			<span class="layout-swatch">Profile</span>
+			<span class="layout-swatch">Preferences</span>
+		</StackResponsive>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string StackCode = """
+		<StackResponsive Gap="GapClass.Small">
+			<span>Profile</span>
+			<span>Preferences</span>
+		</StackResponsive>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f5461622e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Tab.razor
+
+Lines: 1-33
+
+```text
+@page "/components/layout/tab"
+
+<DocumentationPage Title="Tab"
+				   Description="Tab defines one panel in a Tabs group and must be composed inside its parent Tabs component.">
+	<ComponentExample Id="tab-composition"
+					 Title="Tab inside Tabs"
+					 Description="Each Tab needs a stable unique ID and a visible label. Tabs owns selection and keyboard interaction."
+					 Code="@TabCode">
+		<h3>Workspace views</h3>
+		<Tabs Label="Workspace views">
+			<Tab Id="overview" Label="Overview">
+				<p>Summary of the current workspace.</p>
+			</Tab>
+			<Tab Id="details" Label="Details">
+				<p>Configuration and activity details.</p>
+			</Tab>
+		</Tabs>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TabCode = """
+		<h3>Workspace views</h3>
+		<Tabs Label="Workspace views">
+			<Tab Id="overview" Label="Overview">
+				<p>Summary of the current workspace.</p>
+			</Tab>
+			<Tab Id="details" Label="Details">
+				<p>Configuration and activity details.</p>
+			</Tab>
+		</Tabs>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f546162732e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Tabs.razor
+
+Lines: 1-33
+
+```text
+@page "/components/layout/tabs"
+
+<DocumentationPage Title="Tabs"
+				   Description="Use Tabs to coordinate a labeled set of Tab panels with accessible selection behavior.">
+	<ComponentExample Id="tabs-composition"
+					 Title="Accessible tab panels"
+					 Description="Tabs provides selection behavior; each child Tab needs a unique ID and a visible label. The first enabled tab is selected initially."
+					 Code="@TabsCode">
+		<h3>Workspace views</h3>
+		<Tabs Label="Workspace views">
+			<Tab Id="overview" Label="Overview">
+				<p>Summary of the current workspace.</p>
+			</Tab>
+			<Tab Id="details" Label="Details">
+				<p>Configuration and activity details.</p>
+			</Tab>
+		</Tabs>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TabsCode = """
+		<h3>Workspace views</h3>
+		<Tabs Label="Workspace views">
+			<Tab Id="overview" Label="Overview">
+				<p>Summary of the current workspace.</p>
+			</Tab>
+			<Tab Id="details" Label="Details">
+				<p>Configuration and activity details.</p>
+			</Tab>
+		</Tabs>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f54696d656c696e652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/Timeline.razor
+
+Lines: 1-40
+
+```text
+@page "/components/layout/timeline"
+
+<DocumentationPage Title="Timeline"
+				   Description="Use Timeline as the parent for a titled sequence of TimelineItem entries.">
+	<ComponentExample Id="timeline-milestones"
+					 Title="Release milestones"
+					 Description="Timeline provides the sequence heading. Each entry supplies its own date and title, with optional supporting content."
+					 Code="@TimelineCode">
+		<Timeline Title="Release milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 1, 15))" /></Date>
+				<Title>First preview</Title>
+				<Subtitle>Initial component set</Subtitle>
+				<ExpandedContent>
+					<p>The preview introduces reusable actions, forms, and layout primitives.</p>
+				</ExpandedContent>
+			</TimelineItem>
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
+				<Title>Component references</Title>
+				<Subtitle>One direct page per component</Subtitle>
+			</TimelineItem>
+		</Timeline>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TimelineCode = """
+		<Timeline Title="Release milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 1, 15))" /></Date>
+				<Title>First preview</Title>
+				<Subtitle>Initial component set</Subtitle>
+				<ExpandedContent>
+					<p>The preview introduces reusable components.</p>
+				</ExpandedContent>
+			</TimelineItem>
+		</Timeline>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f4c61796f75742f54696d656c696e654974656d2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Layout/TimelineItem.razor
+
+Lines: 1-35
+
+```text
+@page "/components/layout/timeline-item"
+
+<DocumentationPage Title="TimelineItem"
+				   Description="Use TimelineItem for a dated entry inside a parent Timeline.">
+	<ComponentExample Id="timeline-item-example"
+					 Title="Dated component entry"
+					 Description="TimelineItem requires Date and Title fragments. Subtitle, Extras, and ExpandedContent are optional."
+					 Code="@TimelineItemCode">
+		<Timeline Title="Component milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
+				<Title>Component families</Title>
+				<Subtitle>Actions, forms, and layout</Subtitle>
+				<ExpandedContent>
+					<p>Each component has its own reference page and stable direct route.</p>
+				</ExpandedContent>
+			</TimelineItem>
+		</Timeline>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TimelineItemCode = """
+		<Timeline Title="Component milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
+				<Title>Component families</Title>
+				<Subtitle>Actions, forms, and layout</Subtitle>
+				<ExpandedContent>
+					<p>Each component has a stable direct route.</p>
+				</ExpandedContent>
+			</TimelineItem>
+		</Timeline>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5368617065732f53686170652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Shapes/Shape.razor
+
+Lines: 1-34
+
+```text
+@page "/components/visuals/shape"
+@using Beauo.Types.Contents
+@using Beauo.Types.Style.Classes
+@using Beauo.Types.Style.Variables
+
+<DocumentationPage Title="Shape"
+				   Description="Use Shape to render short labels with a shape style and paired background and text color tokens.">
+	<ComponentExample Id="shape-tag-variants"
+					  Title="Tag color variants"
+					  Description="Pass ShapeContent with a named background token. The matching accent color keeps each label legible."
+					  Code="@ShapeCode">
+		<h3>Color tokens</h3>
+		<div class="demo-variant-set">
+			<Shape Type="ShapeClass.Tag" Content="@_newTag" />
+			<Shape Type="ShapeClass.Tag" Content="@_technicalTag" />
+			<Shape Type="ShapeClass.Tag" Content="@_patchTag" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private static readonly ShapeContent _newTag = new(BgColorVar.Green, "New");
+	private static readonly ShapeContent _technicalTag = new(BgColorVar.Blue, "Technical");
+	private static readonly ShapeContent _patchTag = new(BgColorVar.Orange, "Patch");
+
+	private const string ShapeCode = """
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Green, "New"))" />
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Blue, "Technical"))" />
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Orange, "Patch"))" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f44617465546578742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/DateText.razor
+
+Lines: 1-25
+
+```text
+@page "/components/typography/date-text"
+
+<DocumentationPage Title="DateText"
+				   Description="Use DateText to format DateOnly, DateTime, and DateTimeOffset values consistently.">
+	<ComponentExample Id="date-text-example"
+					 Title="Fixed date formats"
+					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones."
+					 Code="@DateTextCode">
+		<div class="type-date-samples">
+			<p><DateText Value="@(new DateOnly(2026, 7, 19))" /> <span>date</span></p>
+			<p><DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" /> <span>date and time</span></p>
+			<p><DateText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" /> <span>date with offset</span></p>
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string DateTextCode = """
+		<DateText Value="@(new DateOnly(2026, 7, 19))" />
+		<DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))"
+				  Format="yyyy-MM-dd HH:mm" />
+		<DateText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))"
+				  Format="yyyy-MM-dd zzz" />
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f48656164696e672e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/Heading.razor
+
+Lines: 1-22
+
+```text
+@page "/components/typography/heading"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Heading"
+				   Description="Use Heading for semantic section headings, choosing the level from document structure rather than appearance.">
+	<ComponentExample Id="heading-levels"
+					 Title="Semantic levels"
+					 Description="Heading supports levels 1 through 6. Keep the level aligned with the page hierarchy and adjust Size independently."
+					 Code="@HeadingCode">
+		<Heading Level="3">Section heading</Heading>
+		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
+		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string HeadingCode = """
+		<Heading Level="3">Section heading</Heading>
+		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
+		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f496e6c696e654c6973742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/InlineList.razor
+
+Lines: 1-25
+
+```text
+@page "/components/typography/inline-list"
+
+<DocumentationPage Title="InlineList"
+				   Description="Use InlineList to render short related values as a semantic list.">
+	<ComponentExample Id="inline-list-items"
+					 Title="Related components"
+					 Description="InlineList provides the list container; each child item should be an InlineListItem."
+					 Code="@InlineListCode">
+		<InlineList>
+			<InlineListItem>Buttons</InlineListItem>
+			<InlineListItem>Forms</InlineListItem>
+			<InlineListItem>Layout</InlineListItem>
+		</InlineList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string InlineListCode = """
+		<InlineList>
+			<InlineListItem>Buttons</InlineListItem>
+			<InlineListItem>Forms</InlineListItem>
+			<InlineListItem>Layout</InlineListItem>
+		</InlineList>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f496e6c696e654c6973744974656d2e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/InlineListItem.razor
+
+Lines: 1-27
+
+```text
+@page "/components/typography/inline-list-item"
+
+<DocumentationPage Title="InlineListItem"
+				   Description="Use InlineListItem for each related value inside a parent InlineList.">
+	<ComponentExample Id="inline-list-item-composition"
+					 Title="Items inside a list"
+					 Description="InlineListItem renders a list item and should be composed inside InlineList."
+					 Code="@InlineListItemCode">
+		<h3>Supported component families</h3>
+		<InlineList>
+			<InlineListItem>Actions</InlineListItem>
+			<InlineListItem>Forms</InlineListItem>
+			<InlineListItem>Typography</InlineListItem>
+		</InlineList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string InlineListItemCode = """
+		<h3>Supported component families</h3>
+		<InlineList>
+			<InlineListItem>Actions</InlineListItem>
+			<InlineListItem>Forms</InlineListItem>
+			<InlineListItem>Typography</InlineListItem>
+		</InlineList>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f5061726167726170682e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/Paragraph.razor
+
+Lines: 1-22
+
+```text
+@page "/components/typography/paragraph"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Paragraph"
+				   Description="Use Paragraph for block text with the library's typography size, color, and alignment options.">
+	<ComponentExample Id="paragraph-reading"
+					 Title="Readable body copy"
+					 Description="Paragraph preserves semantic block text while accepting typography options."
+					 Code="@ParagraphCode">
+		<Paragraph Size="TextSizeClass.Medium">
+			Documentation should explain one idea at a time, using a clear line length and familiar language.
+		</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ParagraphCode = """
+		<Paragraph Size="TextSizeClass.Medium">
+			Documentation should explain one idea at a time.
+		</Paragraph>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f546578742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/Text.razor
+
+Lines: 1-24
+
+```text
+@page "/components/typography/text"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Text"
+				   Description="Use Text to style inline content without changing its semantic element.">
+	<ComponentExample Id="text-sizes"
+					 Title="Inline text sizes"
+					 Description="Text renders a span and can use Beauo size, color, and alignment tokens."
+					 Code="@TextCode">
+		<div class="type-size-samples">
+			<p><Text Size="TextSizeClass.Small">Small inline text</Text></p>
+			<p><Text Size="TextSizeClass.Medium">Medium inline text</Text></p>
+			<p><Text Size="TextSizeClass.Large">Large inline text</Text></p>
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TextCode = """
+		<Text Size="TextSizeClass.Small">Small inline text</Text>
+		<Text Size="TextSizeClass.Medium">Medium inline text</Text>
+		<Text Size="TextSizeClass.Large">Large inline text</Text>
+		""";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74496e6465782e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentIndex.razor
+
+Lines: 1-23
+
+```text
+@page "/components"
+
+<DocumentationPage Title="Component guide"
+                   Description="Browse Beauo components by family, then open a focused reference with a live example and usage code.">
+    @foreach (var group in ComponentNavigation.Groups)
+    {
+        <section class="docs-content-section">
+            <h2><NavLink href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink></h2>
+            <ul class="docs-link-list">
+                @foreach (var component in group.Components)
+                {
+                    <li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="docs-content-section">
+        <h2>Styling and tokens</h2>
+        <p>Typed CSS helpers, variables, classes, and generated design tokens.</p>
+        <p><NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Open the styling guide</NavLink></p>
+    </section>
+</DocumentationPage>
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f416374696f6e732e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Actions.razor
+
+Lines: 1-5
+
+```text
+@page "/components/actions"
+
+<ComponentFamilyIndex Title="Actions"
+                      Description="Use buttons for actions and links for navigation."
+                      FamilyHref="/components/actions" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f416e696d6174696f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Animation.razor
+
+Lines: 1-5
+
+```text
+@page "/components/animation"
+
+<ComponentFamilyIndex Title="Animation"
+                      Description="Explore replayable motion wrappers and their reduced-motion behavior."
+                      FamilyHref="/components/animation" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f436f72652e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Core.razor
+
+Lines: 1-5
+
+```text
+@page "/components/core"
+
+<ComponentFamilyIndex Title="Core pages and transitions"
+                      Description="Explore page containers, not-found content, and keyed transition primitives."
+                      FamilyHref="/components/core" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f446174612e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Data.razor
+
+Lines: 1-5
+
+```text
+@page "/components/data"
+
+<ComponentFamilyIndex Title="Data"
+                      Description="Explore typed components for presenting structured data."
+                      FamilyHref="/components/data" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f446f63756d656e746174696f6e2e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Documentation.razor
+
+Lines: 1-5
+
+```text
+@page "/components/documentation"
+
+<ComponentFamilyIndex Title="Release components"
+                      Description="Browse the components for presenting release history."
+                      FamilyHref="/components/documentation" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f466565646261636b2e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Feedback.razor
+
+Lines: 1-9
+
+```text
+@page "/components/feedback"
+
+<ComponentFamilyIndex Title="Feedback"
+					  Description="Explore action history, loading states, and shared toast notifications."
+											FamilyHref="/components/feedback">
+					  <AdditionalLinks>
+						  <li><NavLink href="feedback-demo">Combined interactive feedback demo</NavLink></li>
+	</AdditionalLinks>
+</ComponentFamilyIndex>
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f466f726d732e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Forms.razor
+
+Lines: 1-5
+
+```text
+@page "/components/forms"
+
+<ComponentFamilyIndex Title="Forms"
+                      Description="Explore labeled controls and reusable form helpers."
+                      FamilyHref="/components/forms" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f4c61796f75742e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Layout.razor
+
+Lines: 1-5
+
+```text
+@page "/components/layout"
+
+<ComponentFamilyIndex Title="Layout"
+                      Description="Explore accordions, panels, breadcrumbs, responsive structures, tabs, and timeline components."
+                      FamilyHref="/components/layout" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f5374796c696e672e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Styling.razor
+
+Lines: 1-84
+
+```text
+@page "/components/styling"
+@using Beauo.Types.Style
+@using Beauo.Types.Style.Base
+@using Beauo.Types.Style.Classes
+@using Beauo.Types.Style.Builders
+@using Beauo.Types.Style.Variables
+
+<DocumentationPage Title="Styling and design tokens"
+                   Description="Compose library classes and inline CSS from typed utilities, variables, and generated design tokens.">
+    <section class="docs-content-section">
+        <h2>Token families</h2>
+        <ul>
+            <li>Spacing variables run from <code>SizeVar.Size2</code> through <code>SizeVar.Size128</code>; generated spacing utilities use the same scale.</li>
+            <li>Text sizes range from <code>TextSizeClass.Tiny</code> to <code>TextSizeClass.Billboard</code>, with separate alignment classes.</li>
+            <li>Foreground and background colors include semantic main/contrast pairs, neutral colors, and light, base, and dark hue variants.</li>
+            <li>Layout classes cover gaps, alignment, justification, text alignment, and system states such as active and exiting.</li>
+        </ul>
+        <p><code>BgColorVar</code> exposes its paired foreground token through <code>Accent</code>. Use it when text sits on the matching background color.</p>
+    </section>
+
+    <ComponentExample Id="css-class-builder"
+                      Title="CssClassBuilder"
+                      Description="Build class strings from typed CSS classes. AddIf includes a class only when its condition is true, and duplicate class names are kept once."
+                      Code="@ClassBuilderCode">
+        <div class="style-utility-sample @UtilityClasses">
+            <span>Blue token background</span>
+            <span>Composed layout classes</span>
+        </div>
+        <p>Generated class string: <code>@UtilityClasses</code></p>
+    </ComponentExample>
+
+    <ComponentExample Id="css-style-builder"
+                      Title="CssStyleBuilder and CSS values"
+                      Description="Build an inline declaration string with known CSS properties and token-backed values. CssValue.FromExpression rejects declaration separators and control characters."
+                      Code="@StyleBuilderCode">
+        <div class="style-token-row">
+            <span class="style-token-swatch" style="@TokenStyle">Token-backed sample</span>
+            <code>@TokenStyle</code>
+        </div>
+    </ComponentExample>
+
+    <section class="docs-content-section">
+        <h2>Available style properties</h2>
+        <p>The current <code>CssProperty</code> tokens cover grid-template-columns, width, height, background-color, and color. Spacing utility prefixes cover margin and padding directions, height, and gap.</p>
+    </section>
+</DocumentationPage>
+
+@code {
+    private bool _isActive = true;
+
+    private string UtilityClasses => new CssClassBuilder()
+        .Add(SystemCssClass.Row)
+        .Add(GapClass.Small)
+        .Add(BgColorVar.Blue.AsClass)
+        .Add(BgColorVar.Blue.Accent.AsClass)
+        .AddIf(_isActive, SystemCssClass.Active)
+        .ToString();
+
+    private string TokenStyle => new CssStyleBuilder()
+        .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
+        .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
+        .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
+        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
+        .ToString();
+
+    private const string ClassBuilderCode = """
+        var classes = new CssClassBuilder()
+            .Add(SystemCssClass.Row)
+            .Add(GapClass.Small)
+            .Add(BgColorVar.Blue.AsClass)
+            .Add(BgColorVar.Blue.Accent.AsClass)
+            .AddIf(isActive, SystemCssClass.Active)
+            .ToString();
+        """;
+
+    private const string StyleBuilderCode = """
+        var style = new CssStyleBuilder()
+            .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
+            .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
+            .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
+            .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
+            .ToString();
+        """;
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f5479706f6772617068792e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Typography.razor
+
+Lines: 1-5
+
+```text
+@page "/components/typography"
+
+<ComponentFamilyIndex Title="Typography"
+                      Description="Explore semantic headings, inline text, paragraphs, lists, and date formatting."
+                      FamilyHref="/components/typography" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74732f56697375616c732e72617a6f72"></a>
+
+### File: Web.Client/Pages/Components/Visuals.razor
+
+Lines: 1-5
+
+```text
+@page "/components/visuals"
+
+<ComponentFamilyIndex Title="Graphics and shapes"
+                      Description="Browse reusable graphics and shape components."
+                      FamilyHref="/components/visuals" />
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f466565646261636b44656d6f2e72617a6f72"></a>
+
+### File: Web.Client/Pages/FeedbackDemo.razor
+
+Lines: 1-140
+
+```text
+@page "/feedback-demo"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@using Beauo.Services.State
+@implements IDisposable
+@inject ToastService Toasts
+
+<DocumentationPage Title="Feedback"
+                   Description="Show notifications, keep an action history, and present loading or ready content.">
+    <ComponentExample Id="toast-notifications"
+                     Title="Toast notifications"
+                     Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost."
+                     Code="@ToastCode">
+        <h3>Toast controls</h3>
+        <div class="demo-variant-set">
+            <Button Text="Show persistent notification" OnClick="ShowPersistent" />
+            <Button Text="Show timed notification" OnClick="ShowTimed" />
+            <Button Text="Clear notifications" OnClick="ClearToasts" />
+        </div>
+        <p class="demo-status" role="status">@_toastStatus</p>
+    </ComponentExample>
+
+    <ComponentExample Id="toast-host"
+                     Title="ToastHost and ToastItem"
+                     Description="Register one toast host in the app layout. ToastHost manages placement, visible-item limits, announcements, and dismissal; it creates a ToastItem for each visible notification."
+                     Code="@ToastHostCode">
+        <p>Use the controls above to see a toast appear in the shared host at the edge of the page.</p>
+        <p>Each item can be dismissed manually. Timed notifications pause while hovered or focused.</p>
+    </ComponentExample>
+
+    <ComponentExample Id="action-history"
+                     Title="ActionLog"
+                     Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared."
+                     Code="@ActionLogCode">
+        <h3>Action history controls</h3>
+        <div class="demo-variant-set">
+            <Button Text="Record player action" OnClick="RecordAttack" />
+            <Button Text="Record system event" OnClick="RecordWeather" />
+            <Button Text="Clear action history" OnClick="ClearHistory" />
+        </div>
+        <ActionLog Log="_history" />
+    </ComponentExample>
+
+    <ComponentExample Id="loader"
+                     Title="Loader"
+                     Description="Render loading content while Value is null, then render the supplied content with the value. The example changes state only when you activate a control."
+                     Code="@LoaderCode">
+        <h3>Loader states</h3>
+        <div class="demo-variant-set">
+            <Button Text="Load sample report" OnClick="LoadReport" />
+            <Button Text="Reset loader" OnClick="ResetLoader" />
+        </div>
+        <Loader T="string" Value="@_report">
+            <LoadingContent>
+                <p class="demo-status" role="status">Waiting for a report.</p>
+            </LoadingContent>
+            <ChildContent Context="report">
+                <p class="demo-status" role="status">Loaded report: @report</p>
+            </ChildContent>
+        </Loader>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private readonly SessionActionLog _history = new();
+    private readonly ActionReporter _actions = new();
+    private string? _report;
+    private string _toastStatus = "No notifications are active.";
+
+    private const string ToastCode = """
+        @inject ToastService Toasts
+
+        private void Save()
+        {
+            Toasts.Show("Saved successfully.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+        }
+
+        private void ShowImportantInformation()
+        {
+            Toasts.Show("Review this message before continuing.");
+        }
+        """;
+
+    private const string ToastHostCode = """
+        <ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+        """;
+
+    private const string ActionLogCode = """
+        private readonly SessionActionLog _history = new();
+        private readonly ActionReporter _actions = new();
+
+        protected override void OnInitialized() => _history.Connect(_actions);
+
+        private void RecordAction()
+            => _actions.Report("Attack", "The player attacked the goblin.");
+
+        <ActionLog Log="_history" />
+        """;
+
+    private const string LoaderCode = """
+        <Loader T="string" Value="@report">
+            <LoadingContent>Waiting for a report.</LoadingContent>
+            <ChildContent Context="value">
+                <p>Loaded report: @value</p>
+            </ChildContent>
+        </Loader>
+        """;
+
+    protected override void OnInitialized() => _history.Connect(_actions);
+
+    private void ShowPersistent(MouseEventArgs _)
+    {
+        Toasts.Show("This message stays until dismissed.", ToastSeverity.Information);
+        _toastStatus = "Persistent notification shown.";
+    }
+
+    private void ShowTimed(MouseEventArgs _)
+    {
+        Toasts.Show("Your changes were saved.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+        _toastStatus = "Timed success notification shown.";
+    }
+
+    private void ClearToasts(MouseEventArgs _)
+    {
+        Toasts.Clear();
+        _toastStatus = "Notifications cleared.";
+    }
+
+    private void RecordAttack(MouseEventArgs _)
+        => _actions.Report("Attack", "The player attacked the goblin.");
+
+    private void RecordWeather(MouseEventArgs _)
+        => _actions.Report("Weather", "Rain started.");
+
+    private void ClearHistory(MouseEventArgs _) => _history.Clear();
+    private void LoadReport(MouseEventArgs _) => _report = "Today's service is available.";
+    private void ResetLoader(MouseEventArgs _) => _report = null;
+
+    public void Dispose() => _history.Dispose();
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f47657474696e67537461727465642e72617a6f72"></a>
+
+### File: Web.Client/Pages/GettingStarted.razor
+
+Lines: 1-46
+
+```text
+@page "/getting-started"
+
+<DocumentationPage Title="Getting started"
+                   Description="Install Beauo.Style, register shared services, and add components to your Blazor interface.">
+    <section class="docs-content-section">
+        <h2>Install the package</h2>
+        <p>The <code>beauo.style</code> package contains the Blazor components and styles. It depends on <code>beauo</code> for shared primitives and services.</p>
+        <pre><code>@InstallCommand</code></pre>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Register toast notifications</h2>
+        <p>If your app uses toast notifications, register the scoped service once in <code>Program.cs</code>.</p>
+        <pre><code>@ToastRegistration</code></pre>
+        <p>Render one host in the app layout. The host and the components that call the service must share an interactive render mode and dependency-injection scope.</p>
+        <pre><code>@ToastHostMarkup</code></pre>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Try a working example</h2>
+        <p>The feedback page demonstrates persistent and timed notifications, plus the action history component.</p>
+        <p><NavLink href="components/feedback">Open feedback examples</NavLink></p>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Browse by component family</h2>
+        <p><NavLink href="components">Open the component index</NavLink> for actions, forms, layout, typography, feedback, and styling examples.</p>
+    </section>
+</DocumentationPage>
+
+@code {
+    private const string InstallCommand = "dotnet add package beauo.style";
+
+    private const string ToastRegistration = """
+        using Beauo.Components.Feedback;
+
+        builder.Services.AddBeauoToasts();
+        """;
+
+    private const string ToastHostMarkup = """
+        @using Beauo.Components.Feedback
+
+        @Body
+        <ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+        """;
+}
 
 ```
 
@@ -4633,135 +8528,193 @@ Lines: 1-3
 
 ### File: Web.Client/Pages/Home.razor
 
-Lines: 1-4
+Lines: 1-22
 
 ```text
-﻿@page "/"
+@page "/"
 
-<PageTitle>beauo</PageTitle>
-<ReleaseNotes />
+<DocumentationPage Title="Build with Beauo"
+                   Description="Composable Blazor components and styling tools, explained through working examples.">
+    <section class="docs-content-section">
+        <h2>Start with the library</h2>
+        <p>Install the package, add the shared services you need, then explore each component in the guide.</p>
+        <p><NavLink href="getting-started">Read the getting-started guide</NavLink></p>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Explore the component guide</h2>
+        <p>Each page groups related components and keeps their variations together with live examples and usage code.</p>
+        <p><NavLink href="components">Browse all components</NavLink></p>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>See what changed</h2>
+        <p>Review the current release and earlier changes in the component library.</p>
+        <p><NavLink href="releases">Read release history</NavLink></p>
+    </section>
+</DocumentationPage>
 ```
 
 <a id="source-5765622e436c69656e742f50616765732f4e6f74466f756e642e72617a6f72"></a>
 
 ### File: Web.Client/Pages/NotFound.razor
 
-Lines: 1-4
+Lines: 1-18
 
 ```text
-﻿@page "/not-found"
+@page "/not-found"
 @using Beauo.Components.Core
 
-<BeauoPageNotFound />
+<DocumentationPage Title="Page not found"
+                   Description="This page demonstrates the library's not-found view and provides a path back to the component guide.">
+    <ComponentExample Id="not-found-view"
+                      Title="BeauoPageNotFound"
+                      Description="Use this view when a route cannot be resolved. The shared documentation shell remains available so visitors can continue browsing."
+                      Code="@NotFoundCode">
+        <BeauoPageNotFound />
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string NotFoundCode = """
+        <BeauoPageNotFound />
+        """;
+}
 ```
 
 <a id="source-5765622e436c69656e742f50616765732f52656c656173654e6f7465732e72617a6f72"></a>
 
 ### File: Web.Client/Pages/ReleaseNotes.razor
 
-Lines: 1-91
+Lines: 1-116
 
 ```text
-﻿@page "/releases"
+@page "/releases"
 @using Beauo.Components.Core
 @using Beauo.Components.Documentation
 
-<BeauoPage>
-	<ReleaseNotesTimeline>
-		<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
-			<Overview>
-				Initial beta release of beauo with the first collection of reusable Blazor UI components,
-				layout primitives, styling utilities, and documentation components.
-			</Overview>
+<DocumentationPage Title="Release history"
+                   Description="A factual record of Beauo releases, presented through the library's release timeline components.">
+    <ComponentExample Id="release-history"
+                      Title="ReleaseNotesTimeline and Release"
+                      Description="Each Release adds one dated entry. Expand it to read the overview and grouped changes."
+                      Code="@ReleaseCode">
+        <ReleaseNotesTimeline>
+            <Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
+                <Overview>
+                    Initial beta release of beauo with the first collection of reusable Blazor UI components,
+                    layout primitives, styling utilities, and documentation components.
+                </Overview>
 
-			<New>
-				<InlineList>
-					<InlineListItem>
-						Added page components:
-						<InlineList>
-							<InlineListItem>BeauoPage</InlineListItem>
-							<InlineListItem>NotFound</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                <New>
+                    <InlineList>
+                        <InlineListItem>
+                            Added page components:
+                            <InlineList>
+                                <InlineListItem>BeauoPage</InlineListItem>
+                                <InlineListItem>NotFound</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added structure components:
-						<InlineList>
-							<InlineListItem>Row</InlineListItem>
-							<InlineListItem>Column</InlineListItem>
-							<InlineListItem>StackResponsive</InlineListItem>
-							<InlineListItem>Grid</InlineListItem>
-							<InlineListItem>Container</InlineListItem>
-							<InlineListItem>Timeline</InlineListItem>
-							<InlineListItem>TimelineItem</InlineListItem>
-							<InlineListItem>Horizontal rule</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added structure components:
+                            <InlineList>
+                                <InlineListItem>Row</InlineListItem>
+                                <InlineListItem>Column</InlineListItem>
+                                <InlineListItem>StackResponsive</InlineListItem>
+                                <InlineListItem>Grid</InlineListItem>
+                                <InlineListItem>Container</InlineListItem>
+                                <InlineListItem>Timeline</InlineListItem>
+                                <InlineListItem>TimelineItem</InlineListItem>
+                                <InlineListItem>Horizontal rule</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added inline components:
-						<InlineList>
-							<InlineListItem>Text</InlineListItem>
-							<InlineListItem>Heading</InlineListItem>
-							<InlineListItem>Paragraph</InlineListItem>
-							<InlineListItem>DateText</InlineListItem>
-							<InlineListItem>Inline lists</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added inline components:
+                            <InlineList>
+                                <InlineListItem>Text</InlineListItem>
+                                <InlineListItem>Heading</InlineListItem>
+                                <InlineListItem>Paragraph</InlineListItem>
+                                <InlineListItem>DateText</InlineListItem>
+                                <InlineListItem>Inline lists</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added action components:
-						<InlineList>
-							<InlineListItem>Button</InlineListItem>
-							<InlineListItem>Link</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added action components:
+                            <InlineList>
+                                <InlineListItem>Button</InlineListItem>
+                                <InlineListItem>Link</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added settings components:
-						<InlineList>
-							<InlineListItem>Input</InlineListItem>
-							<InlineListItem>Select</InlineListItem>
-							<InlineListItem>Checkbox</InlineListItem>
-							<InlineListItem>RadioGroup</InlineListItem>
-							<InlineListItem>Field</InlineListItem>
-							<InlineListItem>Fieldset</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added settings components:
+                            <InlineList>
+                                <InlineListItem>Input</InlineListItem>
+                                <InlineListItem>Select</InlineListItem>
+                                <InlineListItem>Checkbox</InlineListItem>
+                                <InlineListItem>RadioGroup</InlineListItem>
+                                <InlineListItem>Field</InlineListItem>
+                                <InlineListItem>Fieldset</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added documentation components:
-						<InlineList>
-							<InlineListItem>Release (Item)</InlineListItem>
-							<InlineListItem>ReleaseNotesTimeline</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added documentation components:
+                            <InlineList>
+                                <InlineListItem>Release (Item)</InlineListItem>
+                                <InlineListItem>ReleaseNotesTimeline</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Added animation wrappers:
-						<InlineList>
-							<InlineListItem>FlipWrapper</InlineListItem>
-							<InlineListItem>ShakeWrapper</InlineListItem>
-						</InlineList>
-					</InlineListItem>
+                        <InlineListItem>
+                            Added animation wrappers:
+                            <InlineList>
+                                <InlineListItem>FlipWrapper</InlineListItem>
+                                <InlineListItem>ShakeWrapper</InlineListItem>
+                            </InlineList>
+                        </InlineListItem>
 
-					<InlineListItem>
-						Introduced reusable shape components and styling primitives.
-					</InlineListItem>
-				</InlineList>
-			</New>
-		</Release>
-	</ReleaseNotesTimeline>
-</BeauoPage>
+                        <InlineListItem>
+                            Introduced reusable shape components and styling primitives.
+                        </InlineListItem>
+                    </InlineList>
+                </New>
+            </Release>
+        </ReleaseNotesTimeline>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private const string ReleaseCode = """
+        <ReleaseNotesTimeline>
+            <Release Major="0" Minor="1" Patch="0"
+                     Date="@(new DateOnly(2026, 7, 19))"
+                     Tags="@([ReleaseTag.Initial])">
+                <Overview>
+                    Initial beta release of beauo with reusable Blazor UI components,
+                    layout primitives, styling utilities, and documentation components.
+                </Overview>
+                <New>
+                    <p>Added page, structure, inline, action, settings, documentation,
+                    and animation components.</p>
+                </New>
+            </Release>
+        </ReleaseNotesTimeline>
+        """;
+}
 ```
 
 <a id="source-5765622e436c69656e742f50726f6772616d2e6373"></a>
 
 ### File: Web.Client/Program.cs
 
-Lines: 1-10
+Lines: 1-12
 
 ```text
+using Beauo.Components.Feedback;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Web.Client;
@@ -4770,6 +8723,7 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+builder.Services.AddBeauoToasts();
 
 await builder.Build().RunAsync();
 ```
@@ -4806,37 +8760,261 @@ Lines: 1-25
     }
   }
 }
-
 ```
 
 <a id="source-5765622e436c69656e742f5374796c65732f6170702e73637373"></a>
 
 ### File: Web.Client/Styles/app.scss
 
-Lines: 1-89
+Lines: 1-313
 
 ```text
-.valid.modified:not([type=checkbox]) {
-    outline: 1px solid #26b050;
+:root {
+    color-scheme: light;
+    --docs-ink: #1f2937;
+    --docs-paper: #fcfeff;
+    --docs-surface: #f3f4f6;
+    --docs-muted: #6b7280;
+    --docs-line: #c8c8c8;
+    --docs-accent: #1d4ed8;
+    --docs-focus: #3b82f6;
+    --docs-success: #16a34a;
+    --docs-code: #f3f4f6;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--docs-paper);
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--docs-paper);
+    color: var(--docs-ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    min-width: 320px;
+}
+
+a {
+    color: var(--docs-accent);
+    text-underline-offset: 0.18em;
+}
+
+    a:hover {
+        text-decoration-thickness: 2px;
+    }
+
+:focus-visible {
+    outline: 3px solid var(--docs-focus);
+    outline-offset: 3px;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+    button:disabled,
+    input:disabled,
+    select:disabled {
+        cursor: not-allowed;
+    }
+
+code,
+pre {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", Consolas, monospace;
+}
+
+code {
+    background: var(--docs-code);
+    border-radius: 0.2rem;
+    font-size: 0.9em;
+    padding: 0.12em 0.3em;
+}
+
+pre {
+    background: var(--docs-code);
+    border: 1px solid var(--docs-line);
+    border-radius: 0.35rem;
+    line-height: 1.55;
+    margin: 0;
+    overflow-x: auto;
+    padding: 1rem;
+    tab-size: 4;
+}
+
+    pre code {
+        background: none;
+        font-size: 0.875rem;
+        padding: 0;
+    }
+
+.docs-content-section {
+    max-width: 72ch;
+}
+
+    .docs-content-section h2 {
+        font-size: 1.4rem;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.65rem;
+    }
+
+    .docs-content-section p {
+        margin: 0.5rem 0;
+    }
+
+.docs-link-list {
+    display: grid;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .docs-link-list a {
+        border-left: 2px solid var(--docs-line);
+        display: inline-block;
+        padding: 0.35rem 0 0.35rem 0.8rem;
+    }
+
+        .docs-link-list a:hover,
+        .docs-link-list a:focus-visible {
+            border-left-color: var(--docs-accent);
+        }
+
+.demo-variant-set {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.style-utility-sample {
+    align-items: center;
+    border-radius: 0.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.75rem;
+}
+
+.style-token-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.style-token-swatch {
+    align-items: center;
+    border-radius: 0.25rem;
+    display: inline-flex;
+    justify-content: center;
+}
+
+.demo-status {
+    color: var(--docs-muted);
+    margin: 1rem 0 0;
+}
+
+.docs-form-controls {
+    display: grid;
+    gap: 1rem;
+    max-width: 34rem;
+}
+
+    .docs-form-controls fieldset {
+        border: 1px solid var(--docs-line);
+        border-radius: 0.3rem;
+        padding: 1rem;
+    }
+
+[data-form-summary],
+[data-group-summary] {
+    border-left: 2px solid var(--docs-success);
+    margin: 1rem 0 0;
+    padding-left: 0.75rem;
+}
+
+.demo-not-found {
+    min-height: 18rem;
+}
+
+.demo-transition-panel {
+    background: var(--docs-paper);
+    border: 1px solid var(--docs-line);
+    border-radius: 0.3rem;
+    margin-top: 1rem;
+    max-width: 32rem;
+    padding: 1rem;
+}
+
+.layout-swatch {
+    background: var(--docs-paper);
+    border: 1px solid var(--docs-line);
+    border-radius: 0.25rem;
+    display: inline-block;
+    padding: 0.55rem 0.75rem;
+}
+
+.type-size-samples,
+.type-date-samples {
+    display: grid;
+    gap: 0.5rem;
+}
+
+    .type-size-samples > *,
+    .type-date-samples p {
+        margin: 0;
+    }
+
+.demo-animation-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.demo-animation-card {
+    background: var(--docs-paper);
+    border: 1px solid var(--docs-line);
+    border-radius: 0.3rem;
+    min-width: 10rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.valid.modified:not([type="checkbox"]) {
+    outline: 1px solid var(--docs-success);
 }
 
 .invalid {
-    outline: 1px solid red;
+    outline: 1px solid #b91c1c;
 }
 
 .validation-message {
-    color: red;
+    color: #b91c1c;
 }
 
 #blazor-error-ui {
-    color-scheme: light only;
-    background: lightyellow;
+    background: #fff7ed;
+    border-top: 1px solid #c2410c;
     bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
+    color: #7c2d12;
     display: none;
     left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    padding: 0.75rem 1.25rem;
     position: fixed;
     width: 100%;
     z-index: 1000;
@@ -4850,60 +9028,59 @@ Lines: 1-89
     }
 
 .blazor-error-boundary {
-    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
-    padding: 1rem 1rem 1rem 3.7rem;
+    background: #b91c1c;
     color: white;
+    padding: 1rem 1rem 1rem 3.5rem;
 }
 
-.blazor-error-boundary::after {
-    content: "An error has occurred."
-}
+    .blazor-error-boundary::after {
+        content: "An error has occurred.";
+    }
 
 .loading-progress {
-    position: absolute;
     display: block;
-    width: 8rem;
     height: 8rem;
-    inset: 20vh 0 auto 0;
-    margin: 0 auto 0 auto;
+    inset: 20vh 0 auto;
+    margin: 0 auto;
+    position: absolute;
+    width: 8rem;
 }
 
-.loading-progress circle {
-    fill: none;
-    stroke: #e0e0e0;
-    stroke-width: 0.6rem;
-    transform-origin: 50% 50%;
-    transform: rotate(-90deg);
-}
+    .loading-progress circle {
+        fill: none;
+        stroke: var(--docs-line);
+        stroke-width: 0.6rem;
+        transform-origin: 50% 50%;
+        transform: rotate(-90deg);
+    }
 
-.loading-progress circle:last-child {
-    stroke: #1b6ec2;
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
-}
+        .loading-progress circle:last-child {
+            stroke: var(--docs-accent);
+            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
+            transition: stroke-dasharray 0.05s ease-in-out;
+        }
 
 .loading-progress-text {
+    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
     position: absolute;
     text-align: center;
-    font-weight: bold;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
 }
 
-.loading-progress-text:after {
-    content: var(--blazor-load-percentage-text, "Loading");
-}
+    .loading-progress-text::after {
+        content: var(--blazor-load-percentage-text, "Loading");
+    }
 
-code {
-    color: #c02d76;
-}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 ```
 
@@ -4911,10 +9088,10 @@ code {
 
 ### File: Web.Client/Web.Client.csproj
 
-Lines: 1-22
+Lines: 1-23
 
 ```text
-﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <PropertyGroup>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
@@ -4929,6 +9106,7 @@ Lines: 1-22
   <ItemGroup>
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
     <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
+    <ProjectReference Include="..\beauo.style.FluentValidation\beauo.style.FluentValidation.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -4943,10 +9121,10 @@ Lines: 1-22
 
 ### File: Web.Client/_Imports.razor
 
-Lines: 1-11
+Lines: 1-14
 
 ```text
-﻿@using System.Net.Http
+@using System.Net.Http
 @using System.Net.Http.Json
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
@@ -4956,77 +9134,30 @@ Lines: 1-11
 @using Microsoft.JSInterop
 @using Web.Client
 @using Web.Client.Layout
+@using Web.Client.Components.Documentation
 @using Beauo.Components
+@using Beauo.Components.Layout
+@using Beauo
 
 ```
 
-<a id="source-626561756f2e436f72652f626561756f2e436f72652e637370726f6a"></a>
+<a id="source-5765622e436c69656e742f73617373636f6d70696c65722e6a736f6e"></a>
 
-### File: beauo.Core/beauo.Core.csproj
+### File: Web.Client/sasscompiler.json
 
-Lines: 0-0
-
-```text
-
-```
-
-<a id="source-626561756f2e54657374732f53656564656452616e646f6d54657374732e6373"></a>
-
-### File: beauo.Tests/SeededRandomTests.cs
-
-Lines: 1-19
+Lines: 1-3
 
 ```text
-using Beauo.Random;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-namespace Beauo.Core.Tests;
-
-[TestClass]
-public sealed class SeededRandomTests
 {
-    [TestMethod]
-    public void SameSeedProducesSameSequence()
-    {
-        var first = new SeededRandom(42);
-        var second = new SeededRandom(42);
-        int[] firstValues = Enumerable.Range(0, 5).Select(_ => first.NextInt(0, 100)).ToArray();
-        int[] secondValues = Enumerable.Range(0, 5).Select(_ => second.NextInt(0, 100)).ToArray();
-
-        CollectionAssert.AreEqual(firstValues, secondValues);
-    }
+  "ScopedCssFolders": [ "Views", "Pages", "Shared", "Components", "Layout" ]
 }
-
-```
-
-<a id="source-626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
-
-### File: beauo.Tests/beauo.Tests.csproj
-
-Lines: 1-13
-
-```text
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\beauo\beauo.csproj" />
-  </ItemGroup>
-</Project>
-
 ```
 
 <a id="source-626561756f2e736c6e78"></a>
 
 ### File: beauo.slnx
 
-Lines: 1-17
+Lines: 1-24
 
 ```text
 <Solution>
@@ -5040,87 +9171,250 @@ Lines: 1-17
     <File Path="LICENSE.txt" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="beauo.Tests/beauo.Tests.csproj" />
   <Project Path="beauo/beauo.csproj" />
-  <Project Path="beauo.style.Tests/beauo.style.Tests.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="tests/beauo.style.Tests/beauo.style.Tests.csproj" />
+    <Project Path="tests/beauo.Tests/beauo.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tests/TestSupport/">
+    <Project Path="tests/TestSupport/beauo.TestSupport.Tests/beauo.TestSupport.Tests.csproj" />
+    <Project Path="tests/TestSupport/beauo.TestSupport/beauo.TestSupport.csproj" />
+  </Folder>
   <Project Path="beauo.style/beauo.style.csproj" />
+  <Project Path="beauo.style.fluentvalidation/beauo.style.fluentvalidation.csproj" />
   <Project Path="Web.Client/Web.Client.csproj" />
 </Solution>
 
 ```
 
-<a id="source-626561756f2e7374796c652e54657374732f417373656d626c7954797065466f7277617264696e6754657374732e6373"></a>
+<a id="source-626561756f2e7374796c652e666c75656e7476616c69646174696f6e2f466c75656e7456616c69646174696f6e56616c696461746f722e6373"></a>
 
-### File: beauo.style.Tests/AssemblyTypeForwardingTests.cs
+### File: beauo.style.fluentvalidation/FluentValidationValidator.cs
 
-Lines: 1-42
+Lines: 1-195
 
 ```text
-using Beauo.Collections;
-using Beauo.Components;
-using Beauo.Primitives;
-using Beauo.Random;
-using Beauo.Serialization;
-using Beauo.State;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections;
+using System.Reflection;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 
-namespace Beauo.Tests;
+namespace Beauo;
 
-[TestClass]
-public sealed class AssemblyTypeForwardingTests
+public sealed class FluentValidationValidator<TModel> : ComponentBase, IDisposable where TModel : class
 {
-    [TestMethod]
-    public void MovedPublicTypesAreForwardedFromBeauoAssembly()
-    {
-        Type[] forwardedTypes = typeof(BeauoReactiveComponent).Assembly.GetForwardedTypes();
-        Type[] expectedTypes =
-        [
-            typeof(Bag<>),
-            typeof(Deck<>),
-            typeof(CodeRegistry<>),
-            typeof(ICodeDisplayable),
-            typeof(SmartEnum<>),
-            typeof(IRandomSource),
-            typeof(RandomSourceExtensions),
-            typeof(SeededRandom),
-            typeof(SmartEnumJsonConverterFactory),
-            typeof(IStateNotifier),
-            typeof(IStatePersistence<>),
-            typeof(PersistedStorePayload<>),
-            typeof(LogEntry),
-            typeof(ObservableStore<>),
-            typeof(PendingItem<,>)
-        ];
+    [CascadingParameter] private EditContext? CascadedEditContext { get; set; }
+    [Parameter, EditorRequired] public IValidator<TModel> Validator { get; set; } = default!;
 
-        foreach (Type expectedType in expectedTypes)
+    private EditContext? _context;
+    private ValidationMessageStore? _messages;
+    private long _revision;
+    private long _formRevision;
+    private readonly Dictionary<FieldIdentifier, long> _fieldRevisions = [];
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        EditContext context = CascadedEditContext ?? throw new InvalidOperationException("FluentValidationValidator must be inside an EditForm.");
+        if (context.Model is not TModel)
         {
-            CollectionAssert.Contains(forwardedTypes, expectedType);
+            throw new InvalidOperationException($"The form model must be assignable to {typeof(TModel).Name}.");
+        }
+
+        ArgumentNullException.ThrowIfNull(Validator);
+
+        if (_context == context)
+        {
+            return;
+        }
+
+        Detach();
+        _context = context;
+        _messages = new ValidationMessageStore(context);
+        context.OnFieldChanged += OnFieldChanged;
+        context.OnValidationRequested += OnValidationRequested;
+    }
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        EditContext context = _context!;
+        ++_revision;
+        _fieldRevisions.TryGetValue(args.FieldIdentifier, out long previous);
+        long revision = previous + 1;
+        _fieldRevisions[args.FieldIdentifier] = revision;
+        long formRevision = _formRevision;
+        context.RegisterAsyncFieldValidator(args.FieldIdentifier,
+            token => ValidateFieldAsync(context, args.FieldIdentifier, revision, formRevision, token));
+    }
+
+    private void OnValidationRequested(object? sender, ValidationRequestedEventArgs args)
+    {
+        EditContext context = _context!;
+        long revision = ++_revision;
+        ++_formRevision;
+        args.AddAsyncValidator(token => ValidateFormAsync(context, revision, token));
+    }
+
+    private async Task ValidateFieldAsync(EditContext context, FieldIdentifier field, long revision, long formRevision, CancellationToken token)
+    {
+        ValidationResult result = await Validator.ValidateAsync((TModel)context.Model, token);
+        token.ThrowIfCancellationRequested();
+        if (_disposed || context != _context || formRevision != _formRevision ||
+            !_fieldRevisions.TryGetValue(field, out long current) || revision != current)
+        {
+            return;
+        }
+
+        (FieldIdentifier Field, string Message)[] failures = MapFailures(context.Model, result).Where(entry => entry.Field.Equals(field)).ToArray();
+        _messages!.Clear(field);
+        foreach ((FieldIdentifier Field, string Message) in failures)
+        {
+            _messages.Add(field, Message);
+        }
+
+        context.NotifyValidationStateChanged();
+    }
+
+    private async Task ValidateFormAsync(EditContext context, long revision, CancellationToken token)
+    {
+        ValidationResult result = await Validator.ValidateAsync((TModel)context.Model, token);
+        token.ThrowIfCancellationRequested();
+        if (_disposed || context != _context || revision != _revision)
+        {
+            throw new InvalidOperationException("Form values changed during validation. Submit the form again.");
+        }
+
+        (FieldIdentifier Field, string Message)[] failures = MapFailures(context.Model, result).ToArray();
+        _messages!.Clear();
+        foreach ((FieldIdentifier Field, string Message) in failures)
+        {
+            _messages.Add(Field, Message);
+        }
+
+        context.NotifyValidationStateChanged();
+    }
+
+    private static IEnumerable<(FieldIdentifier Field, string Message)> MapFailures(object model, ValidationResult result)
+    {
+        foreach (ValidationFailure? failure in result.Errors)
+        {
+            yield return (ResolveField(model, failure.PropertyName), failure.ErrorMessage);
         }
     }
-}
 
+    private static FieldIdentifier ResolveField(object model, string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return new FieldIdentifier(model, string.Empty);
+        }
+
+        object current = model;
+        string[] segments = path.Split('.');
+        for (int i = 0; i < segments.Length; i++)
+        {
+            string segment = segments[i];
+            int bracket = segment.IndexOf('[');
+            string name = bracket < 0 ? segment : segment[..bracket];
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+            }
+
+            PropertyInfo? property = current.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
+            if (property is null || property.GetIndexParameters().Length != 0)
+            {
+                throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+            }
+
+            if (i == segments.Length - 1 && bracket < 0)
+            {
+                return new FieldIdentifier(current, name);
+            }
+
+            current = property.GetValue(current) ?? throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+            while (bracket >= 0)
+            {
+                int end = segment.IndexOf(']', bracket + 1);
+                if (end < 0 || !int.TryParse(segment.AsSpan(bracket + 1, end - bracket - 1), out int index) ||
+                    current is not IList list || index < 0 || index >= list.Count)
+                {
+                    throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+                }
+
+                if (i == segments.Length - 1 && end + 1 == segment.Length)
+                {
+                    return new FieldIdentifier(list, index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+
+                current = list[index] ?? throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+                if (end + 1 == segment.Length)
+                {
+                    break;
+                }
+
+                if (segment[end + 1] != '[')
+                {
+                    throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+                }
+
+                bracket = end + 1;
+            }
+        }
+
+        throw new InvalidOperationException($"Cannot resolve validation path '{path}'.");
+    }
+
+    private void Detach()
+    {
+        ++_revision;
+        if (_context is null)
+        {
+            return;
+        }
+
+        _context.OnFieldChanged -= OnFieldChanged;
+        _context.OnValidationRequested -= OnValidationRequested;
+        _messages?.Clear();
+        _context.NotifyValidationStateChanged();
+        _context = null;
+        _messages = null;
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Detach();
+    }
+}
 ```
 
-<a id="source-626561756f2e7374796c652e54657374732f626561756f2e7374796c652e54657374732e637370726f6a"></a>
+<a id="source-626561756f2e7374796c652e666c75656e7476616c69646174696f6e2f626561756f2e7374796c652e666c75656e7476616c69646174696f6e2e637370726f6a"></a>
 
-### File: beauo.style.Tests/beauo.style.Tests.csproj
+### File: beauo.style.fluentvalidation/beauo.style.fluentvalidation.csproj
 
-Lines: 1-15
+Lines: 1-19
 
 ```text
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <IsPackable>false</IsPackable>
+    <AssemblyName>beauo.style.FluentValidation</AssemblyName>
+    <PackageId>beauo.style.FluentValidation</PackageId>
+    <RootNamespace>Beauo</RootNamespace>
+    <Authors>JHunter101</Authors>
+    <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>FluentValidation integration for Beauo Blazor forms.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
-    <PackageReference Include="Shouldly" Version="4.3.0" />
-    <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
 
@@ -5130,22 +9424,49 @@ Lines: 1-15
 
 ### File: beauo.style/Components/Actions/Button.razor
 
-Lines: 1-29
+Lines: 1-86
 
 ```text
 @namespace Beauo.Components
 
-<button type="button" class="@ClassNames" @onclick="OnClick">
-    <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
-        <Text Size="Size" >
-            @Text
-        </Text>
-        @if (Icon is not null)
+@{
+    RenderFragment primaryButton = @<button type="@Type" class="@ClassNames" @onclick="OnClick" disabled="@(IsDisabled || IsLoading)" aria-busy="@AriaBusy">
+        <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
+            <Text Size="Size">
+                @Text
+            </Text>
+            @if (Icon is not null)
+            {
+                @Icon
+            }
+        </Row>
+    </button>;
+}
+
+@if (AdditionalActions is null)
+{
+    @primaryButton
+}
+else
+{
+    <div class="split-button" @onkeydown="HandleKeyDown">
+        @primaryButton
+        <button type="button" class="action-toggle @ClassNames" aria-label="@AdditionalActionsLabel"
+                aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@(_isOpen ? _actionsId : null)"
+                disabled="@(IsDisabled || IsLoading)" @onclick="ToggleActions" @ref="_toggle">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none">
+                <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+        @if (_isOpen)
         {
-            @Icon
+            <div class="action-backdrop" aria-hidden="true" @onclick="CloseActions"></div>
+            <div id="@_actionsId" class="action-list" role="group" aria-label="@AdditionalActionsLabel" @onclick="CloseActions">
+                @AdditionalActions
+            </div>
         }
-    </Row>
-</button>
+    </div>
+}
 
 @code {
     [Parameter, EditorRequired] public string Text { get; set; }
@@ -5154,10 +9475,40 @@ Lines: 1-29
 
 	[Parameter] public bool IconLeft { get; set; } = false;
 	[Parameter] public bool Thick { get; set; } = false;
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public bool IsLoading { get; set; }
+	[Parameter] public string Type { get; set; } = "button";
+	[Parameter] public RenderFragment? AdditionalActions { get; set; }
+	[Parameter] public string AdditionalActionsLabel { get; set; } = "More actions";
 
-    [Parameter, EditorRequired] public EventCallback<MouseEventArgs> OnClick { get; set; }
+	[Parameter, EditorRequired] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
-    private string ClassNames => new CssClassBuilder()
+	private readonly string _actionsId = $"button-actions-{Guid.NewGuid():N}";
+	private ElementReference _toggle;
+	private bool _isOpen;
+
+	protected override void OnParametersSet()
+	{
+		if (IsDisabled || IsLoading || AdditionalActions is null)
+			_isOpen = false;
+	}
+
+	private void ToggleActions() => _isOpen = !_isOpen;
+
+	private void CloseActions() => _isOpen = false;
+
+	private async Task HandleKeyDown(KeyboardEventArgs args)
+	{
+		if (_isOpen && args.Key == "Escape")
+		{
+			CloseActions();
+			await _toggle.FocusAsync();
+		}
+	}
+
+	private string? AriaBusy => IsLoading ? "true" : null;
+
+	private string ClassNames => new CssClassBuilder()
         .Add(Size)
         .AddIf(Thick, SystemCssClass.ButtonThick)
         .ToString();
@@ -5169,7 +9520,7 @@ Lines: 1-29
 
 ### File: beauo.style/Components/Actions/Button.razor.scss
 
-Lines: 1-29
+Lines: 1-108
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -5197,9 +9548,201 @@ button {
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
     }
 
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+        box-shadow: none;
+    }
+
     ::deep svg {
         height: 1lh;
     }
+}
+
+.split-button {
+    display: inline-flex;
+    position: relative;
+    vertical-align: middle;
+
+    > button:first-child {
+        border-radius: 8px 0 0 8px;
+    }
+
+    > .action-toggle {
+        border-left: 1px solid rgba(var(#{tokens.variable("FgColorVar", "AltMain")}), 0.3);
+        border-radius: 0 8px 8px 0;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        > .action-toggle[aria-expanded="true"] {
+            position: relative;
+            z-index: 2;
+        }
+}
+
+.action-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.action-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 2;
+    min-width: 100%;
+    max-width: 90vw;
+    padding: var(#{tokens.variable("SizeVar", "Size4")});
+    border-radius: 8px;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
+    ::deep button {
+        display: block;
+        width: 100%;
+        padding: var(#{tokens.variable("SizeVar", "Size8")});
+        border: 0;
+        border-radius: 4px;
+        color: inherit;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        ::deep button:hover:not(:disabled) {
+            background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        }
+
+        ::deep button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: -2px;
+        }
+
+        ::deep button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f427574746f6e47726f75702e72617a6f72"></a>
+
+### File: beauo.style/Components/Actions/ButtonGroup.razor
+
+Lines: 1-40
+
+```text
+@namespace Beauo.Components
+@typeparam TValue
+
+<fieldset disabled="@IsDisabled">
+	<legend>@Label</legend>
+	<div class="button-group">
+		@foreach (var option in Options)
+		{
+			<label>
+				<input type="radio" name="@_name" checked="@IsSelected(option)"
+					   disabled="@(IsDisabled || IsOptionDisabled(option))"
+					   @onchange="() => Select(option)" />
+				<span>
+					@if (ChildContent is not null)
+					{
+						@ChildContent(option)
+					}
+					else
+					{
+						@(option?.ToString() ?? "null")
+					}
+				</span>
+			</label>
+		}
+	</div>
+</fieldset>
+
+@code {
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public Func<TValue, bool> IsOptionDisabled { get; set; } = _ => false;
+	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private readonly string _name = $"button-group-{Guid.NewGuid():N}";
+	private bool IsSelected(TValue option) => EqualityComparer<TValue>.Default.Equals(Value, option);
+	private Task Select(TValue option) => ValueChanged.InvokeAsync(option);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f427574746f6e47726f75702e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Actions/ButtonGroup.razor.scss
+
+Lines: 1-54
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+legend {
+    margin-bottom: var(#{tokens.variable("SizeVar", "Size4")});
+}
+
+.button-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+}
+
+label {
+    position: relative;
+    cursor: pointer;
+}
+
+input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+span {
+    display: inline-block;
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+    border: 2px solid currentColor;
+    border-radius: 8px;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+}
+
+input:checked + span {
+    color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+}
+
+input:focus-visible + span {
+    outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    outline-offset: 3px;
+}
+
+input:disabled + span {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 ```
 
@@ -5207,20 +9750,28 @@ button {
 
 ### File: beauo.style/Components/Actions/Link.razor
 
-Lines: 1-31
+Lines: 1-45
 
 ```text
-﻿@namespace Beauo.Components
+@namespace Beauo.Components
 
 @inject NavigationManager NavigationManager
 
 @if (AsButton)
 {
-    <Button Text="@Text" IconLeft="@(!IconRight)" Icon="@Icon" OnClick="() => NavigationManager.NavigateTo(Href)" />
+    <Button Text="@Text"
+            IconLeft="@(!IconRight)"
+            Icon="@Icon"
+            IsDisabled="@IsDisabled"
+            OnClick="() => NavigationManager.NavigateTo(Href)" />
 }
 else
 {
-    <a href="@Href">
+    <a href="@(IsDisabled ? null : Href)"
+       target="@Target"
+       rel="@Rel"
+       aria-disabled="@AriaDisabled"
+       tabindex="@TabIndex">
         <Row Align="@AlignItemsClass.Center" Gap="GapClass.Tiny" Reverse="@IconRight">
             @if (Icon is not null)
             {
@@ -5238,6 +9789,12 @@ else
     [Parameter, EditorRequired] public string Text { get; set; }
     [Parameter] public bool IconRight { get; set; } = false;
     [Parameter] public bool AsButton { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public string? Rel { get; set; }
+
+    private string? AriaDisabled => IsDisabled ? "true" : null;
+    private int? TabIndex => IsDisabled ? -1 : null;
 
     [Parameter] public RenderFragment? Icon { get; set; }
 }
@@ -5255,12 +9812,12 @@ Lines: 1-25
 a {
     display: inline-flex;
     align-items: baseline;
-    color: #2563eb;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
     font-weight: 500;
     text-decoration: none;
 
     &:focus-visible {
-        outline: 2px solid #2563eb;
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
         outline-offset: 3px;
         border-radius: 2px;
     }
@@ -5275,23 +9832,106 @@ a {
         align-self: center;
     }
 }
+```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f546f67676c65427574746f6e2e72617a6f72"></a>
+
+### File: beauo.style/Components/Actions/ToggleButton.razor
+
+Lines: 1-30
+
+```text
+@namespace Beauo.Components
+
+<button type="button" class="@ClassNames" aria-pressed="@(Value ? "true" : "false")"
+		disabled="@IsDisabled" @onclick="Toggle">
+	<Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
+		<Text Size="Size">@Text</Text>
+		@if (Icon is not null)
+		{
+			@Icon
+		}
+	</Row>
+</button>
+
+@code {
+	[Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+	[Parameter] public bool Value { get; set; }
+	[Parameter] public EventCallback<bool> ValueChanged { get; set; }
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
+	[Parameter] public bool Thick { get; set; }
+	[Parameter] public RenderFragment? Icon { get; set; }
+	[Parameter] public bool IconLeft { get; set; }
+
+	private string ClassNames => new CssClassBuilder()
+		.Add(Size)
+		.AddIf(Thick, SystemCssClass.ButtonThick)
+		.ToString();
+
+	private Task Toggle() => ValueChanged.InvokeAsync(!Value);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416374696f6e732f546f67676c65427574746f6e2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Actions/ToggleButton.razor.scss
+
+Lines: 1-34
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+button {
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+    border: 2px solid currentColor;
+    border-radius: 8px;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    font-weight: 500;
+    cursor: pointer;
+
+    &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
+        padding-block: var(#{tokens.variable("SizeVar", "Size8")});
+    }
+
+    &[aria-pressed="true"] {
+        color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+    ::deep svg {
+        height: 1lh;
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f416e696d6174696f6e2f416e696d6174696f6e57726170706572426173652e6373"></a>
 
 ### File: beauo.style/Components/Animation/AnimationWrapperBase.cs
 
-Lines: 1-82
+Lines: 1-142
 
 ```text
-using Microsoft.AspNetCore.Components;
 using Beauo.Types.Style.Base;
 using Beauo.Types.Style.Classes;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
-namespace Beauo.Components.Animations;
+namespace Beauo.Components.Animation;
 
-public abstract class AnimationWrapperBase : ComponentBase, IDisposable
+public abstract class AnimationWrapperBase : ComponentBase, IAsyncDisposable
 {
     [Parameter] public EventCallback OnAnimationComplete { get; set; }
     [Parameter, EditorRequired] public int AnimationToken { get; set; }
@@ -5305,66 +9945,125 @@ public abstract class AnimationWrapperBase : ComponentBase, IDisposable
 
     protected bool IsAnimating { get; set; }
 
-    protected string WrapperStyle =>
-        $"--{AnimationName}-duration: {Duration.TotalMilliseconds}ms; " +
-        $"--{AnimationName}-stagger-delay: {Index * Stagger.TotalMilliseconds}ms;";
+    protected string WrapperStyle => FormattableString.Invariant(
+        $"--{AnimationName}-duration: {(IsAnimating ? _runDuration : Duration.TotalMilliseconds)}ms; --{AnimationName}-stagger-delay: {(IsAnimating ? _runDelay : Index * Stagger.TotalMilliseconds)}ms;");
 
     protected CssClass? ActiveClass => IsAnimating ? SystemCssClass.Active : null;
+    protected ElementReference AnimationElement { get; set; }
 
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private readonly string _observationId = Guid.NewGuid().ToString("N");
+    private Task<IJSObjectReference>? _moduleTask;
+    private bool _observing;
     private int _lastToken;
+    private double _runDuration;
+    private double _runDelay;
+    private int _runIndex;
     private bool _disposed;
 
     protected override void OnParametersSet()
     {
-        if (!IsTarget || AnimationToken == _lastToken || IsAnimating)
+        ArgumentOutOfRangeException.ThrowIfLessThan(Duration, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Stagger, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfNegative(Index);
+
+        if (AnimationToken == _lastToken)
         {
             return;
         }
 
-        _ = StartAnimationAsync();
-    }
+        if (IsAnimating)
+        {
+            _lastToken = AnimationToken;
+            return;
+        }
 
-    private async Task StartAnimationAsync()
-    {
-        if (_disposed || IsAnimating)
+        if (!IsTarget)
         {
             return;
         }
 
         _lastToken = AnimationToken;
-
+        _runDuration = Duration.TotalMilliseconds;
+        _runDelay = Index * Stagger.TotalMilliseconds;
+        _runIndex = Index;
         IsAnimating = true;
-        StateHasChanged();
+    }
 
-        await Task.Delay(Duration + TimeSpan.FromMilliseconds((Index * Stagger.TotalMilliseconds) + 200));
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed || !IsAnimating || _observing)
+        {
+            return;
+        }
+
+        _observing = true;
+        string result;
+        try
+        {
+            _moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/animation.js").AsTask();
+            IJSObjectReference module = await _moduleTask;
+            if (_disposed)
+            {
+                return;
+            }
+
+            result = await module.InvokeAsync<string>("waitForAnimation", CancellationToken.None, AnimationElement, AnimationName, _observationId);
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+            return;
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to observe the browser animation.", exception);
+        }
 
         if (_disposed)
         {
             return;
         }
 
+        if (result is not "completed" and not "cancelled")
+        {
+            throw new InvalidOperationException($"Unexpected animation observation result: {result}");
+        }
+
+        int completedIndex = _runIndex;
         IsAnimating = false;
+        _observing = false;
         StateHasChanged();
-
-        if (OnAnimationComplete.HasDelegate)
+        if (result == "completed")
         {
-            await OnAnimationComplete.InvokeAsync(Index);
+            await OnAnimationComplete.InvokeAsync(completedIndex);
         }
     }
 
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
+    public async ValueTask DisposeAsync()
     {
         if (_disposed)
         {
             return;
         }
+
         _disposed = true;
+        if (_moduleTask is null)
+        {
+            return;
+        }
+
+        try
+        {
+            IJSObjectReference module = await _moduleTask;
+            await module.InvokeVoidAsync("cancelAnimation", _observationId);
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        GC.SuppressFinalize(this);
     }
 }
 ```
@@ -5380,7 +10079,7 @@ Lines: 1-11
 
 @inherits AnimationWrapperBase
 
-<div class="@ActiveClass" style="@WrapperStyle">
+<div @ref="AnimationElement" class="@ActiveClass" style="@WrapperStyle">
 	@ChildContent
 </div>
 
@@ -5423,7 +10122,7 @@ div {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .#{tokens.class-name("SystemCssClass", "Active")} {
+    div.#{tokens.class-name("SystemCssClass", "Active")} {
         animation: none;
     }
 }
@@ -5440,7 +10139,7 @@ Lines: 1-11
 
 @inherits AnimationWrapperBase
 
-<div class="@ActiveClass" style="@WrapperStyle">
+<div @ref="AnimationElement" class="@ActiveClass" style="@WrapperStyle">
 	@ChildContent
 </div>
 
@@ -5514,7 +10213,7 @@ div {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .#{tokens.class-name("SystemCssClass", "Active")} {
+    div.#{tokens.class-name("SystemCssClass", "Active")} {
         animation: none;
     }
 }
@@ -5548,7 +10247,7 @@ Lines: 1-14
 
 ### File: beauo.style/Components/Core/BeauoPage.razor.scss
 
-Lines: 1-17
+Lines: 1-20
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -5561,7 +10260,10 @@ div {
     align-items: center;
     justify-content: center;
     min-height: 100dvh;
-    padding-inline: clamp(10%, 30vw - 192px, 35%) !important;
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(var(#{tokens.variable("SizeVar", "Size16")}), 4vw, var(#{tokens.variable("SizeVar", "Size48")}));
     padding-block: 5dvh;
 
     &.#{tokens.class-name("SystemCssClass", "PageNoScroll")} {
@@ -5611,10 +10313,10 @@ Lines: 1-25
 Lines: 1-43
 
 ```text
-using Beauo.State;
+using Beauo.Services.State;
 using Microsoft.AspNetCore.Components;
 
-namespace Beauo.Components;
+namespace Beauo.Components.Core;
 
 public abstract class BeauoReactiveComponent : ComponentBase, IDisposable
 {
@@ -5723,7 +10425,7 @@ Lines: 1-82
     {
         try
         {
-            await Task.Delay(2000, token);
+            await Task.Delay(400, token);
 
             _exitingKey = null;
 
@@ -5842,7 +10544,7 @@ Lines: 1-64
 
 ### File: beauo.style/Components/Core/TransitionPage/PageTransitionPage.razor.scss
 
-Lines: 1-81
+Lines: 1-88
 
 ```text
 @use "../../../Styles/tokens" as tokens;
@@ -5906,25 +10608,32 @@ Lines: 1-81
 }
 
 .#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Forward")} {
-    animation: slideOutUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideOutUp 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Forward")} {
-    animation: slideInUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideInUp 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }
 
 .#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Backward")} {
-    animation: slideOutDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideOutDown 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Backward")} {
-    animation: slideInDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideInDown 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .#{tokens.class-name("SystemCssClass", "PageTransitionPanel")}.#{tokens.class-name("SystemCssClass", "Exiting")},
+    .#{tokens.class-name("SystemCssClass", "PageTransitionPanel")}.#{tokens.class-name("SystemCssClass", "Active")} {
+        animation-duration: 1ms;
+    }
 }
 ```
 
@@ -5942,6 +10651,404 @@ public enum TransitionDirection
     Forward,
     Backward
 }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446174612f446174615461626c652e72617a6f72"></a>
+
+### File: beauo.style/Components/Data/DataTable.razor
+
+Lines: 1-250
+
+```text
+@namespace Beauo.Components.Data
+@typeparam TItem
+@using System.Collections
+
+<div class="data-table">
+	<CascadingValue Value="this" IsFixed="true">
+		@Columns
+	</CascadingValue>
+
+	<table>
+		<thead>
+			<tr>
+				@if (SelectionMode != DataTableSelectionMode.None)
+				{
+					<th scope="col" class="selection-column">
+						@if (SelectionMode == DataTableSelectionMode.Multiple)
+						{
+							<input type="checkbox"
+								   aria-label="Select all rows"
+								   checked="@AllItemsSelected"
+								   @onchange="ToggleAllSelection" />
+						}
+					</th>
+				}
+				@foreach (var column in _columns)
+				{
+					var sortDirection = IsSorted(column) ? (_sort?.Direction ?? DataTableSortDirection.None) : DataTableSortDirection.None;
+					<th scope="col"
+						style="@GetColumnStyle(column)"
+						aria-sort="@GetAriaSort(sortDirection)">
+						@if (column.Sortable)
+						{
+							<button type="button" @onclick="() => ToggleSort(column)">
+								@if (column.HeaderTemplate is not null)
+								{
+									@* Header templates receive no item and are reserved for future header composition. *@
+									@column.Header
+								}
+								else
+								{
+									@column.Header
+								}
+							</button>
+						}
+						else
+						{
+							@column.Header
+						}
+					</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			@if (_items.Count == 0)
+			{
+				<tr>
+					<td colspan="@(_columns.Count + (SelectionMode == DataTableSelectionMode.None ? 0 : 1))" class="empty-cell">
+						@if (EmptyContent is not null)
+						{
+							@EmptyContent
+						}
+						else
+						{
+							<span>No data.</span>
+						}
+					</td>
+				</tr>
+			}
+			else
+			{
+				@foreach (var item in SortedItems)
+				{
+					<tr class="@(IsSelected(item) ? "selected" : null)">
+						@if (SelectionMode != DataTableSelectionMode.None)
+						{
+							<td class="selection-column">
+								<input type="checkbox"
+									   aria-label="@GetRowSelectionLabel(item)"
+									   checked="@IsSelected(item)"
+									   @onchange="args => ToggleSelection(item, args)" />
+							</td>
+						}
+						@foreach (var column in _columns)
+						{
+							<td>
+								@if (column.CellTemplate is not null)
+								{
+										@column.CellTemplate(item)
+									}
+									else
+									{
+										@(column.Field?.Invoke(item) ?? column.SortSelector?.Invoke(item) ?? string.Empty)
+									}
+							</td>
+						}
+					</tr>
+				}
+			}
+		</tbody>
+	</table>
+</div>
+
+@code {
+	[Parameter, EditorRequired] public required IEnumerable<TItem> Items { get; set; }
+	[Parameter, EditorRequired] public required RenderFragment Columns { get; set; }
+	[Parameter] public RenderFragment? EmptyContent { get; set; }
+	[Parameter] public DataTableSelectionMode SelectionMode { get; set; } = DataTableSelectionMode.None;
+	[Parameter] public IReadOnlyCollection<TItem> SelectedItems { get; set; } = Array.Empty<TItem>();
+	[Parameter] public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
+	[Parameter] public DataTableSortState? Sort { get; set; }
+	[Parameter] public EventCallback<DataTableSortState?> SortChanged { get; set; }
+
+	private readonly List<DataTableColumn<TItem>> _columns = [];
+	private readonly HashSet<TItem> _selected = [];
+	private readonly List<TItem> _items = [];
+	private DataTableSortState? _sort;
+
+	protected override void OnParametersSet()
+	{
+		_items.Clear();
+		if (Items is not null)
+			_items.AddRange(Items);
+
+		_selected.Clear();
+		foreach (var item in SelectedItems)
+			_selected.Add(item);
+
+		_sort = Sort;
+	}
+
+	internal void Register(DataTableColumn<TItem> column)
+	{
+		if (!_columns.Contains(column))
+		{
+			_columns.Add(column);
+			_ = InvokeAsync(StateHasChanged);
+		}
+	}
+
+	internal void Unregister(DataTableColumn<TItem> column)
+	{
+		if (_columns.Remove(column))
+			_ = InvokeAsync(StateHasChanged);
+	}
+
+	private IEnumerable<TItem> SortedItems
+	{
+		get
+		{
+			if (_sort is null || _sort.Direction == DataTableSortDirection.None)
+				return _items;
+			var column = _columns.FirstOrDefault(candidate =>
+				string.Equals(GetSortKey(candidate), _sort.ColumnKey, StringComparison.Ordinal));
+			var selector = column?.SortSelector ?? column?.Field;
+			if (selector is null)
+				return _items;
+
+			return _sort.Direction == DataTableSortDirection.Descending
+				? _items.OrderByDescending(item => selector(item), DataTableObjectComparer.Instance)
+				: _items.OrderBy(item => selector(item), DataTableObjectComparer.Instance);
+		}
+	}
+
+	private bool AllItemsSelected =>
+		_items.Count > 0 && _items.All(IsSelected);
+
+	private bool IsSelected(TItem item) => _selected.Contains(item);
+
+	private bool IsSorted(DataTableColumn<TItem> column) =>
+		_sort is not null &&
+		string.Equals(GetSortKey(column), _sort.ColumnKey, StringComparison.Ordinal);
+
+	private static string GetSortKey(DataTableColumn<TItem> column) =>
+		column.SortKey ?? column.Header;
+
+	private async Task ToggleSort(DataTableColumn<TItem> column)
+	{
+		var key = GetSortKey(column);
+		var direction = _sort is not null &&
+			string.Equals(_sort.ColumnKey, key, StringComparison.Ordinal) &&
+			_sort.Direction == DataTableSortDirection.Ascending
+				? DataTableSortDirection.Descending
+				: DataTableSortDirection.Ascending;
+		_sort = new DataTableSortState(key, direction);
+		await SortChanged.InvokeAsync(_sort);
+	}
+
+	private static string GetAriaSort(DataTableSortDirection direction) =>
+		direction switch
+		{
+			DataTableSortDirection.Ascending => "ascending",
+			DataTableSortDirection.Descending => "descending",
+			_ => "none"
+		};
+
+	private static string? GetColumnStyle(DataTableColumn<TItem> column) =>
+		string.IsNullOrWhiteSpace(column.Width) ? null : $"width: {column.Width};";
+
+	private async Task ToggleSelection(TItem item, ChangeEventArgs args)
+	{
+		if (SelectionMode == DataTableSelectionMode.Single)
+		{
+			_selected.Clear();
+			if (args.Value is true)
+				_selected.Add(item);
+		}
+		else
+		{
+			if (args.Value is true)
+				_selected.Add(item);
+			else
+				_selected.Remove(item);
+		}
+		await SelectedItemsChanged.InvokeAsync(_selected.ToArray());
+	}
+
+	private async Task ToggleAllSelection(ChangeEventArgs args)
+	{
+		_selected.Clear();
+		if (args.Value is true)
+		{
+			foreach (var item in _items)
+				_selected.Add(item);
+		}
+		await SelectedItemsChanged.InvokeAsync(_selected.ToArray());
+	}
+
+	private static string GetRowSelectionLabel(TItem item) =>
+		item?.ToString() is { Length: > 0 } text
+			? $"Select {text}"
+			: "Select row";
+
+	private sealed class DataTableObjectComparer : IComparer<object?>
+	{
+		internal static readonly DataTableObjectComparer Instance = new();
+
+		public int Compare(object? x, object? y)
+		{
+			if (ReferenceEquals(x, y))
+				return 0;
+			if (x is null)
+				return -1;
+			if (y is null)
+				return 1;
+			if (x is IComparable xComparable)
+				return xComparable.CompareTo(y);
+			return StringComparer.OrdinalIgnoreCase.Compare(x.ToString(), y.ToString());
+		}
+	}
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446174612f446174615461626c652e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Data/DataTable.razor.scss
+
+Lines: 1-67
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.data-table {
+    width: 100%;
+    overflow-x: auto;
+}
+
+    .data-table table {
+        width: 100%;
+        border-collapse: collapse;
+        background: transparent;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size12")});
+        border-bottom: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .data-table th {
+        font-weight: 700;
+    }
+
+    .data-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .data-table tbody tr.selected {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Blue")}), 0.08);
+    }
+
+    .data-table th button {
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .data-table th button:focus-visible,
+        .data-table input[type="checkbox"]:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: 2px;
+        }
+
+    .data-table .selection-column {
+        width: 2.75rem;
+        text-align: center;
+    }
+
+    .data-table input[type="checkbox"] {
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        cursor: pointer;
+    }
+
+    .data-table .empty-cell {
+        padding-block: var(#{tokens.variable("SizeVar", "Size24")});
+        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        text-align: center;
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446174612f446174615461626c65436f6c756d6e2e72617a6f72"></a>
+
+### File: beauo.style/Components/Data/DataTableColumn.razor
+
+Lines: 1-26
+
+```text
+@namespace Beauo.Components.Data
+@typeparam TItem
+@implements IDisposable
+
+@code {
+	[CascadingParameter] internal DataTable<TItem>? Table { get; set; }
+
+	[Parameter] public string Header { get; set; } = string.Empty;
+	[Parameter] public string? SortKey { get; set; }
+	[Parameter] public bool Sortable { get; set; }
+	[Parameter] public Func<TItem, object?>? Field { get; set; }
+	[Parameter] public Func<TItem, object?>? SortSelector { get; set; }
+	[Parameter] public RenderFragment<TItem>? HeaderTemplate { get; set; }
+	[Parameter] public RenderFragment<TItem>? CellTemplate { get; set; }
+	[Parameter] public string? Width { get; set; }
+
+	protected override void OnInitialized()
+	{
+		Table?.Register(this);
+	}
+
+	public void Dispose()
+	{
+		Table?.Unregister(this);
+	}
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446174612f446174615461626c6554797065732e6373"></a>
+
+### File: beauo.style/Components/Data/DataTableTypes.cs
+
+Lines: 1-17
+
+```text
+namespace Beauo.Components.Data;
+
+public enum DataTableSelectionMode
+{
+    None,
+    Single,
+    Multiple
+}
+
+public enum DataTableSortDirection
+{
+    None,
+    Ascending,
+    Descending
+}
+
+public sealed record DataTableSortState(string ColumnKey, DataTableSortDirection Direction);
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f446f63756d656e746174696f6e2f52656c656173652e72617a6f72"></a>
@@ -6070,6 +11177,1184 @@ public static class ReleaseTag
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416374696f6e4c6f672e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/ActionLog.razor
+
+Lines: 1-151
+
+```text
+@namespace Beauo.Components.Feedback
+@using Beauo.Services.State
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_viewport" class="action-log" tabindex="0" role="region" aria-label="Action history">
+    @if (_rows.Count == 0)
+    {
+        <p class="action-log-empty">No actions yet.</p>
+    }
+    else
+    {
+        <ol class="action-log-entries">
+            @foreach (var row in _rows)
+            {
+                <li @key="row" data-action-entry>
+                    <time datetime="@row.Entry.Timestamp.ToString("O")">@row.Entry.Timestamp.ToLocalTime().ToString("t")</time>
+                    <span><strong>@row.Entry.Action</strong> @row.Entry.Summary</span>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required SessionActionLog Log { get; set; }
+
+    private sealed class Row(LogEntry entry)
+    {
+        public LogEntry Entry { get; } = entry;
+    }
+
+    private readonly List<Row> _rows = [];
+    private SessionActionLog? _subscribed;
+    private ElementReference _viewport;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private Task? _initialization;
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(Log);
+        if (ReferenceEquals(_subscribed, Log))
+            return;
+        if (_subscribed is not null)
+            _subscribed.Changed -= OnChanged;
+        _subscribed = Log;
+        _subscribed.Changed += OnChanged;
+        _rows.Clear();
+        SynchronizeRows();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+            return;
+        SynchronizeRows();
+        StateHasChanged();
+    });
+
+    private void SynchronizeRows()
+    {
+        var entries = Log.Entries;
+        int start = 0;
+        if (entries.Count > 0)
+        {
+            while (start < _rows.Count && !ReferenceEquals(_rows[start].Entry, entries[0]))
+                start++;
+        }
+        else
+        {
+            start = _rows.Count;
+        }
+
+        if (start > 0)
+            _rows.RemoveRange(0, start);
+        int shared = 0;
+        while (shared < _rows.Count && shared < entries.Count &&
+               ReferenceEquals(_rows[shared].Entry, entries[shared]))
+            shared++;
+        if (shared < _rows.Count)
+            _rows.RemoveRange(shared, _rows.Count - shared);
+        for (int i = shared; i < entries.Count; i++)
+            _rows.Add(new Row(entries[i]));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+        else if (_controller is not null)
+        {
+            try
+            {
+                await _controller.InvokeVoidAsync("update");
+            }
+            catch (JSDisconnectedException) when (_disposed)
+            {
+            }
+            catch (JSException exception)
+            {
+                throw new InvalidOperationException("Failed to update the action log scrolling position.", exception);
+            }
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/action-log.js");
+            if (!_disposed && _module is not null)
+                _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _viewport);
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the action log scrolling module.", exception);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_subscribed is not null)
+            _subscribed.Changed -= OnChanged;
+        if (_initialization is not null)
+            await _initialization;
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        GC.SuppressFinalize(this);
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416374696f6e4c6f672e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/ActionLog.razor.scss
+
+Lines: 1-45
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.action-log {
+    position: relative;
+    max-height: 20rem;
+    overflow: auto;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-radius: 0.5rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+}
+
+.action-log-empty {
+    margin: 0;
+    padding: 1rem;
+}
+
+.action-log-entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .action-log-entries li {
+        display: flex;
+        gap: 0.75rem;
+        padding: 0.5rem 1rem;
+        overflow-wrap: anywhere;
+        content-visibility: auto;
+        contain-intrinsic-size: auto 2.5rem;
+    }
+
+    .action-log-entries time {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .action-log-entries span {
+        min-width: 0;
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572742e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/Alert.razor
+
+Lines: 1-82
+
+```text
+@namespace Beauo.Components.Feedback
+
+@if (!_dismissed)
+{
+    @if (Severity == ToastSeverity.Error)
+    {
+        <div class="alert @SeverityClass" role="alert" aria-live="assertive" aria-atomic="true" data-alert>
+            @AlertContent
+        </div>
+    }
+    else
+    {
+        <div class="alert @SeverityClass" role="status" aria-live="polite" aria-atomic="true" data-alert>
+            @AlertContent
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public ToastSeverity Severity { get; set; } = ToastSeverity.Information;
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Dismissible { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _dismissed;
+
+    private string SeverityClass => Severity switch
+    {
+        ToastSeverity.Information => "information",
+        ToastSeverity.Success => "success",
+        ToastSeverity.Warning => "warning",
+        ToastSeverity.Error => "error",
+        _ => throw new ArgumentOutOfRangeException(nameof(Severity))
+    };
+
+    private RenderFragment AlertContent => @<text>
+        <div class="alert-marker" aria-hidden="true">
+            @if (Severity == ToastSeverity.Success)
+            {
+                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+            }
+            else if (Severity == ToastSeverity.Error)
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+            }
+            else if (Severity == ToastSeverity.Warning)
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17v.01M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+            }
+        </div>
+        <div class="alert-body">
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <div class="alert-title">@Title</div>
+            }
+            <div class="alert-content">@ChildContent</div>
+        </div>
+        @if (Dismissible)
+        {
+            <button type="button" class="alert-close" aria-label="Dismiss alert" @onclick="Dismiss">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        }
+    </text>;
+
+    protected override void OnParametersSet()
+    {
+        if (!Enum.IsDefined(Severity))
+            throw new ArgumentOutOfRangeException(nameof(Severity));
+    }
+
+    private async Task Dismiss()
+    {
+        _dismissed = true;
+        await OnDismiss.InvokeAsync();
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572742e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/Alert.razor.scss
+
+Lines: 1-117
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.alert {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1rem;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-left-width: 0.25rem;
+    border-radius: 0.5rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+}
+
+    .alert.information {
+        border-left-color: #5b82a5;
+    }
+
+    .alert.success {
+        border-left-color: #4f8063;
+    }
+
+    .alert.warning {
+        border-left-color: #b78535;
+    }
+
+    .alert.error {
+        border-left-color: #b45a5a;
+    }
+
+.alert-marker {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+
+    svg {
+        width: 1.125rem;
+        height: 1.125rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.alert-body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.alert-title {
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.alert-content {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+.alert-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0.25rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+}
+
+@media (max-width: 30rem) {
+    .alert {
+        grid-template-columns: 2rem minmax(0, 1fr);
+    }
+
+    .alert-close {
+        grid-column: 2;
+        justify-self: end;
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572744469616c6f672e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/AlertDialog.razor
+
+Lines: 1-139
+
+```text
+@namespace Beauo.Components.Feedback
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<dialog class="alert-dialog"
+        @ref="_element"
+        role="alertdialog"
+        open="@Open"
+        aria-labelledby="@_titleId"
+        aria-describedby="@_descriptionId"
+        @oncancel="HandleCancel"
+        @onclose="HandleNativeClose">
+    <header class="dialog-header">
+        <h2 id="@_titleId">@Title</h2>
+    </header>
+    <div class="dialog-body">
+        <p id="@_descriptionId">@Description</p>
+        @ChildContent
+    </div>
+    <footer class="dialog-footer">
+        <button type="button" class="dialog-cancel" @onclick="Cancel">@CancelText</button>
+        <button type="button" class="dialog-confirm @(IsDestructive ? "destructive" : null)" @onclick="Confirm">@ConfirmText</button>
+    </footer>
+</dialog>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Confirm";
+    [Parameter] public string Description { get; set; } = "Are you sure?";
+    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public string ConfirmText { get; set; } = "Confirm";
+    [Parameter] public bool IsDestructive { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    private readonly string _titleId = $"beauo-alert-{Guid.NewGuid():N}";
+    private readonly string _descriptionId = $"beauo-alert-description-{Guid.NewGuid():N}";
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private Task? _initialization;
+    private bool _disposed;
+    private bool _lastOpen;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(CancelText);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ConfirmText);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+        if (!_disposed && Open != _lastOpen)
+            await SynchronizeOpenStateAsync();
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/dialog.js");
+            if (!_disposed)
+                await SynchronizeOpenStateAsync();
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the alert dialog interaction module.", exception);
+        }
+    }
+
+    private async Task SynchronizeOpenStateAsync()
+    {
+        if (_module is null)
+            return;
+        try
+        {
+            await _module.InvokeVoidAsync("setOpen", _element, Open);
+            _lastOpen = Open;
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to synchronize the alert dialog open state.", exception);
+        }
+    }
+
+    private async Task Cancel()
+    {
+        await OpenChanged.InvokeAsync(false);
+        await OnCancel.InvokeAsync();
+    }
+
+    private async Task Confirm()
+    {
+        await OpenChanged.InvokeAsync(false);
+        await OnConfirm.InvokeAsync();
+    }
+
+    private async Task HandleCancel(EventArgs _)
+    {
+        await Cancel();
+    }
+
+    private async Task HandleNativeClose()
+    {
+        if (Open)
+            await Cancel();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572744469616c6f672e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/AlertDialog.razor.scss
+
+Lines: 1-66
+
+```text
+.alert-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 0;
+    border: 1px solid rgb(var(--rgb-grey));
+    border-radius: 0.75rem;
+    color: rgb(var(--rgb-main-fg));
+    background: rgb(var(--rgb-main-bg));
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+    .alert-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.52);
+    }
+
+    .alert-dialog .dialog-header {
+        padding: 1.25rem;
+        border-bottom: 1px solid rgba(var(--rgb-grey), 0.65);
+    }
+
+        .alert-dialog .dialog-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+    .alert-dialog .dialog-body {
+        padding: 1.25rem;
+    }
+
+        .alert-dialog .dialog-body p {
+            margin: 0;
+            line-height: 1.6;
+        }
+
+    .alert-dialog .dialog-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        padding: 0.75rem 1.25rem 1.25rem;
+    }
+
+    .alert-dialog button {
+        min-height: 2.75rem;
+        padding: 0.625rem 1rem;
+        border: 1px solid rgb(var(--rgb-grey));
+        border-radius: 0.375rem;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+    }
+
+        .alert-dialog button:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+        }
+
+    .alert-dialog .dialog-confirm {
+        border-color: rgb(var(--rgb-main-fg));
+        color: rgb(var(--rgb-main-bg));
+        background: rgb(var(--rgb-main-fg));
+    }
+
+        .alert-dialog .dialog-confirm.destructive {
+            border-color: rgb(var(--rgb-error));
+            background: rgb(var(--rgb-error));
+        }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4469616c6f672e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/Dialog.razor
+
+Lines: 1-133
+
+```text
+@namespace Beauo.Components.Feedback
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<dialog @ref="_element"
+        class="dialog"
+        role="dialog"
+        open="@Open"
+        aria-labelledby="@_titleId"
+        aria-describedby="@DescriptionId"
+        @oncancel="HandleCancel"
+        @onclose="HandleNativeClose">
+    <header class="dialog-header">
+        <h2 id="@_titleId">@Title</h2>
+        <button type="button" class="dialog-close" aria-label="Close dialog" @onclick="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+    </header>
+    <div class="dialog-body">
+        @ChildContent
+    </div>
+    @if (FooterContent is not null)
+    {
+        <footer class="dialog-footer">
+            @FooterContent
+        </footer>
+    }
+</dialog>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Dialog";
+    [Parameter] public string? DescriptionId { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _titleId = $"beauo-dialog-{Guid.NewGuid():N}";
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private Task? _initialization;
+    private bool _disposed;
+    private bool _lastOpen;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Title);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+        if (!_disposed && Open != _lastOpen)
+            await SynchronizeOpenStateAsync();
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/dialog.js");
+            if (!_disposed)
+                await SynchronizeOpenStateAsync();
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the dialog interaction module.", exception);
+        }
+    }
+
+    private async Task SynchronizeOpenStateAsync()
+    {
+        if (_module is null)
+            return;
+        try
+        {
+            await _module.InvokeVoidAsync("setOpen", _element, Open);
+            _lastOpen = Open;
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to synchronize the dialog open state.", exception);
+        }
+    }
+
+    private async Task Close()
+    {
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task HandleCancel(EventArgs _)
+    {
+        await Close();
+    }
+
+    private async Task HandleNativeClose()
+    {
+        if (Open)
+            await Close();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4469616c6f672e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/Dialog.razor.scss
+
+Lines: 1-74
+
+```text
+.dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(var(--rgb-grey));
+    border-radius: 0.75rem;
+    color: rgb(var(--rgb-main-fg));
+    background: rgb(var(--rgb-main-bg));
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+    .dialog::backdrop {
+        background: rgba(0, 0, 0, 0.52);
+    }
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1rem 0.75rem 1.25rem;
+    border-bottom: 1px solid rgba(var(--rgb-grey), 0.65);
+}
+
+    .dialog-header h2 {
+        flex: 1;
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1.35;
+    }
+
+.dialog-body {
+    max-height: calc(100dvh - 10rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.dialog-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0.375rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+    .dialog-close:hover {
+        background: rgba(var(--rgb-main-fg), 0.1);
+    }
+
+    .dialog-close:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .dialog-close svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4472617765722e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/Drawer.razor
+
+Lines: 1-142
+
+```text
+@namespace Beauo.Components.Feedback
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<dialog class="drawer @PlacementClass"
+        @ref="_element"
+        role="dialog"
+        open="@Open"
+        aria-labelledby="@_titleId"
+        @oncancel="HandleCancel"
+        @onclose="HandleNativeClose">
+    <header class="drawer-header">
+        <h2 id="@_titleId">@Title</h2>
+        <button type="button" class="dialog-close" aria-label="Close drawer" @onclick="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+    </header>
+    <div class="drawer-body">
+        @ChildContent
+    </div>
+    @if (FooterContent is not null)
+    {
+        <footer class="drawer-footer">
+            @FooterContent
+        </footer>
+    }
+</dialog>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Drawer";
+    [Parameter] public DrawerPlacement Placement { get; set; } = DrawerPlacement.Right;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _titleId = $"beauo-drawer-{Guid.NewGuid():N}";
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private Task? _initialization;
+    private bool _disposed;
+    private bool _lastOpen;
+    private string PlacementClass => Placement switch
+    {
+        DrawerPlacement.Top => "top",
+        DrawerPlacement.Right => "right",
+        DrawerPlacement.Bottom => "bottom",
+        DrawerPlacement.Left => "left",
+        _ => throw new ArgumentOutOfRangeException(nameof(Placement))
+    };
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Title);
+        if (!Enum.IsDefined(Placement))
+            throw new ArgumentOutOfRangeException(nameof(Placement));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+        if (!_disposed && Open != _lastOpen)
+            await SynchronizeOpenStateAsync();
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/dialog.js");
+            if (!_disposed)
+                await SynchronizeOpenStateAsync();
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the drawer interaction module.", exception);
+        }
+    }
+
+    private async Task SynchronizeOpenStateAsync()
+    {
+        if (_module is null)
+            return;
+        try
+        {
+            await _module.InvokeVoidAsync("setOpen", _element, Open);
+            _lastOpen = Open;
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to synchronize the drawer open state.", exception);
+        }
+    }
+
+    private async Task Close()
+    {
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task HandleCancel(EventArgs _)
+    {
+        await Close();
+    }
+
+    private async Task HandleNativeClose()
+    {
+        if (Open)
+            await Close();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4472617765722e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/Drawer.razor.scss
+
+Lines: 1-116
+
+```text
+.drawer {
+    height: auto;
+    max-height: calc(100dvh - 2rem);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(var(--rgb-grey));
+    color: rgb(var(--rgb-main-fg));
+    background: rgb(var(--rgb-main-bg));
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+    .drawer::backdrop {
+        background: rgba(0, 0, 0, 0.52);
+    }
+
+    .drawer.right,
+    .drawer.left {
+        width: min(24rem, calc(100vw - 2rem));
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+
+    .drawer.right {
+        inset: 0 0 0 auto;
+    }
+
+    .drawer.left {
+        inset: 0 auto 0 0;
+    }
+
+    .drawer.top,
+    .drawer.bottom {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: min(32rem, calc(100dvh - 2rem));
+    }
+
+    .drawer.top {
+        inset: 0 0 auto 0;
+        border-top: 0;
+        border-left: 0;
+        border-right: 0;
+    }
+
+    .drawer.bottom {
+        inset: auto 0 0 0;
+        border-bottom: 0;
+        border-left: 0;
+        border-right: 0;
+    }
+
+.drawer-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.25rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    border-bottom: 1px solid rgba(var(--rgb-grey), 0.65);
+}
+
+    .drawer-header h2 {
+        flex: 1;
+        margin: 0;
+        font-size: 1.25rem;
+    }
+
+.drawer-body {
+    height: calc(100dvh - 8.5rem);
+    max-height: calc(100dvh - 8.5rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.drawer.top .drawer-body,
+.drawer.bottom .drawer-body {
+    height: auto;
+    max-height: 24rem;
+}
+
+.drawer-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.drawer .dialog-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0.375rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+    .drawer .dialog-close:hover {
+        background: rgba(var(--rgb-main-fg), 0.1);
+    }
+
+    .drawer .dialog-close:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .drawer .dialog-close svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f447261776572506c6163656d656e742e6373"></a>
+
+### File: beauo.style/Components/Feedback/DrawerPlacement.cs
+
+Lines: 1-9
+
+```text
+namespace Beauo.Components.Feedback;
+
+public enum DrawerPlacement
+{
+    Top,
+    Right,
+    Bottom,
+    Left
+}
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4c6f616465722e72617a6f72"></a>
 
 ### File: beauo.style/Components/Feedback/Loader.razor
@@ -6107,30 +12392,779 @@ else
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f50726f6772657373496e64696361746f722e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/ProgressIndicator.razor
+
+Lines: 1-42
+
+```text
+@namespace Beauo.Components.Feedback
+@using System.Globalization
+
+@if (Variant == ProgressIndicatorVariant.Linear)
+{
+	<div class="progress-indicator-linear" role="progressbar" aria-label="@Label"
+		 aria-valuemin="0" aria-valuemax="100" aria-valuenow="@FormattedValue">
+		<div class="progress-indicator-fill" aria-hidden="true" style="@($"width: {FormattedValue}%")"></div>
+	</div>
+}
+else
+{
+	<span class="progress-indicator-circular" role="progressbar" aria-label="@Label">
+		<span class="progress-indicator-spinner" aria-hidden="true"></span>
+	</span>
+}
+
+@code {
+	[Parameter] public ProgressIndicatorVariant Variant { get; set; } = ProgressIndicatorVariant.Linear;
+	[Parameter] public double? Value { get; set; }
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+	private string FormattedValue => Value!.Value.ToString(CultureInfo.InvariantCulture);
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+
+		if (!Enum.IsDefined(Variant))
+			throw new ArgumentOutOfRangeException(nameof(Variant), Variant, "Unknown progress indicator variant.");
+
+		if (Variant == ProgressIndicatorVariant.Linear)
+		{
+			if (Value is not double value || !double.IsFinite(value) || value < 0 || value > 100)
+				throw new ArgumentOutOfRangeException(nameof(Value), Value, "Linear progress requires a finite percentage between 0 and 100.");
+		}
+		else if (Value is not null)
+		{
+			throw new ArgumentException("Circular progress is indeterminate and cannot have a value.", nameof(Value));
+		}
+	}
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f50726f6772657373496e64696361746f722e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/ProgressIndicator.razor.scss
+
+Lines: 1-42
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.progress-indicator-linear {
+    width: 100%;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+}
+
+.progress-indicator-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+}
+
+.progress-indicator-circular {
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.progress-indicator-spinner {
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0.2rem solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+    border-top-color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    border-radius: 50%;
+    animation: progress-indicator-spin 0.8s linear infinite;
+}
+
+@keyframes progress-indicator-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-indicator-spinner {
+        animation: none;
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f50726f6772657373496e64696361746f7256617269616e742e6373"></a>
+
+### File: beauo.style/Components/Feedback/ProgressIndicatorVariant.cs
+
+Lines: 1-7
+
+```text
+namespace Beauo.Components.Feedback;
+
+public enum ProgressIndicatorVariant
+{
+    Linear,
+    Circular
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f617374486f73742e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/ToastHost.razor
+
+Lines: 1-90
+
+```text
+@namespace Beauo.Components.Feedback
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toast-announcement" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions">
+    @if (_announcementsReady)
+    {
+        @foreach (var toast in Visible.Where(toast => toast.Severity != ToastSeverity.Error))
+        {
+            <span @key="toast.Id">@toast.Severity: @toast.Message</span>
+        }
+    }
+</div>
+<div class="toast-announcement" role="alert" aria-live="assertive" aria-atomic="false" aria-relevant="additions">
+    @if (_announcementsReady)
+    {
+        @foreach (var toast in Visible.Where(toast => toast.Severity == ToastSeverity.Error))
+        {
+            <span @key="toast.Id">@toast.Severity: @toast.Message</span>
+        }
+    }
+</div>
+<div class="toast-host @PlacementClass" aria-label="Notifications">
+    @foreach (var toast in Visible)
+    {
+        <ToastItem @key="toast.Id" Notification="toast" OnDismiss="Dismiss" />
+    }
+</div>
+
+@code {
+    [Parameter] public ToastPlacement Placement { get; set; } = ToastPlacement.TopRight;
+    [Parameter] public int MaxVisible { get; set; } = 3;
+
+    private bool _announcementsReady;
+    private bool _disposed;
+
+    private IEnumerable<ToastNotification> Visible
+    {
+        get
+        {
+            var items = Toasts.Notifications.Take(MaxVisible);
+            return IsTop ? items.Reverse() : items;
+        }
+    }
+
+    private bool IsTop => Placement is ToastPlacement.TopRight or ToastPlacement.TopLeft or ToastPlacement.TopCenter;
+    private string PlacementClass => Placement switch
+    {
+        ToastPlacement.TopRight => "top right",
+        ToastPlacement.TopLeft => "top left",
+        ToastPlacement.TopCenter => "top center",
+        ToastPlacement.BottomRight => "bottom right",
+        ToastPlacement.BottomLeft => "bottom left",
+        ToastPlacement.BottomCenter => "bottom center",
+        _ => throw new ArgumentOutOfRangeException(nameof(Placement))
+    };
+
+    protected override void OnInitialized() => Toasts.Changed += OnChanged;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVisible);
+        if (!Enum.IsDefined(Placement))
+            throw new ArgumentOutOfRangeException(nameof(Placement));
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _announcementsReady = true;
+            StateHasChanged();
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+            return;
+        StateHasChanged();
+    });
+
+    private void Dismiss(Guid id) => Toasts.Dismiss(id);
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Toasts.Changed -= OnChanged;
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f617374486f73742e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/ToastHost.razor.scss
+
+Lines: 1-41
+
+```text
+.toast-host {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    pointer-events: none;
+
+    &.top {
+        top: 1rem;
+    }
+
+    &.bottom {
+        bottom: 1rem;
+    }
+
+    &.left {
+        left: 1rem;
+    }
+
+    &.right {
+        right: 1rem;
+    }
+
+    &.center {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+}
+
+.toast-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6173744974656d2e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/ToastItem.razor
+
+Lines: 1-84
+
+```text
+@namespace Beauo.Components.Feedback
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_element" class="toast" data-toast>
+    <div class="toast-content">
+        <span class="toast-kind">@Notification.Severity</span>
+        <span class="toast-message">@Notification.Message</span>
+    </div>
+    <button type="button" class="toast-close" aria-label="Dismiss notification" @onclick="Dismiss">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    @if (Notification.Duration is not null)
+    {
+        <div class="toast-progress-track" aria-hidden="true"><div class="toast-progress" data-toast-progress></div></div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required ToastNotification Notification { get; set; }
+    [Parameter, EditorRequired] public EventCallback<Guid> OnDismiss { get; set; }
+
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private DotNetObjectReference<ToastItem>? _self;
+    private bool _disposed;
+    private Task? _initialization;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        _initialization = InitializeAsync();
+        await _initialization;
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/toast.js");
+            if (_disposed)
+                return;
+            _self = DotNetObjectReference.Create(this);
+            _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _element, _self, Notification.Duration?.TotalMilliseconds);
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the toast interaction module.", exception);
+        }
+    }
+
+    [JSInvokable]
+    public Task Dismiss() => OnDismiss.InvokeAsync(Notification.Id);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        if (_controller is not null)
+        {
+            try
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+        _self?.Dispose();
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6173744974656d2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/ToastItem.razor.scss
+
+Lines: 1-78
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.toast {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 0.75rem 1.125rem 1rem;
+    overflow: hidden;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-radius: 0.5rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    pointer-events: auto;
+    touch-action: pan-y;
+}
+
+.toast-content {
+    display: grid;
+    gap: 0.125rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-kind {
+    font-weight: 700;
+}
+
+.toast-message {
+    overflow-wrap: anywhere;
+}
+
+.toast-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin: -0.5rem -0.25rem 0 0;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0.25rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+}
+
+.toast-progress-track {
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.25rem;
+    background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.15);
+}
+
+.toast-progress {
+    width: 100%;
+    height: 100%;
+    background: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    transform-origin: left center;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6173744e6f74696669636174696f6e2e6373"></a>
+
+### File: beauo.style/Components/Feedback/ToastNotification.cs
+
+Lines: 1-3
+
+```text
+namespace Beauo.Components.Feedback;
+
+public sealed record ToastNotification(Guid Id, string Message, ToastSeverity Severity, TimeSpan? Duration);
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f617374506c6163656d656e742e6373"></a>
+
+### File: beauo.style/Components/Feedback/ToastPlacement.cs
+
+Lines: 1-11
+
+```text
+namespace Beauo.Components.Feedback;
+
+public enum ToastPlacement
+{
+    TopRight,
+    TopLeft,
+    TopCenter,
+    BottomRight,
+    BottomLeft,
+    BottomCenter
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f617374536572766963652e6373"></a>
+
+### File: beauo.style/Components/Feedback/ToastService.cs
+
+Lines: 1-55
+
+```text
+using Beauo.Services.State;
+
+namespace Beauo.Components.Feedback;
+
+public sealed class ToastService : IStateNotifier
+{
+    private readonly List<ToastNotification> _notifications = [];
+
+    public event Action? Changed;
+
+    public IReadOnlyList<ToastNotification> Notifications => _notifications.AsReadOnly();
+
+    public Guid Show(string message, ToastSeverity severity = ToastSeverity.Information, TimeSpan? duration = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        if (!Enum.IsDefined(severity))
+        {
+            throw new ArgumentOutOfRangeException(nameof(severity));
+        }
+
+        if (duration is { } value && (value <= TimeSpan.Zero || value.TotalMilliseconds > int.MaxValue))
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration));
+        }
+
+        var notification = new ToastNotification(Guid.NewGuid(), message, severity, duration);
+        _notifications.Add(notification);
+        Changed?.Invoke();
+        return notification.Id;
+    }
+
+    public bool Dismiss(Guid id)
+    {
+        int index = _notifications.FindIndex(notification => notification.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        _notifications.RemoveAt(index);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void Clear()
+    {
+        if (_notifications.Count == 0)
+        {
+            return;
+        }
+
+        _notifications.Clear();
+        Changed?.Invoke();
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f61737453657276696365457874656e73696f6e732e6373"></a>
+
+### File: beauo.style/Components/Feedback/ToastServiceExtensions.cs
+
+Lines: 1-14
+
+```text
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Beauo.Components.Feedback;
+
+public static class ToastServiceExtensions
+{
+    public static IServiceCollection AddBeauoToasts(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddScoped<ToastService>();
+        return services;
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f61737453657665726974792e6373"></a>
+
+### File: beauo.style/Components/Feedback/ToastSeverity.cs
+
+Lines: 1-9
+
+```text
+namespace Beauo.Components.Feedback;
+
+public enum ToastSeverity
+{
+    Information,
+    Success,
+    Warning,
+    Error
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6f6c7469702e72617a6f72"></a>
+
+### File: beauo.style/Components/Feedback/Tooltip.razor
+
+Lines: 1-74
+
+```text
+@namespace Beauo.Components.Feedback
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<span @ref="_root" class="tooltip-anchor">
+	@ChildContent(_id)
+	<span @ref="_popup" id="@_id" class="tooltip" role="tooltip" hidden>@Text</span>
+</span>
+
+@code {
+	[Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = default!;
+
+	private readonly string _id = $"beauo-tooltip-{Guid.NewGuid():N}";
+	private ElementReference _root;
+	private ElementReference _popup;
+	private IJSObjectReference? _module;
+	private IJSObjectReference? _controller;
+	private Task? _initialization;
+	private bool _disposed;
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Text);
+		ArgumentNullException.ThrowIfNull(ChildContent);
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			_initialization = InitializeAsync();
+			await _initialization;
+		}
+	}
+
+	private async Task InitializeAsync()
+	{
+		try
+		{
+			_module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/tooltip.js");
+			if (!_disposed)
+				_controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _popup);
+		}
+		catch (JSDisconnectedException) when (_disposed)
+		{
+		}
+		catch (JSException exception)
+		{
+			throw new InvalidOperationException("Failed to initialize the tooltip interaction module.", exception);
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		if (_initialization is not null)
+			await _initialization;
+		try
+		{
+			if (_controller is not null)
+			{
+				await _controller.InvokeVoidAsync("dispose");
+				await _controller.DisposeAsync();
+			}
+			if (_module is not null)
+				await _module.DisposeAsync();
+		}
+		catch (JSDisconnectedException)
+		{
+		}
+	}
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6f6c7469702e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Feedback/Tooltip.razor.scss
+
+Lines: 1-56
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.tooltip-anchor {
+    display: inline-block;
+}
+
+.tooltip {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-radius: 0.375rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+    overflow-wrap: anywhere;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+    }
+
+    &[data-side="top"]::before {
+        top: 100%;
+        left: 0;
+        width: 100%;
+        height: 8px;
+    }
+
+    &[data-side="bottom"]::before {
+        bottom: 100%;
+        left: 0;
+        width: 100%;
+        height: 8px;
+    }
+
+    &[data-side="left"]::before {
+        left: 100%;
+        top: 0;
+        width: 8px;
+        height: 100%;
+    }
+
+    &[data-side="right"]::before {
+        right: 100%;
+        top: 0;
+        width: 8px;
+        height: 100%;
+    }
+}
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/Checkbox.razor
 
-Lines: 1-18
+Lines: 1-31
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
+@inherits FormValueBase<bool>
 
-<Field Label="@ChildContent" InputFirst>
+<Field For="@ControlId" InputFirst>
+	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
 		<input type="checkbox"
-			   @bind="@Value"
-			   @bind:after="@(() => ValueChanged.InvokeAsync(Value))"
+			   id="@ControlId"
+			   checked="@Value"
+			   @onchange="OnChange"
+			   aria-invalid="@(HasErrors ? "true" : null)"
+			   aria-describedby="@(HasErrors ? ErrorId : null)"
 			   disabled="@IsDisabled" />
+	</ChildContent>
 </Field>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
 
 
 @code {
-	[Parameter, EditorRequired]	public bool Value { get; set; }
-	[Parameter, EditorRequired]	public EventCallback<bool> ValueChanged { get; set; }
-
 	[Parameter] public bool IsDisabled { get; set; }
-
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 	[Parameter] public RenderFragment? ChildContent { get; set; }
+	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value is true);
 }
 ```
 
@@ -6138,15 +13172,17 @@ Lines: 1-18
 
 ### File: beauo.style/Components/Forms/Checkbox.razor.scss
 
-Lines: 1-11
+Lines: 1-13
 
 ```text
+@use "../../Styles/tokens" as tokens;
+
 input[type="checkbox"] {
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
     cursor: pointer;
-    accent-color: #111827;
+    accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
 
     &:disabled {
         cursor: not-allowed;
@@ -6158,15 +13194,20 @@ input[type="checkbox"] {
 
 ### File: beauo.style/Components/Forms/CheckboxGroup.razor
 
-Lines: 1-54
+Lines: 1-73
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Linq.Expressions
 
 @typeparam TValue where TValue : notnull
+@inherits FormValueBase<HashSet<TValue>>
 
-<Fieldset Label="@Label" IsDisabled="@IsDisabled">
+<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
 	<Column>
+		<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
 		@foreach (var option in Options)
 		{
 			var currentOption = option;
@@ -6184,24 +13225,38 @@ Lines: 1-54
 				}
 			</Checkbox>
 		}
+		</CascadingValue>
 	</Column>
+	@if (HasErrors)
+	{
+		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+	}
 </Fieldset>
 
 @code {
 	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; }
 	[Parameter, EditorRequired] public EventCallback<HashSet<TValue>> ValuesChanged { get; set; }
+	[Parameter] public Expression<Func<HashSet<TValue>>>? ValuesExpression { get; set; }
 
 	[Parameter, EditorRequired] public string Label { get; set; }
-	[Parameter, EditorRequired] public HashSet<TValue> Options { get; set; }
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
 
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public Func<TValue, bool>? IsOptionDisabled { get; set; }
 
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
+	protected override void OnParametersSet()
+	{
+		Value = Values;
+		ValueChanged = ValuesChanged;
+		ValueExpression = ValuesExpression;
+		base.OnParametersSet();
+	}
+
 	private async Task ToggleOption(TValue option, bool selected)
 	{
-		var newValues = new HashSet<TValue>(Values);
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
 
 		if (selected)
 		{
@@ -6212,7 +13267,7 @@ Lines: 1-54
 			newValues.Remove(option);
 		}
 
-		await ValuesChanged.InvokeAsync(newValues);
+		await SetValueAsync(newValues);
 	}
 }
 ```
@@ -6224,19 +13279,19 @@ Lines: 1-54
 Lines: 1-15
 
 ```text
-﻿@namespace Beauo.Components.Internal
+@namespace Beauo.Components.Settings
 
-<label>
+<div class="field">
 	<Row Align=AlignItemsClass.Center Reverse="InputFirst">
-		@Label
+		<FormLabel For="@For">@Label</FormLabel>
 		@ChildContent
 	</Row>
-</label>
-
+</div>
 
 @code {
-	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
-	[Parameter, EditorRequired] public RenderFragment Label { get; set; }
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter, EditorRequired] public RenderFragment Label { get; set; } = default!;
 	[Parameter] public bool InputFirst { get; set; } = false;
 }
 ```
@@ -6248,7 +13303,7 @@ Lines: 1-15
 Lines: 1-6
 
 ```text
-label {
+.field {
     &:has(:disabled) {
         cursor: not-allowed;
         opacity: 0.6;
@@ -6260,12 +13315,12 @@ label {
 
 ### File: beauo.style/Components/Forms/Fieldset.razor
 
-Lines: 1-14
+Lines: 1-15
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
-<fieldset disabled="@IsDisabled">
+<fieldset disabled="@IsDisabled" @attributes="AdditionalAttributes">
 	<legend>@Label</legend>
 
 	@ChildContent
@@ -6274,6 +13329,7 @@ Lines: 1-14
 @code {
 	[Parameter, EditorRequired] public string Label { get; set; }
 	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
 }
@@ -6289,7 +13345,7 @@ Lines: 1-18
 @use "../../Styles/tokens" as tokens;
 
 fieldset {
-    border: 1px solid #e5e7eb;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
     border-radius: 8px;
     padding: var(#{tokens.variable("SizeVar", "Size12")}) var(#{tokens.variable("SizeVar", "Size16")});
     margin: 0;
@@ -6297,44 +13353,140 @@ fieldset {
     legend {
         font-weight: 500;
         padding: 0 0.5rem;
-        color: #374151;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     }
 
     &:disabled {
         opacity: 0.6;
     }
 }
+```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f466f726d4c6162656c2e72617a6f72"></a>
+
+### File: beauo.style/Components/Forms/FormLabel.razor
+
+Lines: 1-8
+
+```text
+@namespace Beauo.Components.Settings
+
+<label for="@For">@ChildContent</label>
+
+@code {
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f466f726d56616c7565426173652e6373"></a>
+
+### File: beauo.style/Components/Forms/FormValueBase.cs
+
+Lines: 1-60
+
+```text
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Beauo.Components.Forms;
+
+public abstract class FormValueBase<TValue> : ComponentBase, IDisposable
+{
+    [CascadingParameter] private EditContext? CascadedEditContext { get; set; }
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<TValue>>? ValueExpression { get; set; }
+
+    private EditContext? _editContext;
+    private FieldIdentifier _field;
+    private bool _hasField;
+
+    protected string ErrorId { get; } = $"form-error-{Guid.NewGuid():N}";
+    protected IEnumerable<string> Errors => _hasField ? _editContext!.GetValidationMessages(_field) : [];
+    protected bool HasErrors => Errors.Any();
+
+    protected override void OnParametersSet()
+    {
+        if (_editContext != CascadedEditContext)
+        {
+            _editContext?.OnValidationStateChanged -= OnValidationStateChanged;
+            _editContext = CascadedEditContext;
+            _editContext?.OnValidationStateChanged += OnValidationStateChanged;
+        }
+
+        _hasField = _editContext is not null;
+        if (_hasField)
+        {
+            if (ValueExpression is null)
+            {
+                throw new InvalidOperationException($"{GetType().Name} requires a value expression inside an EditForm. Use @bind-Value.");
+            }
+
+            _field = FieldIdentifier.Create(ValueExpression);
+        }
+    }
+
+    protected async Task SetValueAsync(TValue value)
+    {
+        await ValueChanged.InvokeAsync(value);
+        if (_hasField)
+        {
+            _editContext!.NotifyFieldChanged(_field);
+        }
+    }
+
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs args)
+        => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _editContext?.OnValidationStateChanged -= OnValidationStateChanged;
+        GC.SuppressFinalize(this);
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f496e7075742e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/Input.razor
 
-Lines: 1-22
+Lines: 1-32
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
-@using Beauo.Components.Internal
+@inherits FormValueBase<string>
 
-<Field Label="@ChildContent">
+<Field For="@ControlId">
+	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
 	<input type="text"
-		   id="@_id"
-		   @bind="@Value"
-		   @bind:after="@(() => ValueChanged.InvokeAsync(Value))"
+		   id="@ControlId"
+		   value="@Value"
+		   @onchange="OnChange"
+		   aria-invalid="@(HasErrors ? "true" : null)"
+		   aria-describedby="@(HasErrors ? ErrorId : null)"
 		disabled="@IsDisabled" />
+	</ChildContent>
 </Field>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
 
 @code {
-	[Parameter, EditorRequired] public string Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<string> ValueChanged { get; set; }
-
 	[Parameter] public bool IsDisabled { get; set; }
-
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 	[Parameter] public RenderFragment? ChildContent { get; set; }
 	
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value?.ToString() ?? string.Empty);
 }
 ```
 
@@ -6349,47 +13501,219 @@ Lines: 1-21
 
 input[type="text"] {
     padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    color: #111827;
-    background-color: #fff;
-    border: 1px solid #d1d5db;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
     border-radius: 4px;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:focus {
-        border-color: #111827;
-        box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.1);
+        border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
     }
 
     &:disabled {
-        background-color: #f3f4f6;
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
         cursor: not-allowed;
     }
 }
+```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4d756c746953656c6563742e72617a6f72"></a>
+
+### File: beauo.style/Components/Forms/MultiSelect.razor
+
+Lines: 1-112
+
+```text
+@namespace Beauo.Components.Settings
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Linq.Expressions
+
+@typeparam TValue where TValue : notnull
+@inherits FormValueBase<HashSet<TValue>>
+
+@{
+	var filteredOptions = GetFilteredOptions();
+}
+
+<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
+	<div class="multi-select-controls">
+		<input id="@_searchId"
+			   type="search"
+			   aria-label="@($"Search {Label} options")"
+			   placeholder="Search options..."
+			   @bind="_searchText"
+			   @bind:event="oninput"
+			   disabled="@IsDisabled" />
+
+		@if (filteredOptions.Count == 0)
+		{
+			<p class="no-matches" role="status">No options match this search.</p>
+		}
+		else
+		{
+			<div class="multi-select-options">
+				<Column>
+					<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
+					@foreach (var option in filteredOptions)
+					{
+						var currentOption = option;
+						<Checkbox Value="@Values.Contains(currentOption)"
+							  ValueChanged="@(selected => ToggleOption(currentOption, selected))"
+							  IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
+							@if (ChildContent != null)
+							{
+								@ChildContent(currentOption)
+							}
+							else
+							{
+								@currentOption.ToString()
+							}
+						</Checkbox>
+					}
+					</CascadingValue>
+				</Column>
+			</div>
+		}
+	</div>
+	@if (HasErrors)
+	{
+		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+	}
+</Fieldset>
+
+@code {
+	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; } = [];
+	[Parameter, EditorRequired] public EventCallback<HashSet<TValue>> ValuesChanged { get; set; }
+	[Parameter] public Expression<Func<HashSet<TValue>>>? ValuesExpression { get; set; }
+
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
+
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public Func<TValue, bool>? IsOptionDisabled { get; set; }
+	[Parameter] public Func<TValue, string>? SearchTextSelector { get; set; }
+	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private string _searchText = string.Empty;
+	private readonly string _searchId = Guid.NewGuid().ToString("N");
+
+	protected override void OnParametersSet()
+	{
+		Value = Values;
+		ValueChanged = ValuesChanged;
+		ValueExpression = ValuesExpression;
+		base.OnParametersSet();
+	}
+
+	private List<TValue> GetFilteredOptions() =>
+		Options
+			.Where(option => string.IsNullOrEmpty(_searchText) ||
+				GetSearchText(option).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+
+	private string GetSearchText(TValue option) =>
+		SearchTextSelector?.Invoke(option) ?? option.ToString() ?? string.Empty;
+
+	private async Task ToggleOption(TValue option, bool selected)
+	{
+		if (IsDisabled || (IsOptionDisabled?.Invoke(option) ?? false))
+		{
+			return;
+		}
+
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
+
+		if (selected)
+		{
+			newValues.Add(option);
+		}
+		else
+		{
+			newValues.Remove(option);
+		}
+
+		await SetValueAsync(newValues);
+	}
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4d756c746953656c6563742e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Forms/MultiSelect.razor.scss
+
+Lines: 1-38
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.multi-select-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+
+    input[type="search"] {
+        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+        font-size: 1rem;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+        border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        border-radius: 4px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus {
+            border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
+        }
+
+        &:disabled {
+            background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
+            cursor: not-allowed;
+        }
+    }
+}
+
+.multi-select-options {
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+.no-matches {
+    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    font-size: 0.875rem;
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/RadioGroup.razor
 
-Lines: 1-42
+Lines: 1-49
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
 @typeparam TValue
+@inherits FormValueBase<TValue>
 
-<Fieldset Label="@Label" IsDisabled="@IsDisabled">
+<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
 	<Column>
+		@{ var optionIndex = 0; }
 		@foreach (var option in Options)
 		{
-			<Field InputFirst>
+			var optionId = $"{_name}-{optionIndex++}";
+			<Field For="@optionId" InputFirst>
 				<ChildContent>
-					<input type="radio"
-						   disabled="@IsOptionDisabled(option)"
+					<input type="radio" id="@optionId" name="@_name"
+						   disabled="@(IsDisabled || IsOptionDisabled(option))"
 						   checked="@(EqualityComparer<TValue>.Default.Equals(Value, option))"
-						   @onchange="() => ValueChanged.InvokeAsync(option)" />
+						   @onchange="() => SetValueAsync(option)" />
 				</ChildContent>
 				<Label>
 					@if (ChildContent != null)
@@ -6404,19 +13728,22 @@ Lines: 1-42
 			</Field>
 		}
 	</Column>
+	@if (HasErrors)
+	{
+		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+	}
 </Fieldset>
 
 	@code {
-	[Parameter, EditorRequired] public TValue Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
-
 	[Parameter, EditorRequired] public string Label { get; set; }
-	[Parameter, EditorRequired] public HashSet<TValue> Options { get; set; } = [];
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
 
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public Func<TValue, bool> IsOptionDisabled { get; set; } = _ => false;
 
 	[Parameter]	public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private readonly string _name = $"radio-group-{Guid.NewGuid():N}";
 }
 ```
 
@@ -6424,15 +13751,17 @@ Lines: 1-42
 
 ### File: beauo.style/Components/Forms/RadioGroup.razor.scss
 
-Lines: 1-11
+Lines: 1-13
 
 ```text
+@use "../../Styles/tokens" as tokens;
+
 input[type="radio"] {
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
     cursor: pointer;
-    accent-color: #111827;
+    accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
 
     &:disabled {
         cursor: not-allowed;
@@ -6444,85 +13773,220 @@ input[type="radio"] {
 
 ### File: beauo.style/Components/Forms/Select.razor
 
-Lines: 1-44
+Lines: 1-73
 
 ```text
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
 @typeparam TValue where TValue : notnull
+@inherits FormValueBase<TValue>
 
-<Field>
-	<ChildContent>
-		<select id="@_id"
-				@bind="@Value"
-				@bind:after="@(() => ValueChanged.InvokeAsync(Value))"
-				disabled="@IsDisabled">
-			@foreach (var option in Options)
+<Row Align="AlignItemsClass.Center">
+	<FormLabel For="@ControlId">@if (LabelContent is not null) { @LabelContent } else { @Label }</FormLabel>
+		@{
+			var filteredOptions = GetFilteredOptions();
+		}
+		<div class="select-controls">
+			<input type="search"
+				   aria-label="@($"Search {Label} options")"
+				   placeholder="Search options..."
+				   @bind="_searchText"
+				   @bind:event="oninput"
+				   disabled="@IsDisabled" />
+			<select id="@ControlId"
+					aria-label="@Label"
+					aria-invalid="@(HasErrors ? "true" : null)"
+					aria-describedby="@(HasErrors ? ErrorId : null)"
+					@bind:get="Value"
+					@bind:set="SetValueAsync"
+					disabled="@(IsDisabled || filteredOptions.Count == 0)">
+				@foreach (var option in filteredOptions)
+				{
+					<option value="@option">
+						@if (ChildContent != null)
+						{
+							@ChildContent(option)
+						}
+						else
+						{
+							@option.ToString()
+						}
+					</option>
+				}
+			</select>
+			@if (filteredOptions.Count == 0)
 			{
-				<option value="@option">
-					@if (ChildContent != null)
-					{
-						@ChildContent(option)
-					}
-					else
-					{
-						@option.ToString()
-					}
-				</option>
+				<span class="no-matches">No matching options.</span>
 			}
-		</select>
-	</ChildContent>
-
-	<Label>
-		@Label
-	</Label>
-</Field>
+		</div>
+</Row>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
 
 @code {
-	[Parameter, EditorRequired] public TValue Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
-
 	[Parameter, EditorRequired] public string Label { get; set; }
 	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; }
 
 	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 
+	[Parameter] public Func<TValue, string>? SearchTextSelector { get; set; }
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
+	private string _searchText = string.Empty;
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+
+	private List<TValue> GetFilteredOptions() =>
+		Options
+			.Where(option => string.IsNullOrEmpty(_searchText) ||
+				GetSearchText(option).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+
+	private string GetSearchText(TValue option) =>
+		SearchTextSelector?.Invoke(option) ?? option.ToString() ?? string.Empty;
 }
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f53656c6563742e72617a6f722e73637373"></a>
 
 ### File: beauo.style/Components/Forms/Select.razor.scss
 
-Lines: 1-22
+Lines: 1-34
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
-select {
+select,
+input[type="search"] {
     padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
     font-size: 1rem;
-    color: #111827;
-    background-color: #fff;
-    border: 1px solid #d1d5db;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
     border-radius: 4px;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:focus {
-        border-color: #111827;
-        box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.1);
+        border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
     }
 
     &:disabled {
-        background-color: #f3f4f6;
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
         cursor: not-allowed;
     }
 }
 
+.select-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+}
+
+.no-matches {
+    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    font-size: 0.875rem;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5377697463682e72617a6f72"></a>
+
+### File: beauo.style/Components/Forms/Switch.razor
+
+Lines: 1-20
+
+```text
+@namespace Beauo.Components.Settings
+@inherits FormValueBase<bool>
+
+<label class="switch">
+	<input type="checkbox" role="switch" checked="@Value" disabled="@IsDisabled" @onchange="ChangeValue"
+		   aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)" />
+	<span class="track" aria-hidden="true"><span class="thumb"></span></span>
+	<span>@ChildContent</span>
+</label>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
+
+@code {
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+	private Task ChangeValue(ChangeEventArgs args) => SetValueAsync(args.Value is true);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5377697463682e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Forms/Switch.razor.scss
+
+Lines: 1-55
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(#{tokens.variable("SizeVar", "Size8")});
+    cursor: pointer;
+}
+
+input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.track {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    padding: 2px;
+    border: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    border-radius: 999px;
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+}
+
+.thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+}
+
+input:checked + .track {
+    justify-content: flex-end;
+    background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    border-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+
+    .thumb {
+        background: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+    }
+}
+
+input:focus-visible + .track {
+    outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    outline-offset: 3px;
+}
+
+input:disabled ~ span {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f72"></a>
@@ -6578,7 +14042,327 @@ Lines: 1-8
     object-fit: contain;
     vertical-align: middle;
 }
+```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f4163636f7264696f6e2e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/Accordion.razor
+
+Lines: 1-72
+
+```text
+@namespace Beauo.Components
+@inherits PanelItemBase
+
+<section class="@PanelClass" data-beauo-panel="@ItemId" data-beauo-panel-owner="@Group?.GroupId">
+    <div class="panel-header" role="heading" aria-level="@HeadingLevel">
+        <button type="button" id="@_buttonId" aria-expanded="@(_expanded ? "true" : "false")"
+                aria-controls="@_panelId" disabled="@IsDisabled" @onclick="ToggleAsync">
+            <span>@Header</span>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" class="@(_expanded ? "chevron expanded" : "chevron")">
+                <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+        </button>
+    </div>
+    <div id="@_panelId" class="panel-content" aria-labelledby="@_buttonId" hidden="@(!_expanded)">
+        <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool IsExpanded { get; set; }
+    [Parameter] public EventCallback<bool> IsExpandedChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public int HeadingLevel { get; set; } = 3;
+
+    private readonly string _buttonId = $"beauo-accordion-{Guid.NewGuid():N}";
+    private string _panelId => $"{_buttonId}-panel";
+    private bool _expanded;
+    private bool _lastParameter;
+    private bool _initialized;
+    internal bool Expanded => _expanded;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        ArgumentOutOfRangeException.ThrowIfLessThan(HeadingLevel, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(HeadingLevel, 6);
+        var initial = !_initialized;
+        var changed = initial || IsExpanded != _lastParameter;
+        if (changed)
+        {
+            _expanded = IsExpanded;
+            _lastParameter = IsExpanded;
+            _initialized = true;
+        }
+        base.OnParametersSet();
+        if (changed && _expanded)
+            Group?.OpeningFromParameters(this, initial);
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (IsDisabled)
+            return;
+        var next = !_expanded;
+        if (next && Group is not null)
+            await Group.OpeningAsync(this);
+        _expanded = next;
+        await IsExpandedChanged.InvokeAsync(next);
+    }
+
+    internal async Task CloseFromGroupAsync()
+    {
+        if (!_expanded)
+            return;
+        _expanded = false;
+        await InvokeAsync(StateHasChanged);
+        await IsExpandedChanged.InvokeAsync(false);
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f4163636f7264696f6e2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/Accordion.razor.scss
+
+Lines: 1-47
+
+```text
+@use "panel";
+@use "../../Styles/tokens" as tokens;
+
+@include panel.panel;
+
+.panel-header {
+    padding: 0;
+}
+
+button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(#{tokens.variable("SizeVar", "Size8")});
+    width: 100%;
+    padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    button:hover:not(:disabled) {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+    }
+
+    button:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: -2px;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+.chevron {
+    width: 1em;
+    height: 1em;
+    flex: none;
+}
+
+    .chevron.expanded {
+        transform: rotate(180deg);
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f42726561646372756d622e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/Breadcrumb.razor
+
+Lines: 1-99
+
+```text
+@namespace Beauo.Components
+
+<nav class="breadcrumb" aria-label="@Label">
+	<ol class="breadcrumb-list">
+		@if (!IsCollapsed)
+		{
+			@for (var index = 0; index < Items.Count; index++)
+			{
+				<li>
+					@if (index > 0)
+					{
+						<span class="breadcrumb-separator" aria-hidden="true">/</span>
+					}
+					@if (index == Items.Count - 1)
+					{
+						<span aria-current="page">@Items[index].Label</span>
+					}
+					else
+					{
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					}
+				</li>
+			}
+		}
+		else
+		{
+			<li><a href="@Items[0].Href">@Items[0].Label</a></li>
+			<li>
+				<span class="breadcrumb-separator" aria-hidden="true">/</span>
+				<button type="button"
+						aria-label="@ToggleLabel"
+						aria-expanded="@(_expanded ? "true" : "false")"
+						@onclick="ToggleExpanded">
+					<span aria-hidden="true">…</span>
+				</button>
+			</li>
+			@if (_expanded)
+			{
+				@for (var index = 1; index < Items.Count - VisibleTailCount; index++)
+				{
+					<li>
+						<span class="breadcrumb-separator" aria-hidden="true">/</span>
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					</li>
+				}
+			}
+			@for (var index = Items.Count - VisibleTailCount; index < Items.Count; index++)
+			{
+				<li>
+					<span class="breadcrumb-separator" aria-hidden="true">/</span>
+					@if (index == Items.Count - 1)
+					{
+						<span aria-current="page">@Items[index].Label</span>
+					}
+					else
+					{
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					}
+				</li>
+			}
+		}
+	</ol>
+</nav>
+
+@code {
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IReadOnlyList<BreadcrumbItem> Items { get; set; } = Array.Empty<BreadcrumbItem>();
+	[Parameter] public int MaxVisibleItems { get; set; } = 4;
+
+	private BreadcrumbItem[] _previousItems = [];
+	private bool _expanded;
+
+	private bool IsCollapsed => Items.Count > MaxVisibleItems;
+	private int VisibleTailCount => Math.Max(1, MaxVisibleItems - 2);
+	private string ToggleLabel => _expanded
+		? $"Hide {HiddenItemCount} breadcrumb items"
+		: $"Show {HiddenItemCount} hidden breadcrumb items";
+	private int HiddenItemCount => Items.Count - VisibleTailCount - 1;
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+		ArgumentNullException.ThrowIfNull(Items);
+		if (Items.Count == 0)
+			throw new ArgumentException("At least one breadcrumb item is required.", nameof(Items));
+		if (MaxVisibleItems < 3)
+			throw new ArgumentOutOfRangeException(nameof(MaxVisibleItems), "MaxVisibleItems must be at least 3.");
+		if (Items.Any(item => item is null || string.IsNullOrWhiteSpace(item.Label) || string.IsNullOrWhiteSpace(item.Href)))
+			throw new ArgumentException("Each breadcrumb item must have a label and href.", nameof(Items));
+
+		if (!_previousItems.SequenceEqual(Items))
+		{
+			_expanded = false;
+			_previousItems = Items.ToArray();
+		}
+	}
+
+	private void ToggleExpanded() => _expanded = !_expanded;
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f42726561646372756d622e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/Breadcrumb.razor.scss
+
+Lines: 1-53
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .breadcrumb-separator {
+        margin-right: var(#{tokens.variable("SizeVar", "Size4")});
+        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    }
+
+    a,
+    span[aria-current="page"] {
+        overflow-wrap: anywhere;
+    }
+
+    a {
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+    span[aria-current="page"] {
+        font-weight: 700;
+    }
+
+    button {
+        padding: 0 var(#{tokens.variable("SizeVar", "Size4")});
+        border: 0;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: transparent;
+        cursor: pointer;
+    }
+
+        button:hover {
+            text-decoration: underline;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: 2px;
+        }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f42726561646372756d624974656d2e6373"></a>
+
+### File: beauo.style/Components/Layout/BreadcrumbItem.cs
+
+Lines: 1-3
+
+```text
+namespace Beauo.Components.Layout;
+
+public sealed record BreadcrumbItem(string Label, string Href);
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6c756d6e2e72617a6f72"></a>
@@ -6679,11 +14463,54 @@ section {
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6e74656e7450616e656c2e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/ContentPanel.razor
+
+Lines: 1-21
+
+```text
+@namespace Beauo.Components
+@inherits PanelItemBase
+
+<section class="@PanelClass" data-beauo-panel="@ItemId" data-beauo-panel-owner="@Group?.GroupId">
+    <div class="panel-header">@Header</div>
+    <div class="panel-content">
+        <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        base.OnParametersSet();
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f436f6e74656e7450616e656c2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/ContentPanel.razor.scss
+
+Lines: 1-3
+
+```text
+@use "panel";
+
+@include panel.panel;
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f477269642e72617a6f72"></a>
 
 ### File: beauo.style/Components/Layout/Grid.razor
 
-Lines: 1-31
+Lines: 1-33
 
 ```text
 @namespace Beauo.Components
@@ -6711,7 +14538,9 @@ Lines: 1-31
 		.ToString();
 
 	private string GridStyle => new CssStyleBuilder()
-		.AddStyle(CssProperty.GridTemplateColumns, CssValue.FromExpression($"repeat({Columns}, 1fr)"))
+		.AddStyle(CssProperty.GridTemplateColumns, CssValue.FromExpression(ColumnMaxWidth != null
+			? $"repeat({Columns}, minmax(min(100%, {ColumnMaxWidth.AsValue}), 1fr))"
+			: $"repeat({Columns}, minmax(0, 1fr))"))
 		.AddStyle(CssProperty.Width, ColumnMaxWidth != null
 			? CssValue.FromExpression($"min(100%, calc({Columns} * {ColumnMaxWidth.AsValue}))")
 			: null)
@@ -6734,29 +14563,795 @@ Lines: 1-5
 }
 ```
 
-<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f72"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48656164657250616e656c2e72617a6f72"></a>
 
-### File: beauo.style/Components/Layout/HR.razor
+### File: beauo.style/Components/Layout/HeaderPanel.razor
+
+Lines: 1-6
+
+```text
+@namespace Beauo.Components
+@inherits PanelItemBase
+
+<section class="@PanelClass" data-beauo-panel="@ItemId" data-beauo-panel-owner="@Group?.GroupId">
+    <div class="panel-header">@Header</div>
+</section>
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48656164657250616e656c2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/HeaderPanel.razor.scss
 
 Lines: 1-3
 
 ```text
-﻿@namespace Beauo.Components
+@use "panel";
 
-<hr />
+@include panel.panel;
 ```
 
-<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f48522e72617a6f722e73637373"></a>
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f50616e656c47726f75702e72617a6f72"></a>
 
-### File: beauo.style/Components/Layout/HR.razor.scss
+### File: beauo.style/Components/Layout/PanelGroup.razor
 
-Lines: 1-4
+Lines: 1-160
 
 ```text
-hr {
-    width: 100%;
-    border-color: #e5e7eb;
+@namespace Beauo.Components
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_host" data-order-version="@_orderVersion" class="@(Bordered ? "panel-group bordered" : "panel-group")">
+    <CascadingValue Value="this" IsFixed="true">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool Bordered { get; set; } = true;
+    [Parameter] public bool AllowMultiple { get; set; } = true;
+
+    private readonly List<PanelItemBase> _items = [];
+    private readonly HashSet<Accordion> _pendingClosures = [];
+    private bool _previousAllowMultiple = true;
+    private bool _reconcileSingleMode;
+    private int _orderVersion;
+    private ElementReference _host;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private DotNetObjectReference<PanelGroup>? _self;
+    private Task? _initialization;
+    private bool _disposed;
+    internal string GroupId { get; } = $"beauo-panel-group-{Guid.NewGuid():N}";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (_previousAllowMultiple && !AllowMultiple)
+        {
+            _reconcileSingleMode = true;
+            _orderVersion++;
+        }
+        _previousAllowMultiple = AllowMultiple;
+    }
+
+    internal void Register(PanelItemBase item)
+    {
+        if (_items.Any(existing => existing.GetType() != item.GetType()))
+            throw new InvalidOperationException("PanelGroup cannot contain mixed panel types.");
+        _items.Add(item);
+    }
+
+    internal void Unregister(PanelItemBase item)
+    {
+        _items.Remove(item);
+        if (item is Accordion accordion)
+            _pendingClosures.Remove(accordion);
+    }
+
+    internal void OpeningFromParameters(Accordion item, bool initial)
+    {
+        if (AllowMultiple)
+            return;
+        var existing = _items.OfType<Accordion>().FirstOrDefault(other => other != item && other.Expanded);
+        if (initial && existing is not null)
+            _pendingClosures.Add(item);
+        else
+            CloseAllExcept(item);
+        if (_pendingClosures.Count > 0)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    internal async Task OpeningAsync(Accordion item)
+    {
+        if (!AllowMultiple)
+        {
+            foreach (var other in _items.OfType<Accordion>().Where(other => other != item && other.Expanded).ToArray())
+                await other.CloseFromGroupAsync();
+        }
+    }
+
+    private void CloseAllExcept(Accordion? keep)
+    {
+        foreach (var other in _items.OfType<Accordion>().Where(item => item != keep && item.Expanded))
+            _pendingClosures.Add(other);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+        while (_pendingClosures.Count > 0)
+        {
+            var pending = _pendingClosures.ToArray();
+            _pendingClosures.Clear();
+            foreach (var item in pending)
+                await item.CloseFromGroupAsync();
+        }
+    }
+
+    [JSInvokable]
+    public async Task SynchronizeOrder(string[] itemIds)
+    {
+        if (_disposed || itemIds.Length != _items.Count)
+            return;
+        var ordered = itemIds.Select(id => _items.Find(item => item.ItemId == id)).ToArray();
+        if (ordered.Any(item => item is null) || ordered.Distinct().Count() != _items.Count)
+            return;
+        _items.Clear();
+        _items.AddRange(ordered.OfType<PanelItemBase>());
+        if (_reconcileSingleMode)
+        {
+            _reconcileSingleMode = false;
+            if (!AllowMultiple)
+            {
+                foreach (var item in _items.OfType<Accordion>().Where(item => item.Expanded).Skip(1).ToArray())
+                    await item.CloseFromGroupAsync();
+            }
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/panel-group.js");
+            if (!_disposed && _module is not null)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _host, GroupId, _self);
+            }
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the panel group interaction module.", exception);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
 }
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f50616e656c47726f75702e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/PanelGroup.razor.scss
+
+Lines: 1-9
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.panel-group.bordered {
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+}
+
+    .panel-group.bordered > ::deep .panel + .panel {
+        border-top: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f50616e656c4974656d426173652e6373"></a>
+
+### File: beauo.style/Components/Layout/PanelItemBase.cs
+
+Lines: 1-32
+
+```text
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Components.Layout;
+
+public abstract class PanelItemBase : ComponentBase, IDisposable
+{
+    [CascadingParameter] internal PanelGroup? Group { get; set; }
+    [Parameter, EditorRequired] public RenderFragment Header { get; set; } = default!;
+    [Parameter] public bool Bordered { get; set; } = true;
+
+    private PanelGroup? _registeredGroup;
+    internal string ItemId { get; } = $"beauo-panel-{Guid.NewGuid():N}";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(Header);
+        if (_registeredGroup != Group)
+        {
+            _registeredGroup?.Unregister(this);
+            _registeredGroup = Group;
+            _registeredGroup?.Register(this);
+        }
+    }
+
+    protected string PanelClass => Group is null && Bordered ? "panel bordered" : "panel";
+
+    public void Dispose()
+    {
+        _registeredGroup?.Unregister(this);
+        GC.SuppressFinalize(this);
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6548616e646c652e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/ResizableHandle.razor
+
+Lines: 1-45
+
+```text
+@namespace Beauo.Components
+@implements IDisposable
+@using System.Globalization
+
+<div data-resizable-handle
+     data-resizable-handle-index="@Group?.GetHandleIndex(this)"
+     class="@HandleClass"
+     role="separator"
+     tabindex="0"
+     aria-label="@Label"
+     aria-controls="@Group?.GetHandleControls(this)"
+     aria-orientation="@(Group?.Direction == ResizablePanelDirection.Horizontal ? "vertical" : "horizontal")"
+     aria-valuemin="@ValueMin"
+     aria-valuemax="@ValueMax"
+     aria-valuenow="@ValueNow"
+     @onkeydown="HandleKeyDown">
+</div>
+
+@code {
+    [CascadingParameter] internal ResizablePanelGroup? Group { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    private string HandleClass => Group?.Direction == ResizablePanelDirection.Horizontal
+        ? "resizable-handle vertical"
+        : "resizable-handle horizontal";
+    private (double Min, double Max) Bounds => Group?.GetHandleBounds(this) ?? (0, 100);
+    private string ValueMin => Bounds.Min.ToString("0.###", CultureInfo.InvariantCulture);
+    private string ValueMax => Bounds.Max.ToString("0.###", CultureInfo.InvariantCulture);
+    private string ValueNow => (Group?.GetHandleValue(this) ?? 0).ToString("0.###", CultureInfo.InvariantCulture);
+
+    private Task HandleKeyDown(KeyboardEventArgs args)
+        => Group?.ResizeFromKeyboard(this, args.Key) ?? Task.CompletedTask;
+
+    internal Task RefreshAsync() => InvokeAsync(StateHasChanged);
+
+    protected override void OnInitialized()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        if (Group is null)
+            throw new InvalidOperationException("ResizableHandle must be a child of ResizablePanelGroup.");
+        Group.Register(this);
+    }
+
+    public void Dispose() => Group?.Unregister(this);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6548616e646c652e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/ResizableHandle.razor.scss
+
+Lines: 1-35
+
+```text
+.resizable-handle {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 8px;
+    touch-action: none;
+    cursor: col-resize;
+}
+
+    .resizable-handle.horizontal {
+        cursor: row-resize;
+    }
+
+    .resizable-handle:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+
+    .resizable-handle::before {
+        position: absolute;
+        display: block;
+        content: "";
+        background-color: rgb(var(--rgb-grey-light));
+    }
+
+    .resizable-handle.vertical::before {
+        inset-block: 0;
+        left: -2px;
+        width: 4px;
+    }
+
+    .resizable-handle.horizontal::before {
+        inset-inline: 0;
+        top: -2px;
+        height: 4px;
+    }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c2e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/ResizablePanel.razor
+
+Lines: 1-39
+
+```text
+@namespace Beauo.Components
+@using System.Globalization
+@implements IDisposable
+
+<div id="@ElementId"
+     data-resizable-panel="@ElementId"
+     class="resizable-panel"
+     style="@PanelStyle">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] internal ResizablePanelGroup? Group { get; set; }
+    [Parameter] public double? InitialSize { get; set; }
+    [Parameter] public double MinSize { get; set; }
+    [Parameter] public double MaxSize { get; set; } = 100;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    internal string ElementId { get; } = $"beauo-resizable-panel-{Guid.NewGuid():N}";
+
+    private string PanelStyle
+    {
+        get
+        {
+            var size = Group?.GetPanelSize(this) ?? InitialSize ?? 0;
+            return $"--resizable-panel-size: {size.ToString(CultureInfo.InvariantCulture)}%;";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (Group is null)
+            throw new InvalidOperationException("ResizablePanel must be a child of ResizablePanelGroup.");
+        Group.Register(this);
+    }
+
+    public void Dispose() => Group?.Unregister(this);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/ResizablePanel.razor.scss
+
+Lines: 1-6
+
+```text
+.resizable-panel {
+    flex: 0 1 var(--resizable-panel-size);
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c446972656374696f6e2e6373"></a>
+
+### File: beauo.style/Components/Layout/ResizablePanelDirection.cs
+
+Lines: 1-7
+
+```text
+namespace Beauo.Components.Layout;
+
+public enum ResizablePanelDirection
+{
+    Horizontal,
+    Vertical
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c47726f75702e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/ResizablePanelGroup.razor
+
+Lines: 1-321
+
+```text
+@namespace Beauo.Components
+@using System.Globalization
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="_root"
+     data-resizable-group
+     class="@GroupClass"
+     role="group"
+     aria-label="@Label">
+    <CascadingValue Value="this" IsFixed="true">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public ResizablePanelDirection Direction { get; set; } = ResizablePanelDirection.Horizontal;
+    [Parameter] public IReadOnlyList<double>? Sizes { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<double>> SizesChanged { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private readonly List<object> _children = [];
+    private readonly List<ResizablePanel> _panels = [];
+    private double[] _currentSizes = [];
+    private bool _initialized;
+    private bool _controlled;
+    private bool _disposed;
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private DotNetObjectReference<ResizablePanelGroup>? _self;
+    private Task? _initialization;
+
+    private string GroupClass => $"resizable-panel-group {Direction.ToString().ToLowerInvariant()}";
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (!Enum.IsDefined(Direction))
+            throw new ArgumentOutOfRangeException(nameof(Direction));
+        if (_initialized && (Sizes is not null || _controlled))
+            _initialized = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_initialized)
+        {
+            InitializeLayout();
+            _initialized = true;
+            await InvokeAsync(StateHasChanged);
+            await RefreshHandlesAsync();
+        }
+
+        if (_initialization is null)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+    }
+
+    internal void Register(ResizablePanel panel)
+    {
+        if (_children.Contains(panel))
+            return;
+        _children.Add(panel);
+        _panels.Add(panel);
+        _initialized = false;
+    }
+
+    internal void Register(ResizableHandle handle)
+    {
+        if (_children.Contains(handle))
+            return;
+        _children.Add(handle);
+        _initialized = false;
+    }
+
+    internal void Unregister(ResizablePanel panel)
+    {
+        _children.Remove(panel);
+        _panels.Remove(panel);
+        _initialized = false;
+    }
+
+    internal void Unregister(ResizableHandle handle)
+    {
+        _children.Remove(handle);
+        _initialized = false;
+    }
+
+    internal double GetPanelSize(ResizablePanel panel)
+    {
+        var index = _panels.IndexOf(panel);
+        return index >= 0 && index < _currentSizes.Length
+            ? _currentSizes[index]
+            : panel.InitialSize ?? 0;
+    }
+
+    internal int GetHandleIndex(ResizableHandle handle)
+    {
+        var index = _children.IndexOf(handle);
+        return index < 0 ? -1 : index / 2;
+    }
+
+    internal string GetHandleControls(ResizableHandle handle)
+    {
+        var handleIndex = GetHandleIndex(handle);
+        if (handleIndex < 0 || handleIndex + 1 >= _panels.Count)
+            return string.Empty;
+
+        return $"{_panels[handleIndex].ElementId} {_panels[handleIndex + 1].ElementId}";
+    }
+
+    internal double GetHandleValue(ResizableHandle handle)
+    {
+        var index = GetHandleIndex(handle);
+        return index >= 0 && index < _currentSizes.Length ? _currentSizes[index] : 0;
+    }
+
+    internal (double Min, double Max) GetHandleBounds(ResizableHandle handle)
+    {
+        var index = GetHandleIndex(handle);
+        if (index < 0 || index + 1 >= _panels.Count || index + 1 >= _currentSizes.Length)
+            return (0, 100);
+
+        var first = _panels[index];
+        var second = _panels[index + 1];
+        var pairSize = _currentSizes[index] + _currentSizes[index + 1];
+        return (
+            Math.Max(first.MinSize, pairSize - second.MaxSize),
+            Math.Min(first.MaxSize, pairSize - second.MinSize));
+    }
+
+    internal Task ResizeFromKeyboard(ResizableHandle handle, string key)
+    {
+        var index = GetHandleIndex(handle);
+        if (index < 0 || index + 1 >= _currentSizes.Length)
+            return Task.CompletedTask;
+
+        var horizontal = Direction == ResizablePanelDirection.Horizontal;
+        var delta = key switch
+        {
+            "ArrowLeft" when horizontal => -1,
+            "ArrowRight" when horizontal => 1,
+            "ArrowUp" when !horizontal => -1,
+            "ArrowDown" when !horizontal => 1,
+            "PageUp" => -10,
+            "PageDown" => 10,
+            _ => 0
+        };
+
+        var bounds = GetHandleBounds(handle);
+        if (key == "Home")
+            return ResizePanelPairAsync(index, bounds.Min);
+        if (key == "End")
+            return ResizePanelPairAsync(index, bounds.Max);
+        return delta == 0
+            ? Task.CompletedTask
+            : ResizePanelPairAsync(index, _currentSizes[index] + delta);
+    }
+
+    [JSInvokable]
+    public Task ResizeFromPointer(int handleIndex, double deltaPercent)
+    {
+        if (_disposed || !double.IsFinite(deltaPercent) ||
+            handleIndex < 0 || handleIndex + 1 >= _currentSizes.Length)
+            return Task.CompletedTask;
+
+        return ResizePanelPairAsync(handleIndex, _currentSizes[handleIndex] + deltaPercent);
+    }
+
+    private async Task ResizePanelPairAsync(int firstIndex, double requestedFirstSize)
+    {
+        var first = _panels[firstIndex];
+        var second = _panels[firstIndex + 1];
+        var pairSize = _currentSizes[firstIndex] + _currentSizes[firstIndex + 1];
+        var minimum = Math.Max(first.MinSize, pairSize - second.MaxSize);
+        var maximum = Math.Min(first.MaxSize, pairSize - second.MinSize);
+        var firstSize = Math.Clamp(requestedFirstSize, minimum, maximum);
+        if (Math.Abs(firstSize - _currentSizes[firstIndex]) < 0.0001)
+            return;
+
+        var updatedSizes = _currentSizes.ToArray();
+        updatedSizes[firstIndex] = firstSize;
+        updatedSizes[firstIndex + 1] = pairSize - firstSize;
+        _currentSizes = updatedSizes;
+        await InvokeAsync(StateHasChanged);
+        await RefreshHandlesAsync();
+        await SizesChanged.InvokeAsync(updatedSizes);
+    }
+
+    private async Task RefreshHandlesAsync()
+    {
+        foreach (var handle in _children.OfType<ResizableHandle>())
+            await handle.RefreshAsync();
+    }
+
+    private void InitializeLayout()
+    {
+        if (_children.Count < 3 || _children.Count % 2 == 0)
+            throw new InvalidOperationException("A resizable panel group requires at least two panels separated by handles.");
+
+        for (var index = 0; index < _children.Count; index++)
+        {
+            var isPanelPosition = index % 2 == 0;
+            if (isPanelPosition != (_children[index] is ResizablePanel))
+                throw new InvalidOperationException("Resizable panels and handles must alternate, starting and ending with a panel.");
+        }
+
+        ValidatePanelBounds();
+
+        if (Sizes is not null)
+        {
+            ValidateSizes(Sizes, nameof(Sizes));
+            if (Sizes.Count != _panels.Count)
+                throw new InvalidOperationException("The controlled size count must match the number of panels.");
+            ValidateSizesAgainstBounds(Sizes);
+            _currentSizes = Sizes.ToArray();
+            _controlled = true;
+            return;
+        }
+
+        var initialSizes = _panels.Select(panel => panel.InitialSize).ToArray();
+        if (initialSizes.All(size => size is null))
+        {
+            _currentSizes = Enumerable.Repeat(100d / _panels.Count, _panels.Count).ToArray();
+        }
+        else
+        {
+            if (initialSizes.Any(size => size is null))
+                throw new InvalidOperationException("Specify an initial size for every panel or omit all initial sizes.");
+            var values = initialSizes.Select(size => size!.Value).ToArray();
+            ValidateSizes(values, "InitialSize");
+            _currentSizes = values;
+        }
+
+        ValidateSizesAgainstBounds(_currentSizes);
+        _controlled = false;
+    }
+
+    private void ValidatePanelBounds()
+    {
+        foreach (var panel in _panels)
+        {
+            if (!double.IsFinite(panel.MinSize) || panel.MinSize < 0 || panel.MinSize > 100)
+                throw new ArgumentOutOfRangeException(nameof(panel.MinSize));
+            if (!double.IsFinite(panel.MaxSize) || panel.MaxSize < 0 || panel.MaxSize > 100)
+                throw new ArgumentOutOfRangeException(nameof(panel.MaxSize));
+            if (panel.MinSize > panel.MaxSize)
+                throw new ArgumentOutOfRangeException(nameof(panel.MinSize), "MinSize cannot exceed MaxSize.");
+        }
+
+        if (_panels.Sum(panel => panel.MinSize) > 100 ||
+            _panels.Sum(panel => panel.MaxSize) < 100)
+            throw new InvalidOperationException("Panel bounds must allow a layout totaling 100%.");
+    }
+
+    private static void ValidateSizes(IReadOnlyList<double> sizes, string parameterName)
+    {
+        if (sizes.Any(size => !double.IsFinite(size) || size < 0 || size > 100))
+            throw new ArgumentOutOfRangeException(parameterName, "Panel sizes must be finite percentages between 0 and 100.");
+        if (Math.Abs(sizes.Sum() - 100) > 0.001)
+            throw new InvalidOperationException("Panel sizes must total 100%.");
+    }
+
+    private void ValidateSizesAgainstBounds(IReadOnlyList<double> sizes)
+    {
+        for (var index = 0; index < sizes.Count; index++)
+        {
+            if (sizes[index] < _panels[index].MinSize || sizes[index] > _panels[index].MaxSize)
+                throw new InvalidOperationException($"Panel {index + 1} size is outside its configured bounds.");
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/resizable-panel-group.js");
+            if (!_disposed && _module is not null)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _self);
+            }
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the resizable panel group interaction module.", exception);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _self?.Dispose();
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c47726f75702e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/ResizablePanelGroup.razor.scss
+
+Lines: 1-15
+
+```text
+.resizable-panel-group {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+    .resizable-panel-group.horizontal {
+        flex-direction: row;
+    }
+
+    .resizable-panel-group.vertical {
+        flex-direction: column;
+    }
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526f772e72617a6f72"></a>
@@ -6814,7 +15409,99 @@ Lines: 1-15
         flex-direction: row-reverse;
     }
 }
+```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f5363726f6c6c417265612e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/ScrollArea.razor
+
+Lines: 1-10
+
+```text
+@namespace Beauo.Components
+
+<div class="scroll-area" style="max-height: @MaxHeight;">
+	@ChildContent
+</div>
+
+@code {
+	[Parameter] public string MaxHeight { get; set; } = "20rem";
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f5363726f6c6c417265612e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/ScrollArea.razor.scss
+
+Lines: 1-3
+
+```text
+.scroll-area {
+    overflow: auto;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f536570617261746f722e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/Separator.razor
+
+Lines: 1-16
+
+```text
+﻿@namespace Beauo.Components
+
+@if (string.IsNullOrWhiteSpace(Text))
+{
+    <hr />
+}
+else
+{
+    <div class="separator-with-text" role="separator" aria-label="@Text">
+        <span>@Text</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f536570617261746f722e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/Separator.razor.scss
+
+Lines: 1-27
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+hr {
+    width: 100%;
+    border-color: rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
+}
+
+.separator-with-text {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+
+    &::before,
+    &::after {
+        content: "";
+        flex: 1 1 0;
+        min-width: 0;
+        border-top: 1px solid rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
+    }
+
+    span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f537461636b526573706f6e736976652e72617a6f72"></a>
@@ -6878,6 +15565,315 @@ div {
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f5461622e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/Tab.razor
+
+Lines: 1-40
+
+```text
+@namespace Beauo.Components
+@implements IDisposable
+
+<div id="@PanelElementId"
+     role="tabpanel"
+     aria-labelledby="@TabElementId"
+     tabindex="0"
+     data-beauo-tab-panel
+     data-beauo-tab-owner="@Parent.GroupId"
+     hidden="@(!Parent.IsSelected(Id))">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] private Tabs Parent { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private readonly string _elementId = $"beauo-tab-{Guid.NewGuid():N}";
+    private (string Id, string Label, bool IsDisabled)? _previous;
+    internal string TabElementId => _elementId;
+    internal string PanelElementId => $"{_elementId}-panel";
+
+    protected override void OnParametersSet()
+    {
+        if (Parent is null)
+            throw new InvalidOperationException("Tab must be used inside Tabs.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(Id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        var current = (Id, Label, IsDisabled);
+        Parent.Register(this, _previous != current, _previous?.Id);
+        _previous = current;
+    }
+
+    public void Dispose() => Parent?.Unregister(this);
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f546162732e72617a6f72"></a>
+
+### File: beauo.style/Components/Layout/Tabs.razor
+
+Lines: 1-203
+
+```text
+@namespace Beauo.Components
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="tabs">
+    <div @ref="_tabList" class="tab-list" role="tablist" aria-label="@Label">
+        @foreach (var tab in _tabs)
+        {
+            <button type="button"
+                    id="@tab.TabElementId"
+                    role="tab"
+                    aria-controls="@tab.PanelElementId"
+                    aria-selected="@(IsSelected(tab.Id) ? "true" : "false")"
+                    tabindex="@(IsSelected(tab.Id) ? 0 : -1)"
+                    disabled="@tab.IsDisabled"
+                    @onclick="() => SelectAsync(tab.Id)">
+                @tab.Label
+            </button>
+        }
+    </div>
+    <div @ref="_panelHost" data-order-version="@_orderVersion">
+        <CascadingValue Value="this" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string?> SelectedIdChanged { get; set; }
+
+    private readonly List<Tab> _tabs = [];
+    private string? _selectedId;
+    private string? _lastParameter;
+    private bool _initialized;
+    private bool _validateSelection;
+    private bool _selectionNeedsReconciliation;
+    private bool _resetToFirst;
+    private int _orderVersion;
+    private ElementReference _tabList;
+    private ElementReference _panelHost;
+    private readonly string _groupId = $"beauo-tabs-{Guid.NewGuid():N}";
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private DotNetObjectReference<Tabs>? _self;
+    private Task? _initialization;
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (!_initialized || SelectedId != _lastParameter)
+        {
+            _resetToFirst = _initialized && SelectedId is null;
+            if (_resetToFirst)
+                _orderVersion++;
+            _selectedId = SelectedId ?? _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+            _lastParameter = SelectedId;
+            _initialized = true;
+            _validateSelection = SelectedId is not null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_validateSelection)
+        {
+            _validateSelection = false;
+            if (!_tabs.Any(tab => tab.Id == _selectedId && !tab.IsDisabled))
+                throw new InvalidOperationException($"Selected tab '{_selectedId}' does not exist or is disabled.");
+        }
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/tabs.js");
+            if (!_disposed)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _tabList, _panelHost, _groupId, _self);
+            }
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the tabs interaction module.", exception);
+        }
+    }
+
+    internal bool IsSelected(string id) => _selectedId == id;
+    internal string GroupId => _groupId;
+
+    [JSInvokable]
+    public async Task SynchronizeOrder(string[] panelIds)
+    {
+        if (_disposed || panelIds.Length != _tabs.Count)
+            return;
+        var ordered = panelIds.Select(id => _tabs.Find(tab => tab.PanelElementId == id)).ToArray();
+        if (ordered.Any(tab => tab is null) || ordered.Distinct().Count() != _tabs.Count)
+            return;
+        var changed = false;
+        if (!_tabs.SequenceEqual(ordered))
+        {
+            _tabs.Clear();
+            _tabs.AddRange(ordered.OfType<Tab>());
+            changed = true;
+        }
+        if (_resetToFirst)
+        {
+            _resetToFirst = false;
+            var firstId = _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+            if (_selectedId != firstId)
+            {
+                _selectedId = firstId;
+                changed = true;
+            }
+        }
+        if (_selectionNeedsReconciliation)
+        {
+            _selectionNeedsReconciliation = false;
+            if (_selectedId is not null && !_tabs.Any(tab => tab.Id == _selectedId && !tab.IsDisabled))
+            {
+                _selectedId = _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+                await SelectedIdChanged.InvokeAsync(_selectedId);
+                changed = true;
+            }
+        }
+        if (changed && !_disposed)
+            StateHasChanged();
+    }
+
+    internal void Register(Tab tab, bool changed, string? previousId)
+    {
+        if (_tabs.Any(existing => existing != tab && existing.Id == tab.Id))
+            throw new InvalidOperationException($"A tab with ID '{tab.Id}' already exists in this group.");
+        if (!_tabs.Contains(tab))
+        {
+            _tabs.Add(tab);
+            changed = true;
+        }
+        if (changed && !_validateSelection &&
+            ((tab.IsDisabled && IsSelected(tab.Id)) || (previousId is not null && previousId != tab.Id && previousId == _selectedId)))
+            _selectionNeedsReconciliation = true;
+        if (_selectedId is null && !tab.IsDisabled)
+            _selectedId = tab.Id;
+        if (changed)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    internal void Unregister(Tab tab)
+    {
+        if (_tabs.Remove(tab))
+        {
+            if (!_validateSelection && IsSelected(tab.Id))
+                _selectionNeedsReconciliation = true;
+            if (!_disposed)
+                _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SelectAsync(string id)
+    {
+        _resetToFirst = false;
+        if (_selectedId == id)
+            return;
+        _selectedId = id;
+        await SelectedIdChanged.InvokeAsync(id);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f546162732e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Layout/Tabs.razor.scss
+
+Lines: 1-37
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+.tab-list {
+    display: flex;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    overflow-x: auto;
+    border-bottom: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+
+    button {
+        flex: 0 0 auto;
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+        border: 0;
+        border-bottom: 2px solid transparent;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: transparent;
+        cursor: pointer;
+    }
+
+        button[aria-selected="true"] {
+            border-bottom-color: currentColor;
+            font-weight: 700;
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        }
+
+        button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: -2px;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+}
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f54696d656c696e652e72617a6f72"></a>
 
 ### File: beauo.style/Components/Layout/Timeline.razor
@@ -6917,7 +15913,7 @@ Lines: 1-20
 	<Container Title="@Title" Subtitle="@Subtitle" ChildContent="@ExpandedContent" />
 </StackResponsive>
 
-<HR/>
+<Separator/>
 
 @code {
 	[Parameter, EditorRequired] public RenderFragment Date { get; set; }
@@ -6951,6 +15947,36 @@ Lines: 1-18
         margin-top: var(#{tokens.variable("SizeVar", "Size8")});
         align-items: flex-end;
         gap: var(#{tokens.variable("SizeVar", "Size2")});
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f5f70616e656c2e73637373"></a>
+
+### File: beauo.style/Components/Layout/_panel.scss
+
+Lines: 1-21
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+@mixin panel {
+    .panel {
+        min-width: 0;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+        .panel.bordered {
+            border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        }
+
+    .panel-header {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+        font-weight: 700;
+    }
+
+    .panel-content {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
     }
 }
 ```
@@ -7035,10 +16061,10 @@ Lines: 1-18
 
 ### File: beauo.style/Components/Typography/Heading.razor
 
-Lines: 1-46
+Lines: 1-52
 
 ```text
-﻿@namespace Beauo.Components
+@namespace Beauo.Components
 
 @if (Level == 1)
 {
@@ -7083,6 +16109,12 @@ else
     [Parameter] public TextSizeClass Size { get; set; } = TextSizeClass.Large;
 	[Parameter] public FgColorVar? Color { get; set; }
 	[Parameter] public TextAlignClass Align { get; set; } = TextAlignClass.Left;
+
+	protected override void OnParametersSet()
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(Level, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(Level, 6);
+	}
 }
 ```
 
@@ -7257,231 +16289,1197 @@ Lines: 1-55
 
 ### File: beauo.style/DesignTokens/tokens.json
 
-Lines: 1-221
+Lines: 1-1188
 
 ```text
 {
   "classes": [
-    { "type": "GapClass", "member": "Tiny", "value": "gap-4x" },
-    { "type": "GapClass", "member": "Small", "value": "gap-8x" },
-    { "type": "GapClass", "member": "Medium", "value": "gap-12x" },
-    { "type": "GapClass", "member": "Large", "value": "gap-24x" },
-    { "type": "GapClass", "member": "Huge", "value": "gap-48x" },
+    {
+      "type": "GapClass",
+      "member": "Tiny",
+      "value": "gap-4x"
+    },
+    {
+      "type": "GapClass",
+      "member": "Small",
+      "value": "gap-8x"
+    },
+    {
+      "type": "GapClass",
+      "member": "Medium",
+      "value": "gap-12x"
+    },
+    {
+      "type": "GapClass",
+      "member": "Large",
+      "value": "gap-24x"
+    },
+    {
+      "type": "GapClass",
+      "member": "Huge",
+      "value": "gap-48x"
+    },
 
-    { "type": "AlignItemsClass", "member": "Center", "value": "align-center", "styleProperty": "align-items", "styleValue": "center" },
-    { "type": "AlignItemsClass", "member": "Start", "value": "align-start", "styleProperty": "align-items", "styleValue": "flex-start" },
-    { "type": "AlignItemsClass", "member": "End", "value": "align-end", "styleProperty": "align-items", "styleValue": "flex-end" },
-    { "type": "AlignItemsClass", "member": "Stretch", "value": "align-stretch", "styleProperty": "align-items", "styleValue": "stretch" },
+    {
+      "type": "AlignItemsClass",
+      "member": "Center",
+      "value": "align-center",
+      "styleProperty": "align-items",
+      "styleValue": "center"
+    },
+    {
+      "type": "AlignItemsClass",
+      "member": "Start",
+      "value": "align-start",
+      "styleProperty": "align-items",
+      "styleValue": "flex-start"
+    },
+    {
+      "type": "AlignItemsClass",
+      "member": "End",
+      "value": "align-end",
+      "styleProperty": "align-items",
+      "styleValue": "flex-end"
+    },
+    {
+      "type": "AlignItemsClass",
+      "member": "Stretch",
+      "value": "align-stretch",
+      "styleProperty": "align-items",
+      "styleValue": "stretch"
+    },
 
-    { "type": "JustifyContentClass", "member": "Center", "value": "justify-center", "styleProperty": "justify-content", "styleValue": "center" },
-    { "type": "JustifyContentClass", "member": "Start", "value": "justify-start", "styleProperty": "justify-content", "styleValue": "flex-start" },
-    { "type": "JustifyContentClass", "member": "End", "value": "justify-end", "styleProperty": "justify-content", "styleValue": "flex-end" },
-    { "type": "JustifyContentClass", "member": "SpaceAround", "value": "justify-around", "styleProperty": "justify-content", "styleValue": "space-around" },
-    { "type": "JustifyContentClass", "member": "SpaceBetween", "value": "justify-between", "styleProperty": "justify-content", "styleValue": "space-between" },
-    { "type": "JustifyContentClass", "member": "SpaceEvenly", "value": "justify-evenly", "styleProperty": "justify-content", "styleValue": "space-evenly" },
+    {
+      "type": "JustifyContentClass",
+      "member": "Center",
+      "value": "justify-center",
+      "styleProperty": "justify-content",
+      "styleValue": "center"
+    },
+    {
+      "type": "JustifyContentClass",
+      "member": "Start",
+      "value": "justify-start",
+      "styleProperty": "justify-content",
+      "styleValue": "flex-start"
+    },
+    {
+      "type": "JustifyContentClass",
+      "member": "End",
+      "value": "justify-end",
+      "styleProperty": "justify-content",
+      "styleValue": "flex-end"
+    },
+    {
+      "type": "JustifyContentClass",
+      "member": "SpaceAround",
+      "value": "justify-around",
+      "styleProperty": "justify-content",
+      "styleValue": "space-around"
+    },
+    {
+      "type": "JustifyContentClass",
+      "member": "SpaceBetween",
+      "value": "justify-between",
+      "styleProperty": "justify-content",
+      "styleValue": "space-between"
+    },
+    {
+      "type": "JustifyContentClass",
+      "member": "SpaceEvenly",
+      "value": "justify-evenly",
+      "styleProperty": "justify-content",
+      "styleValue": "space-evenly"
+    },
 
-    { "type": "ShapeClass", "member": "Tag", "value": "tag" },
+    {
+      "type": "ShapeClass",
+      "member": "Tag",
+      "value": "tag"
+    },
 
-    { "type": "TextAlignClass", "member": "Inherit", "value": "text-align-inherit" },
-    { "type": "TextAlignClass", "member": "Left", "value": "text-left" },
-    { "type": "TextAlignClass", "member": "Center", "value": "text-center" },
-    { "type": "TextAlignClass", "member": "Right", "value": "text-right" },
-    { "type": "TextAlignClass", "member": "Justify", "value": "text-justify" },
-    { "type": "TextAlignClass", "member": "Start", "value": "text-start" },
-    { "type": "TextAlignClass", "member": "End", "value": "text-end" },
+    {
+      "type": "TextAlignClass",
+      "member": "Inherit",
+      "value": "text-align-inherit"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "Left",
+      "value": "text-left"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "Center",
+      "value": "text-center"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "Right",
+      "value": "text-right"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "Justify",
+      "value": "text-justify"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "Start",
+      "value": "text-start"
+    },
+    {
+      "type": "TextAlignClass",
+      "member": "End",
+      "value": "text-end"
+    },
 
-    { "type": "TextSizeClass", "member": "Inherit", "value": "text-size-inherit" },
-    { "type": "TextSizeClass", "member": "Tiny", "value": "text-tiny" },
-    { "type": "TextSizeClass", "member": "Small", "value": "text-small" },
-    { "type": "TextSizeClass", "member": "Medium", "value": "text-medium" },
-    { "type": "TextSizeClass", "member": "Large", "value": "text-large" },
-    { "type": "TextSizeClass", "member": "Huge", "value": "text-huge" },
-    { "type": "TextSizeClass", "member": "Billboard", "value": "text-billboard" },
+    {
+      "type": "TextSizeClass",
+      "member": "Inherit",
+      "value": "text-size-inherit"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Tiny",
+      "value": "text-tiny"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Small",
+      "value": "text-small"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Medium",
+      "value": "text-medium"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Large",
+      "value": "text-large"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Huge",
+      "value": "text-huge"
+    },
+    {
+      "type": "TextSizeClass",
+      "member": "Billboard",
+      "value": "text-billboard"
+    },
 
-    { "type": "SystemCssClass", "member": "Grid", "value": "grid" },
-    { "type": "SystemCssClass", "member": "Row", "value": "row" },
-    { "type": "SystemCssClass", "member": "Column", "value": "col" },
-    { "type": "SystemCssClass", "member": "Reverse", "value": "reverse" },
-    { "type": "SystemCssClass", "member": "Wrap", "value": "wrap" },
-    { "type": "SystemCssClass", "member": "Header", "value": "header" },
-    { "type": "SystemCssClass", "member": "Content", "value": "content" },
-    { "type": "SystemCssClass", "member": "TimelineMeta", "value": "meta" },
-    { "type": "SystemCssClass", "member": "SvgIcon", "value": "svg-icon" },
-    { "type": "SystemCssClass", "member": "PageNoScroll", "value": "no-scroll" },
-    { "type": "SystemCssClass", "member": "ButtonThick", "value": "thick" },
-    { "type": "SystemCssClass", "member": "PageTransitionViewport", "value": "page-transition-viewport" },
-    { "type": "SystemCssClass", "member": "PageTransitionPanel", "value": "page-transition-panel" },
-    { "type": "SystemCssClass", "member": "Active", "value": "active" },
-    { "type": "SystemCssClass", "member": "Exiting", "value": "exiting" },
-    { "type": "SystemCssClass", "member": "Forward", "value": "forward" },
-    { "type": "SystemCssClass", "member": "Backward", "value": "backward" }
+    {
+      "type": "SystemCssClass",
+      "member": "Grid",
+      "value": "grid"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Row",
+      "value": "row"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Column",
+      "value": "col"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Reverse",
+      "value": "reverse"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Wrap",
+      "value": "wrap"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Header",
+      "value": "header"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Content",
+      "value": "content"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "TimelineMeta",
+      "value": "meta"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "SvgIcon",
+      "value": "svg-icon"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "PageNoScroll",
+      "value": "no-scroll"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "ButtonThick",
+      "value": "thick"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "PageTransitionViewport",
+      "value": "page-transition-viewport"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "PageTransitionPanel",
+      "value": "page-transition-panel"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Active",
+      "value": "active"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Exiting",
+      "value": "exiting"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Forward",
+      "value": "forward"
+    },
+    {
+      "type": "SystemCssClass",
+      "member": "Backward",
+      "value": "backward"
+    }
   ],
   "properties": [
-    { "member": "GridTemplateColumns", "value": "grid-template-columns" },
-    { "member": "Width", "value": "width" },
-    { "member": "Height", "value": "height" },
-    { "member": "BackgroundColor", "value": "background-color" },
-    { "member": "Color", "value": "color" }
+    {
+      "member": "GridTemplateColumns",
+      "value": "grid-template-columns"
+    },
+    {
+      "member": "Width",
+      "value": "width"
+    },
+    {
+      "member": "Height",
+      "value": "height"
+    },
+    {
+      "member": "BackgroundColor",
+      "value": "background-color"
+    },
+    {
+      "member": "Color",
+      "value": "color"
+    }
   ],
   "variables": [
-    { "type": "SizeVar", "member": "Size2", "prefix": "size", "value": "2x", "className": "size-2x" },
-    { "type": "SizeVar", "member": "Size4", "prefix": "size", "value": "4x", "className": "size-4x" },
-    { "type": "SizeVar", "member": "Size8", "prefix": "size", "value": "8x", "className": "size-8x" },
-    { "type": "SizeVar", "member": "Size12", "prefix": "size", "value": "12x", "className": "size-12x" },
-    { "type": "SizeVar", "member": "Size16", "prefix": "size", "value": "16x", "className": "size-16x" },
-    { "type": "SizeVar", "member": "Size24", "prefix": "size", "value": "24x", "className": "size-24x" },
-    { "type": "SizeVar", "member": "Size32", "prefix": "size", "value": "32x", "className": "size-32x" },
-    { "type": "SizeVar", "member": "Size48", "prefix": "size", "value": "48x", "className": "size-48x" },
-    { "type": "SizeVar", "member": "Size64", "prefix": "size", "value": "64x", "className": "size-64x" },
-    { "type": "SizeVar", "member": "Size80", "prefix": "size", "value": "80x", "className": "size-80x" },
-    { "type": "SizeVar", "member": "Size96", "prefix": "size", "value": "96x", "className": "size-96x" },
-    { "type": "SizeVar", "member": "Size128", "prefix": "size", "value": "128x", "className": "size-128x" },
+    {
+      "type": "SizeVar",
+      "member": "Size2",
+      "prefix": "size",
+      "value": "2x",
+      "className": "size-2x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size4",
+      "prefix": "size",
+      "value": "4x",
+      "className": "size-4x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size8",
+      "prefix": "size",
+      "value": "8x",
+      "className": "size-8x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size12",
+      "prefix": "size",
+      "value": "12x",
+      "className": "size-12x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size16",
+      "prefix": "size",
+      "value": "16x",
+      "className": "size-16x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size24",
+      "prefix": "size",
+      "value": "24x",
+      "className": "size-24x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size32",
+      "prefix": "size",
+      "value": "32x",
+      "className": "size-32x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size48",
+      "prefix": "size",
+      "value": "48x",
+      "className": "size-48x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size64",
+      "prefix": "size",
+      "value": "64x",
+      "className": "size-64x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size80",
+      "prefix": "size",
+      "value": "80x",
+      "className": "size-80x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size96",
+      "prefix": "size",
+      "value": "96x",
+      "className": "size-96x"
+    },
+    {
+      "type": "SizeVar",
+      "member": "Size128",
+      "prefix": "size",
+      "value": "128x",
+      "className": "size-128x"
+    },
 
-    { "type": "FgColorVar", "member": "Main", "prefix": "rgb", "value": "main-fg", "className": "fg-color-main-fg" },
-    { "type": "FgColorVar", "member": "Contrast", "prefix": "rgb", "value": "main-bg", "className": "fg-color-main-bg" },
-    { "type": "FgColorVar", "member": "AltMain", "prefix": "rgb", "value": "alt-fg", "className": "fg-color-alt-fg" },
-    { "type": "FgColorVar", "member": "AltContrast", "prefix": "rgb", "value": "alt-bg", "className": "fg-color-alt-bg" },
-    { "type": "FgColorVar", "member": "Black", "prefix": "rgb", "value": "black", "className": "fg-color-black" },
-    { "type": "FgColorVar", "member": "Dark", "prefix": "rgb", "value": "dark", "className": "fg-color-dark" },
-    { "type": "FgColorVar", "member": "Light", "prefix": "rgb", "value": "light", "className": "fg-color-light" },
-    { "type": "FgColorVar", "member": "White", "prefix": "rgb", "value": "white", "className": "fg-color-white" },
-    { "type": "FgColorVar", "member": "Grey", "prefix": "rgb", "value": "grey", "className": "fg-color-grey" },
-    { "type": "FgColorVar", "member": "GreyLight", "prefix": "rgb", "value": "grey-light", "className": "fg-color-grey-light" },
-    { "type": "FgColorVar", "member": "GreyDark", "prefix": "rgb", "value": "grey-dark", "className": "fg-color-grey-dark" },
-    { "type": "FgColorVar", "member": "Red", "prefix": "rgb", "value": "red", "className": "fg-color-red" },
-    { "type": "FgColorVar", "member": "RedLight", "prefix": "rgb", "value": "red-light", "className": "fg-color-red-light" },
-    { "type": "FgColorVar", "member": "RedDark", "prefix": "rgb", "value": "red-dark", "className": "fg-color-red-dark" },
-    { "type": "FgColorVar", "member": "Orange", "prefix": "rgb", "value": "orange", "className": "fg-color-orange" },
-    { "type": "FgColorVar", "member": "OrangeLight", "prefix": "rgb", "value": "orange-light", "className": "fg-color-orange-light" },
-    { "type": "FgColorVar", "member": "OrangeDark", "prefix": "rgb", "value": "orange-dark", "className": "fg-color-orange-dark" },
-    { "type": "FgColorVar", "member": "Yellow", "prefix": "rgb", "value": "yellow", "className": "fg-color-yellow" },
-    { "type": "FgColorVar", "member": "YellowLight", "prefix": "rgb", "value": "yellow-light", "className": "fg-color-yellow-light" },
-    { "type": "FgColorVar", "member": "YellowDark", "prefix": "rgb", "value": "yellow-dark", "className": "fg-color-yellow-dark" },
-    { "type": "FgColorVar", "member": "Green", "prefix": "rgb", "value": "green", "className": "fg-color-green" },
-    { "type": "FgColorVar", "member": "GreenLight", "prefix": "rgb", "value": "green-light", "className": "fg-color-green-light" },
-    { "type": "FgColorVar", "member": "GreenDark", "prefix": "rgb", "value": "green-dark", "className": "fg-color-green-dark" },
-    { "type": "FgColorVar", "member": "Cyan", "prefix": "rgb", "value": "cyan", "className": "fg-color-cyan" },
-    { "type": "FgColorVar", "member": "CyanLight", "prefix": "rgb", "value": "cyan-light", "className": "fg-color-cyan-light" },
-    { "type": "FgColorVar", "member": "CyanDark", "prefix": "rgb", "value": "cyan-dark", "className": "fg-color-cyan-dark" },
-    { "type": "FgColorVar", "member": "Blue", "prefix": "rgb", "value": "blue", "className": "fg-color-blue" },
-    { "type": "FgColorVar", "member": "BlueLight", "prefix": "rgb", "value": "blue-light", "className": "fg-color-blue-light" },
-    { "type": "FgColorVar", "member": "BlueDark", "prefix": "rgb", "value": "blue-dark", "className": "fg-color-blue-dark" },
-    { "type": "FgColorVar", "member": "Purple", "prefix": "rgb", "value": "purple", "className": "fg-color-purple" },
-    { "type": "FgColorVar", "member": "PurpleLight", "prefix": "rgb", "value": "purple-light", "className": "fg-color-purple-light" },
-    { "type": "FgColorVar", "member": "PurpleDark", "prefix": "rgb", "value": "purple-dark", "className": "fg-color-purple-dark" },
-    { "type": "FgColorVar", "member": "Pink", "prefix": "rgb", "value": "pink", "className": "fg-color-pink" },
-    { "type": "FgColorVar", "member": "PinkLight", "prefix": "rgb", "value": "pink-light", "className": "fg-color-pink-light" },
-    { "type": "FgColorVar", "member": "PinkDark", "prefix": "rgb", "value": "pink-dark", "className": "fg-color-pink-dark" },
+    {
+      "type": "FgColorVar",
+      "member": "Main",
+      "prefix": "rgb",
+      "value": "main-fg",
+      "className": "fg-color-main-fg"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Contrast",
+      "prefix": "rgb",
+      "value": "main-bg",
+      "className": "fg-color-main-bg"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "AltMain",
+      "prefix": "rgb",
+      "value": "alt-fg",
+      "className": "fg-color-alt-fg"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "AltContrast",
+      "prefix": "rgb",
+      "value": "alt-bg",
+      "className": "fg-color-alt-bg"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Black",
+      "prefix": "rgb",
+      "value": "black",
+      "className": "fg-color-black"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Dark",
+      "prefix": "rgb",
+      "value": "dark",
+      "className": "fg-color-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Light",
+      "prefix": "rgb",
+      "value": "light",
+      "className": "fg-color-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "White",
+      "prefix": "rgb",
+      "value": "white",
+      "className": "fg-color-white"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Grey",
+      "prefix": "rgb",
+      "value": "grey",
+      "className": "fg-color-grey"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "GreyLight",
+      "prefix": "rgb",
+      "value": "grey-light",
+      "className": "fg-color-grey-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "GreyDark",
+      "prefix": "rgb",
+      "value": "grey-dark",
+      "className": "fg-color-grey-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Red",
+      "prefix": "rgb",
+      "value": "red",
+      "className": "fg-color-red"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "RedLight",
+      "prefix": "rgb",
+      "value": "red-light",
+      "className": "fg-color-red-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "RedDark",
+      "prefix": "rgb",
+      "value": "red-dark",
+      "className": "fg-color-red-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Orange",
+      "prefix": "rgb",
+      "value": "orange",
+      "className": "fg-color-orange"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "OrangeLight",
+      "prefix": "rgb",
+      "value": "orange-light",
+      "className": "fg-color-orange-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "OrangeDark",
+      "prefix": "rgb",
+      "value": "orange-dark",
+      "className": "fg-color-orange-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Yellow",
+      "prefix": "rgb",
+      "value": "yellow",
+      "className": "fg-color-yellow"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "YellowLight",
+      "prefix": "rgb",
+      "value": "yellow-light",
+      "className": "fg-color-yellow-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "YellowDark",
+      "prefix": "rgb",
+      "value": "yellow-dark",
+      "className": "fg-color-yellow-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Green",
+      "prefix": "rgb",
+      "value": "green",
+      "className": "fg-color-green"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "GreenLight",
+      "prefix": "rgb",
+      "value": "green-light",
+      "className": "fg-color-green-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "GreenDark",
+      "prefix": "rgb",
+      "value": "green-dark",
+      "className": "fg-color-green-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Cyan",
+      "prefix": "rgb",
+      "value": "cyan",
+      "className": "fg-color-cyan"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "CyanLight",
+      "prefix": "rgb",
+      "value": "cyan-light",
+      "className": "fg-color-cyan-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "CyanDark",
+      "prefix": "rgb",
+      "value": "cyan-dark",
+      "className": "fg-color-cyan-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Blue",
+      "prefix": "rgb",
+      "value": "blue",
+      "className": "fg-color-blue"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "BlueLight",
+      "prefix": "rgb",
+      "value": "blue-light",
+      "className": "fg-color-blue-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "BlueDark",
+      "prefix": "rgb",
+      "value": "blue-dark",
+      "className": "fg-color-blue-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Purple",
+      "prefix": "rgb",
+      "value": "purple",
+      "className": "fg-color-purple"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PurpleLight",
+      "prefix": "rgb",
+      "value": "purple-light",
+      "className": "fg-color-purple-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PurpleDark",
+      "prefix": "rgb",
+      "value": "purple-dark",
+      "className": "fg-color-purple-dark"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "Pink",
+      "prefix": "rgb",
+      "value": "pink",
+      "className": "fg-color-pink"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PinkLight",
+      "prefix": "rgb",
+      "value": "pink-light",
+      "className": "fg-color-pink-light"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PinkDark",
+      "prefix": "rgb",
+      "value": "pink-dark",
+      "className": "fg-color-pink-dark"
+    },
 
-    { "type": "BgColorVar", "member": "Main", "prefix": "rgb", "value": "main-bg", "className": "bg-color-main-bg", "accent": "Main" },
-    { "type": "BgColorVar", "member": "Contrast", "prefix": "rgb", "value": "main-fg", "className": "bg-color-main-fg", "accent": "Contrast" },
-    { "type": "BgColorVar", "member": "AltMain", "prefix": "rgb", "value": "alt-bg", "className": "bg-color-alt-bg", "accent": "AltMain" },
-    { "type": "BgColorVar", "member": "AltContrast", "prefix": "rgb", "value": "alt-fg", "className": "bg-color-alt-fg", "accent": "AltContrast" },
-    { "type": "BgColorVar", "member": "Black", "prefix": "rgb", "value": "black", "className": "bg-color-black", "accent": "White" },
-    { "type": "BgColorVar", "member": "Dark", "prefix": "rgb", "value": "dark", "className": "bg-color-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Light", "prefix": "rgb", "value": "light", "className": "bg-color-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "White", "prefix": "rgb", "value": "white", "className": "bg-color-white", "accent": "Black" },
-    { "type": "BgColorVar", "member": "Grey", "prefix": "rgb", "value": "grey", "className": "bg-color-grey", "accent": "White" },
-    { "type": "BgColorVar", "member": "GreyLight", "prefix": "rgb", "value": "grey-light", "className": "bg-color-grey-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "GreyDark", "prefix": "rgb", "value": "grey-dark", "className": "bg-color-grey-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Red", "prefix": "rgb", "value": "red", "className": "bg-color-red", "accent": "White" },
-    { "type": "BgColorVar", "member": "RedLight", "prefix": "rgb", "value": "red-light", "className": "bg-color-red-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "RedDark", "prefix": "rgb", "value": "red-dark", "className": "bg-color-red-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Orange", "prefix": "rgb", "value": "orange", "className": "bg-color-orange", "accent": "White" },
-    { "type": "BgColorVar", "member": "OrangeLight", "prefix": "rgb", "value": "orange-light", "className": "bg-color-orange-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "OrangeDark", "prefix": "rgb", "value": "orange-dark", "className": "bg-color-orange-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Yellow", "prefix": "rgb", "value": "yellow", "className": "bg-color-yellow", "accent": "White" },
-    { "type": "BgColorVar", "member": "YellowLight", "prefix": "rgb", "value": "yellow-light", "className": "bg-color-yellow-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "YellowDark", "prefix": "rgb", "value": "yellow-dark", "className": "bg-color-yellow-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Green", "prefix": "rgb", "value": "green", "className": "bg-color-green", "accent": "White" },
-    { "type": "BgColorVar", "member": "GreenLight", "prefix": "rgb", "value": "green-light", "className": "bg-color-green-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "GreenDark", "prefix": "rgb", "value": "green-dark", "className": "bg-color-green-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Cyan", "prefix": "rgb", "value": "cyan", "className": "bg-color-cyan", "accent": "White" },
-    { "type": "BgColorVar", "member": "CyanLight", "prefix": "rgb", "value": "cyan-light", "className": "bg-color-cyan-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "CyanDark", "prefix": "rgb", "value": "cyan-dark", "className": "bg-color-cyan-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Blue", "prefix": "rgb", "value": "blue", "className": "bg-color-blue", "accent": "White" },
-    { "type": "BgColorVar", "member": "BlueLight", "prefix": "rgb", "value": "blue-light", "className": "bg-color-blue-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "BlueDark", "prefix": "rgb", "value": "blue-dark", "className": "bg-color-blue-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Purple", "prefix": "rgb", "value": "purple", "className": "bg-color-purple", "accent": "White" },
-    { "type": "BgColorVar", "member": "PurpleLight", "prefix": "rgb", "value": "purple-light", "className": "bg-color-purple-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "PurpleDark", "prefix": "rgb", "value": "purple-dark", "className": "bg-color-purple-dark", "accent": "White" },
-    { "type": "BgColorVar", "member": "Pink", "prefix": "rgb", "value": "pink", "className": "bg-color-pink", "accent": "White" },
-    { "type": "BgColorVar", "member": "PinkLight", "prefix": "rgb", "value": "pink-light", "className": "bg-color-pink-light", "accent": "Dark" },
-    { "type": "BgColorVar", "member": "PinkDark", "prefix": "rgb", "value": "pink-dark", "className": "bg-color-pink-dark", "accent": "White" }
+    {
+      "type": "BgColorVar",
+      "member": "Main",
+      "prefix": "rgb",
+      "value": "main-bg",
+      "className": "bg-color-main-bg",
+      "accent": "Main"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Contrast",
+      "prefix": "rgb",
+      "value": "main-fg",
+      "className": "bg-color-main-fg",
+      "accent": "Contrast"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "AltMain",
+      "prefix": "rgb",
+      "value": "alt-bg",
+      "className": "bg-color-alt-bg",
+      "accent": "AltMain"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "AltContrast",
+      "prefix": "rgb",
+      "value": "alt-fg",
+      "className": "bg-color-alt-fg",
+      "accent": "AltContrast"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Black",
+      "prefix": "rgb",
+      "value": "black",
+      "className": "bg-color-black",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Dark",
+      "prefix": "rgb",
+      "value": "dark",
+      "className": "bg-color-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Light",
+      "prefix": "rgb",
+      "value": "light",
+      "className": "bg-color-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "White",
+      "prefix": "rgb",
+      "value": "white",
+      "className": "bg-color-white",
+      "accent": "Black"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Grey",
+      "prefix": "rgb",
+      "value": "grey",
+      "className": "bg-color-grey",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "GreyLight",
+      "prefix": "rgb",
+      "value": "grey-light",
+      "className": "bg-color-grey-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "GreyDark",
+      "prefix": "rgb",
+      "value": "grey-dark",
+      "className": "bg-color-grey-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Red",
+      "prefix": "rgb",
+      "value": "red",
+      "className": "bg-color-red",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "RedLight",
+      "prefix": "rgb",
+      "value": "red-light",
+      "className": "bg-color-red-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "RedDark",
+      "prefix": "rgb",
+      "value": "red-dark",
+      "className": "bg-color-red-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Orange",
+      "prefix": "rgb",
+      "value": "orange",
+      "className": "bg-color-orange",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "OrangeLight",
+      "prefix": "rgb",
+      "value": "orange-light",
+      "className": "bg-color-orange-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "OrangeDark",
+      "prefix": "rgb",
+      "value": "orange-dark",
+      "className": "bg-color-orange-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Yellow",
+      "prefix": "rgb",
+      "value": "yellow",
+      "className": "bg-color-yellow",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "YellowLight",
+      "prefix": "rgb",
+      "value": "yellow-light",
+      "className": "bg-color-yellow-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "YellowDark",
+      "prefix": "rgb",
+      "value": "yellow-dark",
+      "className": "bg-color-yellow-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Green",
+      "prefix": "rgb",
+      "value": "green",
+      "className": "bg-color-green",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "GreenLight",
+      "prefix": "rgb",
+      "value": "green-light",
+      "className": "bg-color-green-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "GreenDark",
+      "prefix": "rgb",
+      "value": "green-dark",
+      "className": "bg-color-green-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Cyan",
+      "prefix": "rgb",
+      "value": "cyan",
+      "className": "bg-color-cyan",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "CyanLight",
+      "prefix": "rgb",
+      "value": "cyan-light",
+      "className": "bg-color-cyan-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "CyanDark",
+      "prefix": "rgb",
+      "value": "cyan-dark",
+      "className": "bg-color-cyan-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Blue",
+      "prefix": "rgb",
+      "value": "blue",
+      "className": "bg-color-blue",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "BlueLight",
+      "prefix": "rgb",
+      "value": "blue-light",
+      "className": "bg-color-blue-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "BlueDark",
+      "prefix": "rgb",
+      "value": "blue-dark",
+      "className": "bg-color-blue-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Purple",
+      "prefix": "rgb",
+      "value": "purple",
+      "className": "bg-color-purple",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "PurpleLight",
+      "prefix": "rgb",
+      "value": "purple-light",
+      "className": "bg-color-purple-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "PurpleDark",
+      "prefix": "rgb",
+      "value": "purple-dark",
+      "className": "bg-color-purple-dark",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "Pink",
+      "prefix": "rgb",
+      "value": "pink",
+      "className": "bg-color-pink",
+      "accent": "White"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "PinkLight",
+      "prefix": "rgb",
+      "value": "pink-light",
+      "className": "bg-color-pink-light",
+      "accent": "Dark"
+    },
+    {
+      "type": "BgColorVar",
+      "member": "PinkDark",
+      "prefix": "rgb",
+      "value": "pink-dark",
+      "className": "bg-color-pink-dark",
+      "accent": "White"
+    }
   ],
   "spacingSizes": [
-    { "name": "2x", "minimum": "2px", "fluid": "calc(0.1vw + 1.08px)", "maximum": "3px" },
-    { "name": "4x", "minimum": "4px", "fluid": "calc(0.2vw + 2.16px)", "maximum": "6px" },
-    { "name": "8x", "minimum": "8px", "fluid": "calc(0.25vw + 7.2px)", "maximum": "12px" },
-    { "name": "12x", "minimum": "12px", "fluid": "calc(0.375vw + 10.8px)", "maximum": "18px" },
-    { "name": "16x", "minimum": "16px", "fluid": "calc(0.5vw + 14.4px)", "maximum": "24px" },
-    { "name": "24x", "minimum": "24px", "fluid": "calc(0.75vw + 21.6px)", "maximum": "36px" },
-    { "name": "32x", "minimum": "32px", "fluid": "calc(1vw + 28.8px)", "maximum": "48px" },
-    { "name": "48x", "minimum": "48px", "fluid": "calc(1.5vw + 43.2px)", "maximum": "72px" },
-    { "name": "64x", "minimum": "64px", "fluid": "calc(2vw + 57.6px)", "maximum": "96px" },
-    { "name": "80x", "minimum": "80px", "fluid": "calc(2.5vw + 72px)", "maximum": "120px" },
-    { "name": "96x", "minimum": "96px", "fluid": "calc(3vw + 86.4px)", "maximum": "144px" },
-    { "name": "128x", "minimum": "128px", "fluid": "calc(4vw + 115.2px)", "maximum": "192px" }
+    {
+      "name": "2x",
+      "minimum": "2px",
+      "fluid": "calc(0.1vw + 1.08px)",
+      "maximum": "3px"
+    },
+    {
+      "name": "4x",
+      "minimum": "4px",
+      "fluid": "calc(0.2vw + 2.16px)",
+      "maximum": "6px"
+    },
+    {
+      "name": "8x",
+      "minimum": "8px",
+      "fluid": "calc(0.25vw + 7.2px)",
+      "maximum": "12px"
+    },
+    {
+      "name": "12x",
+      "minimum": "12px",
+      "fluid": "calc(0.375vw + 10.8px)",
+      "maximum": "18px"
+    },
+    {
+      "name": "16x",
+      "minimum": "16px",
+      "fluid": "calc(0.5vw + 14.4px)",
+      "maximum": "24px"
+    },
+    {
+      "name": "24x",
+      "minimum": "24px",
+      "fluid": "calc(0.75vw + 21.6px)",
+      "maximum": "36px"
+    },
+    {
+      "name": "32x",
+      "minimum": "32px",
+      "fluid": "calc(1vw + 28.8px)",
+      "maximum": "48px"
+    },
+    {
+      "name": "48x",
+      "minimum": "48px",
+      "fluid": "calc(1.5vw + 43.2px)",
+      "maximum": "72px"
+    },
+    {
+      "name": "64x",
+      "minimum": "64px",
+      "fluid": "calc(2vw + 57.6px)",
+      "maximum": "96px"
+    },
+    {
+      "name": "80x",
+      "minimum": "80px",
+      "fluid": "calc(2.5vw + 72px)",
+      "maximum": "120px"
+    },
+    {
+      "name": "96x",
+      "minimum": "96px",
+      "fluid": "calc(3vw + 86.4px)",
+      "maximum": "144px"
+    },
+    {
+      "name": "128x",
+      "minimum": "128px",
+      "fluid": "calc(4vw + 115.2px)",
+      "maximum": "192px"
+    }
   ],
   "colors": [
-    { "name": "black", "rgb": [0, 0, 0] },
-    { "name": "white", "rgb": [252, 254, 255] },
-    { "name": "dark", "rgb": [31, 41, 55] },
-    { "name": "light", "rgb": [243, 244, 246] },
-    { "name": "grey-light", "rgb": [200, 200, 200] },
-    { "name": "grey", "rgb": [107, 114, 128] },
-    { "name": "grey-dark", "rgb": [31, 41, 55] },
-    { "name": "red-light", "rgb": [220, 38, 38] },
-    { "name": "red", "rgb": [184, 32, 45] },
-    { "name": "red-dark", "rgb": [153, 27, 27] },
-    { "name": "orange-light", "rgb": [253, 186, 116] },
-    { "name": "orange", "rgb": [234, 88, 12] },
-    { "name": "orange-dark", "rgb": [194, 65, 12] },
-    { "name": "yellow-light", "rgb": [253, 230, 138] },
-    { "name": "yellow", "rgb": [245, 158, 11] },
-    { "name": "yellow-dark", "rgb": [161, 98, 7] },
-    { "name": "green-light", "rgb": [188, 255, 213] },
-    { "name": "green", "rgb": [22, 163, 74] },
-    { "name": "green-dark", "rgb": [21, 128, 61] },
-    { "name": "cyan-light", "rgb": [207, 250, 254] },
-    { "name": "cyan", "rgb": [6, 182, 212] },
-    { "name": "cyan-dark", "rgb": [14, 116, 144] },
-    { "name": "blue-light", "rgb": [163, 198, 255] },
-    { "name": "blue", "rgb": [59, 130, 246] },
-    { "name": "blue-dark", "rgb": [29, 78, 216] },
-    { "name": "purple-light", "rgb": [233, 213, 255] },
-    { "name": "purple", "rgb": [147, 51, 234] },
-    { "name": "purple-dark", "rgb": [107, 33, 168] },
-    { "name": "pink-light", "rgb": [251, 207, 232] },
-    { "name": "pink", "rgb": [236, 72, 153] },
-    { "name": "pink-dark", "rgb": [157, 23, 77] }
+    {
+      "name": "black",
+      "rgb": [ 0, 0, 0 ]
+    },
+    {
+      "name": "white",
+      "rgb": [ 252, 254, 255 ]
+    },
+    {
+      "name": "dark",
+      "rgb": [ 31, 41, 55 ]
+    },
+    {
+      "name": "light",
+      "rgb": [ 243, 244, 246 ]
+    },
+    {
+      "name": "grey-light",
+      "rgb": [ 200, 200, 200 ]
+    },
+    {
+      "name": "grey",
+      "rgb": [ 107, 114, 128 ]
+    },
+    {
+      "name": "grey-dark",
+      "rgb": [ 31, 41, 55 ]
+    },
+    {
+      "name": "red-light",
+      "rgb": [ 220, 38, 38 ]
+    },
+    {
+      "name": "red",
+      "rgb": [ 184, 32, 45 ]
+    },
+    {
+      "name": "red-dark",
+      "rgb": [ 153, 27, 27 ]
+    },
+    {
+      "name": "orange-light",
+      "rgb": [ 253, 186, 116 ]
+    },
+    {
+      "name": "orange",
+      "rgb": [ 234, 88, 12 ]
+    },
+    {
+      "name": "orange-dark",
+      "rgb": [ 194, 65, 12 ]
+    },
+    {
+      "name": "yellow-light",
+      "rgb": [ 253, 230, 138 ]
+    },
+    {
+      "name": "yellow",
+      "rgb": [ 245, 158, 11 ]
+    },
+    {
+      "name": "yellow-dark",
+      "rgb": [ 161, 98, 7 ]
+    },
+    {
+      "name": "green-light",
+      "rgb": [ 188, 255, 213 ]
+    },
+    {
+      "name": "green",
+      "rgb": [ 22, 163, 74 ]
+    },
+    {
+      "name": "green-dark",
+      "rgb": [ 21, 128, 61 ]
+    },
+    {
+      "name": "cyan-light",
+      "rgb": [ 207, 250, 254 ]
+    },
+    {
+      "name": "cyan",
+      "rgb": [ 6, 182, 212 ]
+    },
+    {
+      "name": "cyan-dark",
+      "rgb": [ 14, 116, 144 ]
+    },
+    {
+      "name": "blue-light",
+      "rgb": [ 163, 198, 255 ]
+    },
+    {
+      "name": "blue",
+      "rgb": [ 59, 130, 246 ]
+    },
+    {
+      "name": "blue-dark",
+      "rgb": [ 29, 78, 216 ]
+    },
+    {
+      "name": "purple-light",
+      "rgb": [ 233, 213, 255 ]
+    },
+    {
+      "name": "purple",
+      "rgb": [ 147, 51, 234 ]
+    },
+    {
+      "name": "purple-dark",
+      "rgb": [ 107, 33, 168 ]
+    },
+    {
+      "name": "pink-light",
+      "rgb": [ 251, 207, 232 ]
+    },
+    {
+      "name": "pink",
+      "rgb": [ 236, 72, 153 ]
+    },
+    {
+      "name": "pink-dark",
+      "rgb": [ 157, 23, 77 ]
+    }
   ],
   "semanticColors": [
-    { "name": "main-bg", "light": "white", "dark": "dark" },
-    { "name": "main-fg", "light": "dark", "dark": "white" },
-    { "name": "alt-bg", "light": "dark", "dark": "white" },
-    { "name": "alt-fg", "light": "white", "dark": "dark" }
+    {
+      "name": "main-bg",
+      "light": "white",
+      "dark": "dark"
+    },
+    {
+      "name": "main-fg",
+      "light": "dark",
+      "dark": "white"
+    },
+    {
+      "name": "alt-bg",
+      "light": "dark",
+      "dark": "white"
+    },
+    {
+      "name": "alt-fg",
+      "light": "white",
+      "dark": "dark"
+    }
   ],
   "utilityPrefixes": [
-    { "name": "margin", "value": "m" },
-    { "name": "marginTop", "value": "mt" },
-    { "name": "marginRight", "value": "mr" },
-    { "name": "marginBottom", "value": "mb" },
-    { "name": "marginLeft", "value": "ml" },
-    { "name": "marginX", "value": "mx" },
-    { "name": "marginY", "value": "my" },
-    { "name": "padding", "value": "p" },
-    { "name": "paddingTop", "value": "pt" },
-    { "name": "paddingRight", "value": "pr" },
-    { "name": "paddingBottom", "value": "pb" },
-    { "name": "paddingLeft", "value": "pl" },
-    { "name": "paddingX", "value": "px" },
-    { "name": "paddingY", "value": "py" },
-    { "name": "height", "value": "height" },
-    { "name": "gap", "value": "gap" }
+    {
+      "name": "margin",
+      "value": "m"
+    },
+    {
+      "name": "marginTop",
+      "value": "mt"
+    },
+    {
+      "name": "marginRight",
+      "value": "mr"
+    },
+    {
+      "name": "marginBottom",
+      "value": "mb"
+    },
+    {
+      "name": "marginLeft",
+      "value": "ml"
+    },
+    {
+      "name": "marginX",
+      "value": "mx"
+    },
+    {
+      "name": "marginY",
+      "value": "my"
+    },
+    {
+      "name": "padding",
+      "value": "p"
+    },
+    {
+      "name": "paddingTop",
+      "value": "pt"
+    },
+    {
+      "name": "paddingRight",
+      "value": "pr"
+    },
+    {
+      "name": "paddingBottom",
+      "value": "pb"
+    },
+    {
+      "name": "paddingLeft",
+      "value": "pl"
+    },
+    {
+      "name": "paddingX",
+      "value": "px"
+    },
+    {
+      "name": "paddingY",
+      "value": "py"
+    },
+    {
+      "name": "height",
+      "value": "height"
+    },
+    {
+      "name": "gap",
+      "value": "gap"
+    }
   ]
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f476c6f62616c496d706f7274732e6373"></a>
@@ -7512,7 +17510,6 @@ Lines: 1-11
 @function variable($type, $member) {
     @return map.get(map.get(generated.$variables, $type), $member);
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f5374796c65732f626173652e73637373"></a>
@@ -7554,7 +17551,7 @@ body {
 
 ### File: beauo.style/Styles/colors.scss
 
-Lines: 1-45
+Lines: 1-49
 
 ```text
 @use "sass:list";
@@ -7564,11 +17561,13 @@ Lines: 1-45
 $colors: tokens.$colors;
 
 $semantic-light: ();
+
 @each $name, $color in tokens.$semantic-light {
     $semantic-light: map.set($semantic-light, $name, map.get($colors, $color));
 }
 
 $semantic-dark: ();
+
 @each $name, $color in tokens.$semantic-dark {
     $semantic-dark: map.set($semantic-dark, $name, map.get($colors, $color));
 }
@@ -7591,6 +17590,7 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "BgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
+
     .#{$class} {
         background-color: rgb(var(#{$variable}));
     }
@@ -7598,6 +17598,7 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "FgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "FgColorVar"), $member);
+
     .#{$class} {
         color: rgb(var(#{$variable}));
     }
@@ -7608,7 +17609,7 @@ $semantic-dark: ();
 
 ### File: beauo.style/Styles/common.scss
 
-Lines: 1-69
+Lines: 1-70
 
 ```text
 @use "sass:list";
@@ -7624,6 +17625,7 @@ Lines: 1-69
 }
 
 $sizes: ();
+
 @each $name, $property in tokens.$spacing-properties {
     $sizes: map.set($sizes, $name, var(#{$property}));
 }
@@ -7692,33 +17694,37 @@ Lines: 1-3
 @import "base.css";
 @import "colors.css";
 @import "common.css";
-
 ```
 
 <a id="source-626561756f2e7374796c652f54797065466f72776172646572732e6373"></a>
 
 ### File: beauo.style/TypeForwarders.cs
 
-Lines: 1-17
+Lines: 1-22
 
 ```text
 using System.Runtime.CompilerServices;
+using Beauo.Services.Random;
+using Beauo.Services.Serialization;
+using Beauo.Services.State;
+using Beauo.Types.Collections;
+using Beauo.Types.Primitives;
 
-[assembly: TypeForwardedTo(typeof(Beauo.Collections.Bag<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.Collections.Deck<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.Primitives.CodeRegistry<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.Primitives.ICodeDisplayable))]
-[assembly: TypeForwardedTo(typeof(Beauo.Primitives.SmartEnum<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.Random.IRandomSource))]
-[assembly: TypeForwardedTo(typeof(Beauo.Random.RandomSourceExtensions))]
-[assembly: TypeForwardedTo(typeof(Beauo.Random.SeededRandom))]
-[assembly: TypeForwardedTo(typeof(Beauo.Serialization.SmartEnumJsonConverterFactory))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.IStateNotifier))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.IStatePersistence<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.PersistedStorePayload<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.LogEntry))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.ObservableStore<>))]
-[assembly: TypeForwardedTo(typeof(Beauo.State.PendingItem<,>))]
+[assembly: TypeForwardedTo(typeof(Bag<>))]
+[assembly: TypeForwardedTo(typeof(Deck<>))]
+[assembly: TypeForwardedTo(typeof(CodeRegistry<>))]
+[assembly: TypeForwardedTo(typeof(ICodeDisplayable))]
+[assembly: TypeForwardedTo(typeof(SmartEnum<>))]
+[assembly: TypeForwardedTo(typeof(IRandomSource))]
+[assembly: TypeForwardedTo(typeof(RandomSourceExtensions))]
+[assembly: TypeForwardedTo(typeof(SeededRandom))]
+[assembly: TypeForwardedTo(typeof(SmartEnumJsonConverterFactory))]
+[assembly: TypeForwardedTo(typeof(IStateNotifier))]
+[assembly: TypeForwardedTo(typeof(IStatePersistence<>))]
+[assembly: TypeForwardedTo(typeof(PersistedStorePayload<>))]
+[assembly: TypeForwardedTo(typeof(LogEntry))]
+[assembly: TypeForwardedTo(typeof(ObservableStore<>))]
+[assembly: TypeForwardedTo(typeof(PendingItem<,>))]
 
 ```
 
@@ -7797,17 +17803,14 @@ public sealed partial class CssProperty
 
 ### File: beauo.style/Types/Style/Base/CssValue.cs
 
-Lines: 1-25
+Lines: 1-19
 
 ```text
 namespace Beauo.Types.Style.Base;
 
 public sealed class CssValue
 {
-    private CssValue(string value)
-    {
-        Value = value;
-    }
+    private CssValue(string value) => Value = value;
 
     public string Value { get; }
 
@@ -7815,17 +17818,13 @@ public sealed class CssValue
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
 
-        if (value.IndexOfAny([';', '{', '}']) >= 0 || value.Any(char.IsControl))
-        {
-            throw new ArgumentException("A CSS value cannot contain declaration separators or control characters.", nameof(value));
-        }
-
-        return new CssValue(value);
+        return value.IndexOfAny([';', '{', '}']) >= 0 || value.Any(char.IsControl)
+            ? throw new ArgumentException("A CSS value cannot contain declaration separators or control characters.", nameof(value))
+            : new CssValue(value);
     }
 
     public override string ToString() => Value;
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f426173652f4373735661726961626c652e6373"></a>
@@ -7863,12 +17862,12 @@ Lines: 1-30
 ```text
 using Beauo.Types.Style.Base;
 
-namespace Beauo.Types.Style;
+namespace Beauo.Types.Style.Builders;
 
 public sealed class CssClassBuilder
 {
     private readonly List<string> _classes = [];
-    private readonly HashSet<string> _uniqueClasses = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _uniqueClasses = [with(StringComparer.Ordinal)];
 
     public CssClassBuilder Add(CssClass? cssClass)
     {
@@ -7877,7 +17876,7 @@ public sealed class CssClassBuilder
             return this;
         }
 
-        var className = cssClass.DisplayText;
+        string className = cssClass.DisplayText;
         if (_uniqueClasses.Add(className))
         {
             _classes.Add(className);
@@ -7891,7 +17890,6 @@ public sealed class CssClassBuilder
 
     public override string ToString() => string.Join(" ", _classes);
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f4275696c646572732f4373735374796c654275696c6465722e6373"></a>
@@ -7903,11 +17901,11 @@ Lines: 1-25
 ```text
 using Beauo.Types.Style.Base;
 
-namespace Beauo.Types.Style;
+namespace Beauo.Types.Style.Builders;
 
 public sealed class CssStyleBuilder
 {
-    private readonly Dictionary<string, string> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _styles = [with(StringComparer.Ordinal)];
 
     public CssStyleBuilder AddStyle(CssProperty property, CssValue? value)
     {
@@ -7926,7 +17924,6 @@ public sealed class CssStyleBuilder
     public override string ToString()
         => string.Join(" ", _styles.Select(style => $"{style.Key}: {style.Value};"));
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f416c69676e4974656d73436c6173732e6373"></a>
@@ -7952,10 +17949,11 @@ public sealed partial class AlignItemsClass : CssClass
 
 ### File: beauo.style/Types/Style/Classes/GapClass.cs
 
-Lines: 1-9
+Lines: 1-10
 
 ```text
 using Beauo.Types.Style.Base;
+
 namespace Beauo.Types.Style.Classes;
 
 public sealed partial class GapClass : CssClass
@@ -8021,7 +18019,6 @@ public sealed partial class SystemCssClass : CssClass
     {
     }
 }
-
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f54657874416c69676e436c6173732e6373"></a>
@@ -8126,15 +18123,21 @@ public sealed partial class SizeVar : CssVariable
 
 ### File: beauo.style/_Imports.razor
 
-Lines: 1-7
+Lines: 1-13
 
 ```text
-﻿@using Microsoft.AspNetCore.Components.Web;
-@using Beauo.Components.Internal;
+@using Microsoft.AspNetCore.Components.Web;
+@using Beauo.Components.Animation;
+@using Beauo.Components.Forms;
+@using Beauo.Components.Layout;
+@using Beauo.Services.State;
+@using Beauo.Types.Collections;
+@using Beauo.Types.Primitives;
+@using Beauo.Types.Style.Builders;
+@using Beauo.Types.Style.Classes;
 @using Beauo.Types;
 @using Beauo.Types.Style;
 @using Beauo.Types.Style.Base;
-@using Beauo.Types.Style.Classes;
 @using Beauo.Types.Style.Variables;
 
 ```
@@ -8210,7 +18213,7 @@ Lines: 1-54
 Lines: 1-8
 
 ```text
-namespace Beauo.Random;
+namespace Beauo.Services.Random;
 
 public interface IRandomSource
 {
@@ -8227,7 +18230,7 @@ public interface IRandomSource
 Lines: 1-20
 
 ```text
-namespace Beauo.Random;
+namespace Beauo.Services.Random;
 
 public static class RandomSourceExtensions
 {
@@ -8256,7 +18259,7 @@ public static class RandomSourceExtensions
 Lines: 1-18
 
 ```text
-namespace Beauo.Random;
+namespace Beauo.Services.Random;
 
 public sealed class SeededRandom : IRandomSource
 {
@@ -8286,9 +18289,9 @@ Lines: 1-58
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Beauo.Primitives;
+using Beauo.Types.Primitives;
 
-namespace Beauo.Serialization;
+namespace Beauo.Services.Serialization;
 
 public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
 {
@@ -8343,6 +18346,43 @@ public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
 }
 ```
 
+<a id="source-626561756f2f53657276696365732f53746174652f416374696f6e5265706f727465722e6373"></a>
+
+### File: beauo/Services/State/ActionReporter.cs
+
+Lines: 1-13
+
+```text
+namespace Beauo.Services.State;
+
+public sealed class ActionReporter : IActionSource
+{
+    public event Action<LogEntry>? ActionReported;
+
+    public void Report(string action, string summary)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(action);
+        ArgumentException.ThrowIfNullOrWhiteSpace(summary);
+        ActionReported?.Invoke(new LogEntry(DateTimeOffset.UtcNow, action, summary));
+    }
+}
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f49416374696f6e536f757263652e6373"></a>
+
+### File: beauo/Services/State/IActionSource.cs
+
+Lines: 1-6
+
+```text
+namespace Beauo.Services.State;
+
+public interface IActionSource
+{
+    event Action<LogEntry>? ActionReported;
+}
+```
+
 <a id="source-626561756f2f53657276696365732f53746174652f4953746174654e6f7469666965722e6373"></a>
 
 ### File: beauo/Services/State/IStateNotifier.cs
@@ -8350,7 +18390,7 @@ public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
 Lines: 1-6
 
 ```text
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
 public interface IStateNotifier
 {
@@ -8365,7 +18405,7 @@ public interface IStateNotifier
 Lines: 1-15
 
 ```text
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
 public sealed record PersistedStorePayload<TState>(
     TState State,
@@ -8389,7 +18429,7 @@ public interface IStatePersistence<TState>
 Lines: 1-7
 
 ```text
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
 public sealed record LogEntry(
     DateTimeOffset Timestamp,
@@ -8402,12 +18442,12 @@ public sealed record LogEntry(
 
 ### File: beauo/Services/State/ObservableStore.cs
 
-Lines: 1-72
+Lines: 1-89
 
 ```text
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
-public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
+public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier, IActionSource
     where TState : notnull
 {
     private readonly Stack<TState> _undo = new();
@@ -8419,6 +18459,8 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
 
     public event Action? Changed;
 
+    public event Action<LogEntry>? ActionReported;
+
     public bool Undo()
     {
         if (_undo.Count == 0)
@@ -8427,8 +18469,9 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
         }
 
         State = _undo.Pop();
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true);
+        _log.Add(entry);
+        NotifyAction(entry);
         return true;
     }
 
@@ -8460,8 +18503,9 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
 
         _undo.Push(previous);
         State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, action, summary);
+        _log.Add(entry);
+        NotifyAction(entry);
     }
 
     protected void Reset(TState next, string action, string summary, bool clearLog = true)
@@ -8473,8 +18517,21 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
         }
 
         State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, action, summary);
+        _log.Add(entry);
+        NotifyAction(entry);
+    }
+
+    private void NotifyAction(LogEntry entry)
+    {
+        try
+        {
+            ActionReported?.Invoke(entry);
+        }
+        finally
+        {
+            Changed?.Invoke();
+        }
     }
 }
 ```
@@ -8486,12 +18543,136 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
 Lines: 1-6
 
 ```text
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
 public sealed record PendingItem<TKey, TItem>(
     Guid InstanceId,
     TKey SourceKey,
     TItem Item);
+```
+
+<a id="source-626561756f2f53657276696365732f53746174652f53657373696f6e416374696f6e4c6f672e6373"></a>
+
+### File: beauo/Services/State/SessionActionLog.cs
+
+Lines: 1-115
+
+```text
+namespace Beauo.Services.State;
+
+public sealed class SessionActionLog : IStateNotifier, IDisposable
+{
+    private const int Capacity = 10_000;
+    private readonly object _gate = new();
+    private readonly Queue<LogEntry> _entries = new();
+    private readonly Dictionary<IActionSource, Action<LogEntry>> _sources = [with(ReferenceEqualityComparer.Instance)];
+    private bool _disposed;
+
+    public event Action? Changed;
+
+    public IReadOnlyList<LogEntry> Entries
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return Array.AsReadOnly(_entries.ToArray());
+            }
+        }
+    }
+
+    public bool Connect(IActionSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sources.ContainsKey(source))
+            {
+                return false;
+            }
+
+            void handler(LogEntry entry) => Capture(source, handler!, entry);
+            _sources.Add(source, handler);
+            source.ActionReported += handler;
+            return true;
+        }
+    }
+
+    public bool Disconnect(IActionSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (!_sources.Remove(source, out Action<LogEntry>? handler))
+            {
+                return false;
+            }
+
+            source.ActionReported -= handler;
+            return true;
+        }
+    }
+
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_entries.Count == 0)
+            {
+                return;
+            }
+
+            _entries.Clear();
+        }
+
+        Changed?.Invoke();
+    }
+
+    private void Capture(IActionSource source, Action<LogEntry> handler, LogEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        lock (_gate)
+        {
+            if (_disposed || !_sources.TryGetValue(source, out Action<LogEntry>? current) || current != handler)
+            {
+                return;
+            }
+
+            if (_entries.Count == Capacity)
+            {
+                _entries.Dequeue();
+            }
+
+            _entries.Enqueue(entry);
+        }
+
+        Changed?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            foreach ((IActionSource? source, Action<LogEntry>? handler) in _sources)
+            {
+                source.ActionReported -= handler;
+            }
+
+            _sources.Clear();
+        }
+
+        GC.SuppressFinalize(this);
+    }
+}
 ```
 
 <a id="source-626561756f2f54797065732f436f6c6c656374696f6e732f4261672e6373"></a>
@@ -8502,9 +18683,9 @@ Lines: 1-40
 
 ```text
 using System.Text.Json.Serialization;
-using Beauo.Random;
+using Beauo.Services.Random;
 
-namespace Beauo.Collections;
+namespace Beauo.Types.Collections;
 
 public sealed record Bag<T>(
     IReadOnlyList<T> Items,
@@ -8551,9 +18732,9 @@ Lines: 1-80
 
 ```text
 using System.Text.Json.Serialization;
-using Beauo.Random;
+using Beauo.Services.Random;
 
-namespace Beauo.Collections;
+namespace Beauo.Types.Collections;
 
 public sealed record Deck<T>(
     IReadOnlyList<T> Items,
@@ -8639,7 +18820,7 @@ public sealed record Deck<T>(
 Lines: 1-41
 
 ```text
-namespace Beauo.Primitives;
+namespace Beauo.Types.Primitives;
 
 public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
 {
@@ -8647,7 +18828,7 @@ public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
 
     public CodeRegistry(IEnumerable<T> items)
     {
-        _items = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        _items = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (T item in items)
         {
             if (!_items.TryAdd(item.Code, item))
@@ -8694,7 +18875,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace Beauo.Primitives;
+namespace Beauo.Types.Primitives;
 
 public interface ICodeDisplayable
 {
@@ -8889,6 +19070,5370 @@ skip_patterns:
   - ".env"
   - ".env.*"
 
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742e54657374732f4265686176696f7254657374537570706f727454657374732e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport.Tests/BehaviorTestSupportTests.cs
+
+Lines: 1-110
+
+```text
+using Shouldly;
+using Test.Shared;
+
+namespace Beauo.TestSupport.Tests;
+
+[TestClass]
+public sealed class BehaviorTestSupportTests
+{
+    [TestMethod]
+    public void VerifyCanProcessAllProcessesEveryInput()
+    {
+        int[] inputs = [1, 2, 3];
+        List<int> processedInputs = [];
+
+        BehaviorTestSupport.VerifyCanProcessAll(inputs, processedInputs.Add);
+
+        CollectionAssert.AreEqual(inputs, processedInputs);
+    }
+
+    [TestMethod]
+    public void VerifyCanProcessAllFailureIncludesInputAndCause()
+    {
+        ShouldAssertException exception = Should.Throw<ShouldAssertException>(() =>
+            BehaviorTestSupport.VerifyCanProcessAll(["bad input"], _ =>
+                throw new InvalidOperationException("bad action")));
+
+        exception.Message.ShouldContain("bad input");
+        exception.Message.ShouldContain("bad action");
+    }
+
+    [TestMethod]
+    public void VerifyResultsMatchAcceptsEachExpectedResult()
+    {
+        (int Input, int Expected)[] cases = [(1, 2), (3, 6)];
+
+        BehaviorTestSupport.VerifyResultsMatch(cases, input => input * 2);
+    }
+
+    [TestMethod]
+    public void VerifyResultsMatchFailureIncludesInputExpectedAndActual()
+    {
+        ShouldAssertException exception = Should.Throw<ShouldAssertException>(() =>
+            BehaviorTestSupport.VerifyResultsMatch([(Input: "move", Expected: "accepted")], _ => "rejected"));
+
+        exception.Message.ShouldContain("move");
+        exception.Message.ShouldContain("accepted");
+        exception.Message.ShouldContain("rejected");
+    }
+
+    [TestMethod]
+    public void VerifyInvalidValuesThrowChecksEveryInput()
+    {
+        int[] inputs = [0, -1];
+        List<int> rejectedInputs = [];
+
+        BehaviorTestSupport.VerifyInvalidValuesThrow<int, ArgumentOutOfRangeException>(
+            inputs,
+            input =>
+            {
+                rejectedInputs.Add(input);
+                throw new ArgumentOutOfRangeException(nameof(input));
+            });
+
+        CollectionAssert.AreEqual(inputs, rejectedInputs);
+    }
+
+    [TestMethod]
+    public void VerifyInvalidValuesThrowFailureIncludesInputAndExceptionTypes()
+    {
+        ShouldAssertException exception = Should.Throw<ShouldAssertException>(() =>
+            BehaviorTestSupport.VerifyInvalidValuesThrow<string, ArgumentOutOfRangeException>(
+                ["invalid move"],
+                _ => throw new InvalidOperationException("unexpected failure")));
+
+        exception.Message.ShouldContain("invalid move");
+        exception.Message.ShouldContain(nameof(ArgumentOutOfRangeException));
+        exception.Message.ShouldContain(nameof(InvalidOperationException));
+    }
+
+    [TestMethod]
+    public void EmptyInputsPerformNoChecks()
+    {
+        BehaviorTestSupport.VerifyCanProcessAll(Array.Empty<int>(), _ => Assert.Fail("Action should not run."));
+        BehaviorTestSupport.VerifyResultsMatch(
+            Array.Empty<(int Input, int Expected)>(),
+            _ => throw new InvalidOperationException("Function should not run."));
+        BehaviorTestSupport.VerifyInvalidValuesThrow<int, ArgumentOutOfRangeException>(
+            Array.Empty<int>(),
+            _ => Assert.Fail("Action should not run."));
+    }
+
+    [TestMethod]
+    public void NullArgumentsAreRejected()
+    {
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyCanProcessAll<int>(null!, _ => { }));
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyCanProcessAll(Array.Empty<int>(), null!));
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyResultsMatch<int, int>(null!, _ => 0));
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyResultsMatch(Array.Empty<(int Input, int Expected)>(), null!));
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyInvalidValuesThrow<int, ArgumentOutOfRangeException>(null!, _ => { }));
+        Should.Throw<ArgumentNullException>(() =>
+            BehaviorTestSupport.VerifyInvalidValuesThrow<int, ArgumentOutOfRangeException>(
+                Array.Empty<int>(),
+                null!));
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742e54657374732f456e756d457874656e73696f6e54657374537570706f727454657374732e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport.Tests/EnumExtensionTestSupportTests.cs
+
+Lines: 1-41
+
+```text
+using Shouldly;
+using Test.Shared;
+
+namespace Beauo.TestSupport.Tests;
+
+[TestClass]
+public sealed class EnumExtensionTestSupportTests
+{
+    private enum SampleValue
+    {
+        First,
+        Second
+    }
+
+    [TestMethod]
+    public void VerifyCanProcessAllKnownProcessesEveryEnumValue()
+    {
+        List<SampleValue> processedValues = [];
+
+        EnumExtensionTestSupport.VerifyCanProcessAllKnown<SampleValue>(processedValues.Add);
+
+        CollectionAssert.AreEqual(new[] { SampleValue.First, SampleValue.Second }, processedValues);
+    }
+
+    [TestMethod]
+    public void VerifyInvalidValueThrowsRequiresActionToRejectValue()
+    {
+        static void RejectUndefinedValue(SampleValue value)
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+        }
+
+        EnumExtensionTestSupport.VerifyInvalidValueThrows<SampleValue>(RejectUndefinedValue);
+
+        Should.Throw<ShouldAssertException>(() =>
+            EnumExtensionTestSupport.VerifyInvalidValueThrows<SampleValue>(_ => { }));
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742e54657374732f536d617274456e756d54657374537570706f727454657374732e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport.Tests/SmartEnumTestSupportTests.cs
+
+Lines: 1-39
+
+```text
+using Beauo.Types.Primitives;
+using Shouldly;
+using Test.Shared;
+
+namespace Beauo.TestSupport.Tests;
+
+[TestClass]
+public sealed class SmartEnumTestSupportTests
+{
+    private sealed class SampleValue : SmartEnum<SampleValue>
+    {
+        public static readonly SampleValue First = new("first", "First");
+        public static readonly SampleValue Second = new("second", "Second");
+
+        private SampleValue(string code, string displayText)
+            : base(code, displayText)
+        {
+        }
+    }
+
+    [TestMethod]
+    public void VerifyCanProcessAllKnownProcessesEverySmartEnumValue()
+    {
+        List<SampleValue> processedValues = [];
+
+        SmartEnumTestSupport.VerifyCanProcessAllKnown<SampleValue>(processedValues.Add);
+
+        CollectionAssert.AreEquivalent(new[] { SampleValue.First, SampleValue.Second }, processedValues);
+    }
+
+    [TestMethod]
+    public void VerifyInvalidCodeThrowsRequiresActionToRejectCode()
+    {
+        SmartEnumTestSupport.VerifyInvalidCodeThrows<SampleValue>(SampleValue.FromCode);
+
+        Should.Throw<ShouldAssertException>(() =>
+            SmartEnumTestSupport.VerifyInvalidCodeThrows<SampleValue>(_ => SampleValue.First));
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742e54657374732f626561756f2e54657374537570706f72742e54657374732e637370726f6a"></a>
+
+### File: tests/TestSupport/beauo.TestSupport.Tests/beauo.TestSupport.Tests.csproj
+
+Lines: 1-13
+
+```text
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+	<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+	<PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+	<PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+  <ItemGroup>
+	<ProjectReference Include="..\beauo.TestSupport\beauo.TestSupport.csproj" />
+  </ItemGroup>
+</Project>
+
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742f4265686176696f7254657374537570706f72742e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport/BehaviorTestSupport.cs
+
+Lines: 1-45
+
+```text
+using Shouldly;
+
+namespace Test.Shared;
+
+public static class BehaviorTestSupport
+{
+    public static void VerifyCanProcessAll<TInput>(IEnumerable<TInput> inputs, Action<TInput> action)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(action);
+
+        foreach (TInput input in inputs)
+        {
+            Should.NotThrow(() => action(input), $"Action should accept input '{input}'.");
+        }
+    }
+
+    public static void VerifyResultsMatch<TInput, TExpected>(
+        IEnumerable<(TInput Input, TExpected Expected)> cases,
+        Func<TInput, TExpected> action)
+    {
+        ArgumentNullException.ThrowIfNull(cases);
+        ArgumentNullException.ThrowIfNull(action);
+
+        foreach ((TInput input, TExpected expected) in cases)
+        {
+            TExpected actual = action(input);
+            actual.ShouldBe(expected, $"Input: '{input}'.");
+        }
+    }
+
+    public static void VerifyInvalidValuesThrow<TInput, TException>(
+        IEnumerable<TInput> inputs,
+        Action<TInput> action)
+        where TException : Exception
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(action);
+
+        foreach (TInput input in inputs)
+        {
+            Should.Throw<TException>(() => action(input), $"Action should reject input '{input}'.");
+        }
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742f456e756d457874656e73696f6e54657374537570706f72742e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport/EnumExtensionTestSupport.cs
+
+Lines: 1-23
+
+```text
+using Shouldly;
+
+namespace Test.Shared;
+
+public static class EnumExtensionTestSupport
+{
+    public static void VerifyCanProcessAllKnown<TEnum>(Action<TEnum> action)
+        where TEnum : struct, Enum
+    {
+        foreach (TEnum value in Enum.GetValues<TEnum>())
+        {
+            Should.NotThrow(() => action(value));
+        }
+    }
+
+    public static void VerifyInvalidValueThrows<TEnum>(Action<TEnum> extension)
+        where TEnum : struct, Enum
+    {
+        var invalidValue = (TEnum)Enum.ToObject(typeof(TEnum), sbyte.MaxValue);
+        Enum.IsDefined(invalidValue).ShouldBeFalse();
+        Should.Throw<ArgumentOutOfRangeException>(() => extension(invalidValue));
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742f536d617274456e756d54657374537570706f72742e6373"></a>
+
+### File: tests/TestSupport/beauo.TestSupport/SmartEnumTestSupport.cs
+
+Lines: 1-26
+
+```text
+using Beauo.Types.Primitives;
+using Shouldly;
+
+namespace Test.Shared;
+
+public static class SmartEnumTestSupport
+{
+    public static void VerifyCanProcessAllKnown<TSmartEnum>(Action<TSmartEnum> action)
+        where TSmartEnum : SmartEnum<TSmartEnum>
+    {
+        foreach (TSmartEnum value in SmartEnum<TSmartEnum>.All)
+        {
+            Should.NotThrow(() => action(value), $"Action should accept '{value.Code}'.");
+        }
+    }
+
+    public static void VerifyInvalidCodeThrows<TSmartEnum>(Func<string, TSmartEnum> fromCode)
+        where TSmartEnum : SmartEnum<TSmartEnum>
+    {
+        string invalidCode = $"__invalid_{Guid.NewGuid():N}__";
+        SmartEnum<TSmartEnum>.TryFromCode(invalidCode, out _)
+            .ShouldBeFalse($"Generated code '{invalidCode}' must not be a known code.");
+
+        Should.Throw<ArgumentException>(() => fromCode(invalidCode), $"Code '{invalidCode}' should be rejected.");
+    }
+}
+```
+
+<a id="source-74657374732f54657374537570706f72742f626561756f2e54657374537570706f72742f626561756f2e54657374537570706f72742e637370726f6a"></a>
+
+### File: tests/TestSupport/beauo.TestSupport/beauo.TestSupport.csproj
+
+Lines: 1-17
+
+```text
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<AssemblyName>beauo.TestSupport</AssemblyName>
+	<RootNamespace>Test.Shared</RootNamespace>
+	<PackageId>beauo.TestSupport</PackageId>
+	<Version>1.0.0</Version>
+	<Authors>JHunter101</Authors>
+	<RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
+	<PackageLicenseExpression>MIT</PackageLicenseExpression>
+	<Description>Shared test support utilities for Beauo projects.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Shouldly" Version="4.3.0" />
+	<ProjectReference Include="..\..\..\beauo\beauo.csproj" />
+  </ItemGroup>
+</Project>
+
+```
+
+<a id="source-74657374732f626561756f2e54657374732f4f627365727661626c6553746f7265416374696f6e536f7572636554657374732e6373"></a>
+
+### File: tests/beauo.Tests/ObservableStoreActionSourceTests.cs
+
+Lines: 1-85
+
+```text
+using Beauo.Services.State;
+
+namespace Beauo.Tests;
+
+[TestClass]
+public sealed class ObservableStoreActionSourceTests
+{
+    private sealed class CounterStore : ObservableStore<int>
+    {
+        public CounterStore(int initial = 0) : base(initial)
+        {
+        }
+
+        public void Set(int value) => Commit(_ => value, "Set", $"Set to {value}");
+
+        public void ResetTo(int value, bool clearLog) => Reset(value, "Reset", $"Reset to {value}", clearLog);
+    }
+
+    [TestMethod]
+    public void CapturesCommitUndoAndResetExactlyOnceButNotNoOps()
+    {
+        var store = new CounterStore();
+        store.Set(1);
+        using var log = new SessionActionLog();
+        log.Connect(store);
+        store.Set(1);
+        store.Set(2);
+        Assert.IsTrue(store.Undo());
+        Assert.IsTrue(store.Undo());
+        Assert.IsFalse(store.Undo());
+        store.ResetTo(4, false);
+        store.ResetTo(5, true);
+
+        Assert.AreEqual(5, log.Entries.Count);
+        CollectionAssert.AreEqual(new[] { "Set", "Undo", "Undo", "Reset", "Reset" },
+            log.Entries.Select(x => x.Action).ToArray());
+        Assert.IsTrue(log.Entries[1].IsUndo);
+        Assert.AreEqual(store.Log[0], log.Entries[^1]);
+        Assert.AreEqual(5, store.State);
+        Assert.IsFalse(store.CanUndo);
+    }
+
+    [TestMethod]
+    public void ImportRestoresSnapshotWithoutReplayingHistory()
+    {
+        var original = new CounterStore();
+        original.Set(1);
+        original.Set(2);
+        PersistedStorePayload<int> saved = original.ExportSnapshot();
+        var target = new CounterStore();
+        using var log = new SessionActionLog();
+        var system = new ActionReporter();
+        log.Connect(target);
+        log.Connect(system);
+        system.Report("Weather", "Rain");
+        int changes = 0;
+        target.Changed += () => changes++;
+
+        target.ImportSnapshot(saved);
+        Assert.AreEqual(2, target.State);
+        CollectionAssert.AreEqual(saved.Log.ToArray(), target.Log.ToArray());
+        Assert.AreEqual(1, changes);
+        Assert.AreEqual(1, log.Entries.Count);
+        Assert.IsTrue(target.Undo());
+        Assert.AreEqual(1, target.State);
+        Assert.IsTrue(target.Undo());
+        Assert.AreEqual(0, target.State);
+        Assert.AreEqual(3, log.Entries.Count);
+        Assert.AreEqual("Weather", log.Entries[0].Action);
+    }
+
+    [TestMethod]
+    public void FailingActionSubscriberDoesNotSuppressStoreChangeNotification()
+    {
+        var store = new CounterStore();
+        int changes = 0;
+        store.ActionReported += _ => throw new InvalidOperationException("Subscriber failed");
+        store.Changed += () => changes++;
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => store.Set(1));
+        Assert.AreEqual(1, store.State);
+        Assert.AreEqual(1, store.Log.Count);
+        Assert.AreEqual(1, changes);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e54657374732f53656564656452616e646f6d54657374732e6373"></a>
+
+### File: tests/beauo.Tests/SeededRandomTests.cs
+
+Lines: 1-18
+
+```text
+using Beauo.Services.Random;
+
+namespace beauo.Tests;
+
+[TestClass]
+public sealed class SeededRandomTests
+{
+    [TestMethod]
+    public void SameSeedProducesSameSequence()
+    {
+        var first = new SeededRandom(42);
+        var second = new SeededRandom(42);
+        int[] firstValues = Enumerable.Range(0, 5).Select(_ => first.NextInt(0, 100)).ToArray();
+        int[] secondValues = Enumerable.Range(0, 5).Select(_ => second.NextInt(0, 100)).ToArray();
+
+        CollectionAssert.AreEqual(firstValues, secondValues);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e54657374732f53657373696f6e416374696f6e4c6f6754657374732e6373"></a>
+
+### File: tests/beauo.Tests/SessionActionLogTests.cs
+
+Lines: 1-104
+
+```text
+using Beauo.Services.State;
+
+namespace Beauo.Tests;
+
+[TestClass]
+public sealed class SessionActionLogTests
+{
+    [TestMethod]
+    public void ConnectedSourcesCaptureOnlyFutureReportsInOrder()
+    {
+        var player = new ActionReporter();
+        var system = new ActionReporter();
+        player.Report("Before", "Not captured");
+        using var log = new SessionActionLog();
+        int changes = 0;
+        log.Changed += () => changes++;
+        Assert.IsTrue(log.Connect(player));
+        Assert.IsFalse(log.Connect(player));
+        Assert.IsTrue(log.Connect(system));
+
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+        player.Report("Attack", "Player attacked");
+        system.Report("Weather", "Rain started");
+        DateTimeOffset after = DateTimeOffset.UtcNow;
+
+        Assert.AreEqual(2, log.Entries.Count);
+        Assert.AreEqual("Attack", log.Entries[0].Action);
+        Assert.AreEqual("Rain started", log.Entries[1].Summary);
+        Assert.IsFalse(log.Entries[0].IsUndo);
+        Assert.AreEqual(TimeSpan.Zero, log.Entries[0].Timestamp.Offset);
+        Assert.IsTrue(log.Entries[0].Timestamp >= before && log.Entries[0].Timestamp <= after);
+        Assert.AreEqual(2, changes);
+        Assert.IsTrue(log.Disconnect(player));
+        Assert.IsFalse(log.Disconnect(player));
+        player.Report("Ignored", "Disconnected");
+        Assert.AreEqual(2, log.Entries.Count);
+    }
+
+    [TestMethod]
+    public void ReportsValidateInputAndLogsAreIndependent()
+    {
+        var source = new ActionReporter();
+        using var first = new SessionActionLog();
+        using var second = new SessionActionLog();
+        first.Connect(source);
+        Assert.ThrowsExactly<ArgumentException>(() => source.Report(" ", "Summary"));
+        Assert.ThrowsExactly<ArgumentException>(() => source.Report("Action", ""));
+        source.Report("Action", "Summary");
+        Assert.AreEqual(1, first.Entries.Count);
+        Assert.AreEqual(0, second.Entries.Count);
+    }
+
+    [TestMethod]
+    public void RetainsNewestTenThousandAndClearNotifiesOnlyWhenNeeded()
+    {
+        var source = new ActionReporter();
+        using var log = new SessionActionLog();
+        log.Connect(source);
+        int changes = 0;
+        log.Changed += () => changes++;
+        for (int i = 0; i < 10_001; i++)
+        {
+            source.Report("Turn", i.ToString());
+        }
+
+        var snapshot = log.Entries;
+        Assert.AreEqual(10_000, snapshot.Count);
+        Assert.AreEqual("1", snapshot[0].Summary);
+        Assert.AreEqual("10000", snapshot[^1].Summary);
+        log.Clear();
+        log.Clear();
+        Assert.AreEqual(0, log.Entries.Count);
+        Assert.AreEqual(10_000, snapshot.Count);
+        Assert.AreEqual(10_002, changes);
+    }
+
+    [TestMethod]
+    public void DisposeDisconnectsAndRejectsMutations()
+    {
+        var source = new ActionReporter();
+        var log = new SessionActionLog();
+        log.Connect(source);
+        log.Dispose();
+        source.Report("After", "Not captured");
+        Assert.ThrowsExactly<ObjectDisposedException>(() => log.Connect(source));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => log.Disconnect(source));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => log.Clear());
+    }
+
+    [TestMethod]
+    public void ConcurrentReportsAndReadsDoNotLoseEntries()
+    {
+        var source = new ActionReporter();
+        using var log = new SessionActionLog();
+        log.Connect(source);
+        Parallel.For(0, 1000, i =>
+        {
+            source.Report("Action", i.ToString());
+            _ = log.Entries.Count;
+        });
+        Assert.AreEqual(1000, log.Entries.Count);
+        Assert.AreEqual(1000, log.Entries.Select(x => x.Summary).Distinct().Count());
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e54657374732f626561756f2e54657374732e637370726f6a"></a>
+
+### File: tests/beauo.Tests/beauo.Tests.csproj
+
+Lines: 1-14
+
+```text
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\beauo\beauo.csproj" />
+    <ProjectReference Include="..\TestSupport\beauo.TestSupport\beauo.TestSupport.csproj" />
+  </ItemGroup>
+</Project>
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f416374696f6e4c6f6754657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ActionLogTests.cs
+
+Lines: 1-89
+
+```text
+using Beauo.Components.Feedback;
+using Beauo.Services.State;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ActionLogTests
+{
+    [TestMethod]
+    public void RendersEntriesInOrderAndEncodesText()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        using var log = new SessionActionLog();
+        var source = new ActionReporter();
+        log.Connect(source);
+        IRenderedComponent<ActionLog> component = context.Render<ActionLog>(p => p.Add(x => x.Log, log));
+        StringAssert.Contains(component.Markup, "No actions yet");
+        source.Report("Attack", "<goblin>");
+        source.Report("Weather", "Rain");
+        component.WaitForAssertion(() => Assert.AreEqual(2, component.FindAll("[data-action-entry]").Count));
+        IReadOnlyList<AngleSharp.Dom.IElement> entries = component.FindAll("[data-action-entry]");
+        StringAssert.Contains(entries[0].TextContent, "<goblin>");
+        Assert.IsNull(entries[0].QuerySelector("goblin"));
+        StringAssert.Contains(entries[1].TextContent, "Rain");
+        Assert.IsNotNull(entries[0].QuerySelector("time[datetime]"));
+    }
+
+    [TestMethod]
+    public void ReplacingLogStopsObservingPreviousLog()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        using var first = new SessionActionLog();
+        using var second = new SessionActionLog();
+        var one = new ActionReporter();
+        var two = new ActionReporter();
+        first.Connect(one);
+        second.Connect(two);
+        IRenderedComponent<ActionLog> component = context.Render<ActionLog>(p => p.Add(x => x.Log, first));
+        one.Report("First", "Old log");
+        component.WaitForAssertion(() => StringAssert.Contains(component.Markup, "Old log"));
+        component.Render(p => p.Add(x => x.Log, second));
+        one.Report("Ignored", "Stale log");
+        two.Report("Second", "New log");
+        component.WaitForAssertion(() => StringAssert.Contains(component.Markup, "New log"));
+        Assert.IsFalse(component.Markup.Contains("Old log"));
+        Assert.IsFalse(component.Markup.Contains("Stale log"));
+    }
+
+    [TestMethod]
+    public async Task DisposedComponentStopsObservingLog()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        using var log = new SessionActionLog();
+        var source = new ActionReporter();
+        log.Connect(source);
+        IRenderedComponent<ActionLog> component = context.Render<ActionLog>(p => p.Add(x => x.Log, log));
+        await component.Instance.DisposeAsync();
+        source.Report("Ignored", "After disposal");
+        Assert.IsFalse(component.Markup.Contains("After disposal"));
+    }
+
+    [TestMethod]
+    public void FullHistoryDisplaysNewestEntriesAfterEviction()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        using var log = new SessionActionLog();
+        var source = new ActionReporter();
+        log.Connect(source);
+        for (int i = 0; i < 10_000; i++)
+        {
+            source.Report("Turn", i.ToString());
+        }
+
+        IRenderedComponent<ActionLog> component = context.Render<ActionLog>(p => p.Add(x => x.Log, log));
+        source.Report("Turn", "10000");
+        component.WaitForAssertion(() =>
+        {
+            IReadOnlyList<AngleSharp.Dom.IElement> entries = component.FindAll("[data-action-entry]");
+            Assert.AreEqual(10_000, entries.Count);
+            Assert.AreEqual("Turn 1", entries[0].QuerySelector("span")!.TextContent);
+            Assert.AreEqual("Turn 10000", entries[^1].QuerySelector("span")!.TextContent);
+        }, TimeSpan.FromSeconds(30));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f416c65727454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/AlertTests.cs
+
+Lines: 1-53
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class AlertTests
+{
+    [TestMethod]
+    public void AlertRendersSeverityTitleAndContent()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Severity, ToastSeverity.Warning)
+            .Add(x => x.Title, "Review required")
+            .AddChildContent("<p>Check the submitted values.</p>"));
+
+        Assert.IsNotNull(alert.Find(".alert.warning"));
+        Assert.AreEqual("Review required", alert.Find(".alert-title").TextContent.Trim());
+        StringAssert.Contains(alert.Find(".alert-content").TextContent, "Check the submitted values.");
+        Assert.AreEqual("polite", alert.Find("[role=status]").GetAttribute("aria-live"));
+    }
+
+    [TestMethod]
+    public void ErrorAlertUsesAssertiveAnnouncement()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Severity, ToastSeverity.Error)
+            .AddChildContent("Payment failed."));
+
+        Assert.IsNotNull(alert.Find("[role=alert][aria-live=assertive]"));
+    }
+
+    [TestMethod]
+    public void DismissibleAlertCallsCallbackAndDisappears()
+    {
+        using var context = new BunitContext();
+        bool dismissed = false;
+
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Dismissible, true)
+            .Add(x => x.OnDismiss, () => dismissed = true)
+            .AddChildContent("Temporary message."));
+
+        alert.Find("button").Click();
+
+        Assert.IsTrue(dismissed);
+        Assert.AreEqual(0, alert.FindAll(".alert").Count);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f416e696d6174696f6e5772617070657254657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/AnimationWrapperTests.cs
+
+Lines: 1-268
+
+```text
+using System.Globalization;
+using Beauo.Components.Animation;
+using Beauo.Components.Animations;
+using Bunit;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class AnimationWrapperTests
+{
+    [TestMethod]
+    public async Task CompletionWaitsForBrowserInsteadOfElapsedDuration()
+    {
+        using var context = new BunitContext();
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/animation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        JSRuntimeInvocationHandler<string> observation = module.Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<FlipWrapper> component = context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.Zero)
+            .Add(x => x.OnAnimationComplete, () => completed.TrySetResult()));
+
+        await Task.Delay(350);
+        Assert.IsTrue(component.Find("div").ClassList.Contains("active"));
+        Assert.IsFalse(completed.Task.IsCompleted);
+        observation.SetResult("completed");
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        component.WaitForAssertion(() => Assert.IsFalse(component.Find("div").ClassList.Contains("active")));
+    }
+
+    [TestMethod]
+    public void CancelledAnimationSettlesWithoutCompletionCallback()
+    {
+        using var context = new BunitContext();
+        JSRuntimeInvocationHandler<string> observation = SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        int completions = 0;
+        IRenderedComponent<ShakeWrapper> component = context.Render<ShakeWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.OnAnimationComplete, () => completions++));
+
+        observation.SetResult("cancelled");
+        component.WaitForAssertion(() => Assert.IsFalse(component.Find("div").ClassList.Contains("active")));
+        Assert.AreEqual(0, completions);
+    }
+
+    [TestMethod]
+    public async Task FlipIgnoresTriggersReceivedDuringAnimation() => await VerifyBusyTriggerIsIgnored<FlipWrapper>();
+
+    [TestMethod]
+    public async Task ShakeIgnoresTriggersReceivedDuringAnimation() => await VerifyBusyTriggerIsIgnored<ShakeWrapper>();
+
+    [TestMethod]
+    public async Task NewTriggerAfterCompletionStartsAnotherAnimation()
+    {
+        using var context = new BunitContext();
+        BunitJSModuleInterop module = SetupAnimation(context);
+        JSRuntimeInvocationHandler<string> observation = module.Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        int completions = 0;
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<FlipWrapper> component = context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(20))
+            .Add(x => x.OnAnimationComplete, () =>
+            {
+                if (++completions == 1)
+                {
+                    first.TrySetResult();
+                }
+                else
+                {
+                    second.TrySetResult();
+                }
+            }));
+
+        observation.SetResult("completed");
+        await first.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        JSRuntimeInvocationHandler<string> next = module.Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        component.Render(parameters => parameters.Add(x => x.AnimationToken, 2));
+        Assert.IsTrue(component.Find("div").ClassList.Contains("active"));
+        next.SetResult("completed");
+        await second.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.AreEqual(2, completions);
+    }
+
+    [TestMethod]
+    public void AnimationTimingsUseCssCompatibleNumbers()
+    {
+        CultureInfo previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            using var context = new BunitContext();
+            IRenderedComponent<FlipWrapper> component = context.Render<FlipWrapper>(parameters => parameters
+                .Add(x => x.Duration, TimeSpan.FromMilliseconds(12.5))
+                .Add(x => x.Stagger, TimeSpan.FromMilliseconds(2.5))
+                .Add(x => x.Index, 1));
+
+            var style = component.Find("div").GetAttribute("style");
+            StringAssert.Contains(style, "--flip-duration: 12.5ms");
+            StringAssert.Contains(style, "--flip-stagger-delay: 2.5ms");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
+    [TestMethod]
+    public void NegativeTimingValuesAreRejected()
+    {
+        using var context = new BunitContext();
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(-1))));
+    }
+
+    [TestMethod]
+    public void ActiveRunKeepsItsOriginalTimingWhenParametersChange()
+    {
+        using var context = new BunitContext();
+        SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        IRenderedComponent<FlipWrapper> component = context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(500))
+            .Add(x => x.Stagger, TimeSpan.FromMilliseconds(50))
+            .Add(x => x.Index, 2));
+
+        component.Render(parameters => parameters
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(100))
+            .Add(x => x.Stagger, TimeSpan.FromMilliseconds(10))
+            .Add(x => x.Index, 1));
+
+        var style = component.Find("div").GetAttribute("style");
+        StringAssert.Contains(style, "--flip-duration: 500ms");
+        StringAssert.Contains(style, "--flip-stagger-delay: 100ms");
+    }
+
+    [TestMethod]
+    public void UntargetedTokenStartsWhenComponentBecomesTargeted()
+    {
+        using var context = new BunitContext();
+        SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        IRenderedComponent<ShakeWrapper> component = context.Render<ShakeWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.IsTarget, false));
+
+        Assert.IsFalse(component.Find("div").ClassList.Contains("active"));
+        component.Render(parameters => parameters.Add(x => x.IsTarget, true));
+        Assert.IsTrue(component.Find("div").ClassList.Contains("active"));
+    }
+
+    [TestMethod]
+    public async Task BusyTriggerIsIgnoredEvenIfTargetChanges()
+    {
+        using var context = new BunitContext();
+        JSRuntimeInvocationHandler<string> observation = SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<ShakeWrapper> component = context.Render<ShakeWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(20))
+            .Add(x => x.OnAnimationComplete, () => completed.TrySetResult()));
+
+        component.Render(parameters => parameters
+            .Add(x => x.AnimationToken, 2)
+            .Add(x => x.IsTarget, false));
+        observation.SetResult("completed");
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        component.Render(parameters => parameters.Add(x => x.IsTarget, true));
+
+        Assert.IsFalse(component.Find("div").ClassList.Contains("active"));
+    }
+
+    [TestMethod]
+    public async Task CompletionCallbackFailureReachesRenderer()
+    {
+        using var context = new BunitContext();
+        JSRuntimeInvocationHandler<string> observation = SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        var failure = new InvalidOperationException("Completion failed");
+        context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.Zero)
+            .Add(x => x.OnAnimationComplete, () => throw failure));
+
+        observation.SetResult("completed");
+        Exception reported = await context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.AreSame(failure, reported);
+    }
+
+    [TestMethod]
+    public async Task DisposingDuringAnimationDoesNotInvokeCompletion()
+    {
+        using var context = new BunitContext();
+        JSRuntimeInvocationHandler<string> observation = SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        int completions = 0;
+        context.Render<FlipWrapper>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(20))
+            .Add(x => x.OnAnimationComplete, () => completions++));
+
+        await context.DisposeComponentsAsync();
+        observation.SetResult("completed");
+        await Task.Yield();
+
+        Assert.AreEqual(0, completions);
+    }
+
+    [TestMethod]
+    public void CustomEffectUsesTheSameTriggerAndTimingContract()
+    {
+        using var context = new BunitContext();
+        SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        IRenderedComponent<CustomEffect> component = context.Render<CustomEffect>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(125)));
+
+        Assert.IsTrue(component.Find("div").ClassList.Contains("active"));
+        StringAssert.Contains(component.Find("div").GetAttribute("style"), "--custom-duration: 125ms");
+    }
+
+    private sealed class CustomEffect : AnimationWrapperBase
+    {
+        protected override string AnimationName => "custom";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", ActiveClass?.ToString());
+            builder.AddAttribute(2, "style", WrapperStyle);
+            builder.AddElementReferenceCapture(3, element => AnimationElement = element);
+            builder.AddContent(4, ChildContent);
+            builder.CloseElement();
+        }
+    }
+
+    private static BunitJSModuleInterop SetupAnimation(BunitContext context)
+    {
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/animation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        return module;
+    }
+
+    private static async Task VerifyBusyTriggerIsIgnored<T>() where T : AnimationWrapperBase
+    {
+        using var context = new BunitContext();
+        JSRuntimeInvocationHandler<string> observation = SetupAnimation(context).Setup<string>(invocation => invocation.Identifier == "waitForAnimation");
+        int completions = 0;
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<T> component = context.Render<T>(parameters => parameters
+            .Add(x => x.AnimationToken, 1)
+            .Add(x => x.Duration, TimeSpan.FromMilliseconds(20))
+            .Add(x => x.OnAnimationComplete, () =>
+            {
+                completions++;
+                completed.TrySetResult();
+            }));
+
+        Assert.IsTrue(component.Find("div").ClassList.Contains("active"));
+        component.Render(parameters => parameters.Add(x => x.AnimationToken, 2));
+        observation.SetResult("completed");
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+        component.Render();
+        Assert.IsFalse(component.Find("div").ClassList.Contains("active"));
+        Assert.AreEqual(1, completions);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f417373656d626c7954797065466f7277617264696e6754657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/AssemblyTypeForwardingTests.cs
+
+Lines: 1-41
+
+```text
+using Beauo.Components.Core;
+using Beauo.Services.Random;
+using Beauo.Services.Serialization;
+using Beauo.Services.State;
+using Beauo.Types.Collections;
+using Beauo.Types.Primitives;
+
+namespace beauo.style.Tests;
+
+[TestClass]
+public sealed class AssemblyTypeForwardingTests
+{
+    [TestMethod]
+    public void MovedPublicTypesAreForwardedFromBeauoAssembly()
+    {
+        Type[] forwardedTypes = typeof(BeauoReactiveComponent).Assembly.GetForwardedTypes();
+        Type[] expectedTypes =
+        [
+            typeof(Bag<>),
+            typeof(Deck<>),
+            typeof(CodeRegistry<>),
+            typeof(ICodeDisplayable),
+            typeof(SmartEnum<>),
+            typeof(IRandomSource),
+            typeof(RandomSourceExtensions),
+            typeof(SeededRandom),
+            typeof(SmartEnumJsonConverterFactory),
+            typeof(IStateNotifier),
+            typeof(IStatePersistence<>),
+            typeof(PersistedStorePayload<>),
+            typeof(LogEntry),
+            typeof(ObservableStore<>),
+            typeof(PendingItem<,>)
+        ];
+
+        foreach (Type expectedType in expectedTypes)
+        {
+            CollectionAssert.Contains(forwardedTypes, expectedType);
+        }
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f42726561646372756d6254657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/BreadcrumbTests.cs
+
+Lines: 1-63
+
+```text
+using Beauo.Components;
+using Beauo.Components.Layout;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class BreadcrumbTests
+{
+    [TestMethod]
+    public void LongPathShowsFirstAndLastItemsWithCollapsedMiddle()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Breadcrumb> component = context.Render<Breadcrumb>(parameters => parameters
+            .Add(breadcrumb => breadcrumb.Label, "Page location")
+            .Add(breadcrumb => breadcrumb.Items, Path())
+            .Add(breadcrumb => breadcrumb.MaxVisibleItems, 4));
+
+        CollectionAssert.AreEqual(new[] { "Home", "Laptops" },
+            component.FindAll("a").Select(link => link.TextContent.Trim()).ToArray());
+        Assert.AreEqual(1, component.FindAll("button[aria-expanded='false']").Count);
+        Assert.IsTrue(component.Find("[aria-current='page']").TextContent.Contains("Model Z"));
+    }
+
+    [TestMethod]
+    public void ActivatingCollapsedItemsRevealsTheWholePath()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Breadcrumb> component = context.Render<Breadcrumb>(parameters => parameters
+            .Add(breadcrumb => breadcrumb.Label, "Page location")
+            .Add(breadcrumb => breadcrumb.Items, Path())
+            .Add(breadcrumb => breadcrumb.MaxVisibleItems, 4));
+
+        component.Find("button[aria-expanded='false']").Click();
+
+        CollectionAssert.AreEqual(new[] { "Home", "Products", "Computers", "Laptops" },
+            component.FindAll("a").Select(link => link.TextContent.Trim()).ToArray());
+        Assert.AreEqual("true", component.Find("button[aria-expanded='true']").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void ShortPathDoesNotShowCollapseControlAndMarksCurrentPage()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Breadcrumb> component = context.Render<Breadcrumb>(parameters => parameters
+            .Add(breadcrumb => breadcrumb.Label, "Page location")
+            .Add(breadcrumb => breadcrumb.Items, Path().Take(3).ToArray()));
+
+        Assert.AreEqual(0, component.FindAll("button").Count);
+        CollectionAssert.AreEqual(new[] { "Home", "Products" },
+            component.FindAll("a").Select(link => link.TextContent.Trim()).ToArray());
+        Assert.AreEqual("page", component.Find("[aria-current]").GetAttribute("aria-current"));
+    }
+
+    private static IReadOnlyList<BreadcrumbItem> Path()
+    => [
+        new("Home", "/"),
+        new("Products", "/products"),
+        new("Computers", "/products/computers"),
+        new("Laptops", "/products/computers/laptops"),
+        new("Model Z", "/products/computers/laptops/model-z")
+    ];
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f427574746f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ButtonTests.cs
+
+Lines: 1-100
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Bunit;
+using Bunit.Rendering;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ButtonTests
+{
+    [TestMethod]
+    public void AdditionalActionsOpenAndSelectionClosesWithoutInvokingPrimaryAction()
+    {
+        using var context = new BunitContext();
+        int primaryClicks = 0;
+        int secondaryClicks = 0;
+        RenderFragment actions = builder =>
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "type", "button");
+            builder.AddAttribute(2, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => secondaryClicks++));
+            builder.AddContent(3, "Save a copy");
+            builder.CloseElement();
+        };
+        IRenderedComponent<ContainerFragment> component = context.Render(builder =>
+        {
+            builder.OpenComponent<Button>(0);
+            builder.AddAttribute(1, "Text", "Save");
+            builder.AddAttribute(2, "OnClick", EventCallback.Factory.Create<MouseEventArgs>(this, () => primaryClicks++));
+            builder.AddAttribute(3, "AdditionalActions", actions);
+            builder.CloseComponent();
+        });
+
+        Assert.AreEqual(0, component.FindAll("button").Count(button => button.TextContent.Trim() == "Save a copy"));
+        IElement toggle = component.Find("button[aria-expanded]");
+        Assert.AreEqual("false", toggle.GetAttribute("aria-expanded"));
+        toggle.Click();
+        Assert.AreEqual("true", component.Find("button[aria-expanded]").GetAttribute("aria-expanded"));
+        component.FindAll("button").Single(button => button.TextContent.Trim() == "Save a copy").Click();
+        Assert.AreEqual(1, secondaryClicks);
+        Assert.AreEqual(0, primaryClicks);
+        Assert.AreEqual("false", component.Find("button[aria-expanded]").GetAttribute("aria-expanded"));
+        component.FindAll("button").Single(button => button.TextContent.Trim() == "Save").Click();
+        Assert.AreEqual(1, primaryClicks);
+    }
+
+    [TestMethod]
+    public void ButtonWithoutAdditionalActionsKeepsSinglePrimaryButton()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Submit")
+            .Add(button => button.Type, "submit"));
+
+        Assert.AreEqual(1, component.FindAll("button").Count);
+        Assert.AreEqual("submit", component.Find("button").GetAttribute("type"));
+        Assert.AreEqual(0, component.FindAll("[aria-expanded]").Count);
+    }
+
+    [TestMethod]
+    public void EscapeAndOutsideClickCloseTheActions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Save")
+            .Add(button => button.AdditionalActionsLabel, "More save actions")
+            .Add(button => button.AdditionalActions, builder => builder.AddMarkupContent(0, "<button type='button'>Copy</button>")));
+
+        component.Find("button[aria-expanded]").Click();
+        IElement toggle = component.Find("button[aria-expanded]");
+        Assert.AreEqual("More save actions", toggle.GetAttribute("aria-label"));
+        Assert.AreEqual(toggle.GetAttribute("aria-controls"), component.Find("[role=group]").Id);
+        component.Find("[role=group] button").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        Assert.AreEqual("false", component.Find("button[aria-expanded]").GetAttribute("aria-expanded"));
+        component.Find("button[aria-expanded]").Click();
+        component.Find(".action-backdrop").Click();
+        Assert.AreEqual("false", component.Find("button[aria-expanded]").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void DisablingOrLoadingClosesAndDisablesBothButtons()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Save")
+            .Add(button => button.AdditionalActions, builder => builder.AddMarkupContent(0, "<button type='button'>Copy</button>")));
+
+        component.Find("button[aria-expanded]").Click();
+        component.Render(parameters => parameters.Add(button => button.IsDisabled, true));
+        Assert.AreEqual(2, component.FindAll("button:disabled").Count);
+        Assert.AreEqual("false", component.Find("button[aria-expanded]").GetAttribute("aria-expanded"));
+        Assert.AreEqual(0, component.FindAll("[role=group]").Count);
+        component.Render(parameters => parameters.Add(button => button.IsDisabled, false).Add(button => button.IsLoading, true));
+        Assert.AreEqual(2, component.FindAll("button:disabled").Count);
+        Assert.AreEqual("true", component.Find("button[aria-busy]").GetAttribute("aria-busy"));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f446174615461626c6554657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/DataTableTests.cs
+
+Lines: 1-145
+
+```text
+using Beauo.Components.Data;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+
+namespace beauo.style.Tests;
+
+[TestClass]
+public sealed class DataTableTests
+{
+    [TestMethod]
+    public void RendersItemsAndCustomCellContent()
+    {
+        using var context = new BunitContext();
+        Person[] people = new[]
+        {
+            new Person("Ada", "Active"),
+            new Person("Grace", "Away")
+        };
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.SortSelector), (Person person) => person.Name);
+                builder.CloseComponent();
+
+                builder.OpenComponent<DataTableColumn<Person>>(3);
+                builder.AddAttribute(4, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.CellTemplate),
+                    (RenderFragment<Person>)(person => cellBuilder => cellBuilder.AddContent(0, $"<{person.Status}>")));
+                builder.CloseComponent();
+            }));
+
+        CollectionAssert.AreEqual(
+            new[] { "Name", "Status" },
+            component.FindAll("th").Select(header => header.TextContent.Trim()).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "Ada", "<Active>", "Grace", "<Away>" },
+            component.FindAll("tbody td").Select(cell => cell.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void FieldSelectorSupportsSortingAndDisplayWithoutSortSelector()
+    {
+        using var context = new BunitContext();
+        Person[] people = new[]
+        {
+            new Person("Grace", "Away"),
+            new Person("Ada", "Active")
+        };
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+            }));
+
+        component.Find("th button").Click();
+
+        CollectionAssert.AreEqual(
+            new[] { "Ada", "Grace" },
+            component.FindAll("tbody td").Select(cell => cell.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void SortButtonRaisesControlledSortState()
+    {
+        using var context = new BunitContext();
+        DataTableSortState? sort = null;
+        Person[] people = new[] { new Person("Grace", "Away"), new Person("Ada", "Active") };
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.SortChanged, (DataTableSortState? value) => sort = value)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.SortKey), "name");
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.SortSelector), (Person person) => person.Name);
+                builder.AddAttribute(4, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+            }));
+
+        component.Find("th button").Click();
+
+        Assert.IsNotNull(sort);
+        Assert.AreEqual("name", sort.ColumnKey);
+        Assert.AreEqual(DataTableSortDirection.Ascending, sort.Direction);
+        Assert.AreEqual("ascending", component.Find("th").GetAttribute("aria-sort"));
+    }
+
+    [TestMethod]
+    public void MultipleSelectionAddsAndRemovesSelectedItems()
+    {
+        using var context = new BunitContext();
+        IReadOnlyCollection<Person>? selected = null;
+        Person[] people = new[] { new Person("Ada", "Active"), new Person("Grace", "Away") };
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.SelectionMode, DataTableSelectionMode.Multiple)
+            .Add(table => table.SelectedItems, System.Array.Empty<Person>())
+            .Add(table => table.SelectedItemsChanged, (IReadOnlyCollection<Person> value) => selected = value)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.SortSelector), (Person person) => person.Name);
+                builder.CloseComponent();
+            }));
+
+        component.FindAll("tbody input[type='checkbox']").First().Change(true);
+
+        Assert.IsNotNull(selected);
+        CollectionAssert.AreEqual(new[] { people[0] }, selected.ToArray());
+    }
+
+    [TestMethod]
+    public void EmptyContentIsRenderedWhenThereAreNoItems()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, System.Array.Empty<Person>())
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.CloseComponent();
+            })
+            .Add(table => table.EmptyContent, builder => builder.AddContent(0, "No people found.")));
+
+        Assert.AreEqual("No people found.", component.Find("tbody td").TextContent.Trim());
+        Assert.AreEqual("1", component.Find("tbody td").GetAttribute("colspan"));
+    }
+
+    private sealed record Person(string Name, string Status);
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f4469616c6f6754657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/DialogTests.cs
+
+Lines: 1-78
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class DialogTests
+{
+    [TestMethod]
+    public void DialogRendersTitleBodyAndFooterAndCloseReportsClosed()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        bool open = true;
+        IRenderedComponent<Dialog> component = context.Render<Dialog>(parameters => parameters
+            .Add(x => x.Open, open)
+            .Add(x => x.Title, "Profile")
+            .Add(x => x.OpenChanged, value => open = value)
+            .Add(x => x.ChildContent, builder => builder.AddMarkupContent(0, "<p>Profile details</p>"))
+            .Add(x => x.FooterContent, builder => builder.AddMarkupContent(0, "<button type=\"button\">Save</button>")));
+
+        Assert.IsNotNull(component.Find("dialog[open]"));
+        Assert.AreEqual("Profile", component.Find("h2").TextContent);
+        StringAssert.Contains(component.Find(".dialog-body").TextContent, "Profile details");
+        Assert.AreEqual("Save", component.Find(".dialog-footer button").TextContent);
+
+        component.Find("button.dialog-close").Click();
+        Assert.IsFalse(open);
+    }
+
+    [TestMethod]
+    public void AlertDialogSeparatesCancelAndConfirmActions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        int cancelCount = 0;
+        int confirmCount = 0;
+        IRenderedComponent<AlertDialog> component = context.Render<AlertDialog>(parameters => parameters
+            .Add(x => x.Open, true)
+            .Add(x => x.Title, "Delete project?")
+            .Add(x => x.Description, "This action cannot be undone.")
+            .Add(x => x.ConfirmText, "Delete")
+            .Add(x => x.IsDestructive, true)
+            .Add(x => x.OnCancel, EventCallback.Factory.Create(this, () => cancelCount++))
+            .Add(x => x.OnConfirm, EventCallback.Factory.Create(this, () => confirmCount++)));
+
+        Assert.AreEqual("alertdialog", component.Find("dialog").GetAttribute("role"));
+        StringAssert.Contains(component.Find(".dialog-body").TextContent, "This action cannot be undone.");
+
+        component.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click();
+        Assert.AreEqual(1, cancelCount);
+        Assert.AreEqual(0, confirmCount);
+
+        component.FindAll("button").Single(button => button.TextContent.Trim() == "Delete").Click();
+        Assert.AreEqual(1, confirmCount);
+    }
+
+    [TestMethod]
+    public void DrawerUsesRequestedPlacementAndCloseReportsClosed()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        bool open = true;
+        IRenderedComponent<Drawer> component = context.Render<Drawer>(parameters => parameters
+            .Add(x => x.Open, open)
+            .Add(x => x.Title, "Filters")
+            .Add(x => x.Placement, DrawerPlacement.Left)
+            .Add(x => x.OpenChanged, value => open = value)
+            .Add(x => x.ChildContent, builder => builder.AddMarkupContent(0, "<p>Filter options</p>")));
+
+        Assert.IsNotNull(component.Find("dialog.drawer.left[open]"));
+        StringAssert.Contains(component.Find(".drawer-body").TextContent, "Filter options");
+
+        component.Find("button.dialog-close").Click();
+        Assert.IsFalse(open);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f446f63756d656e746174696f6e5369746554657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/DocumentationSiteTests.cs
+
+Lines: 1-632
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Web.Client;
+using Web.Client.Components.Documentation;
+using Web.Client.Layout;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class DocumentationSiteTests
+{
+    [TestMethod]
+    public void LayoutProvidesAccessibleNavigationAndMainContent()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
+            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
+
+        AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
+        Assert.IsNotNull(navigation.QuerySelector("a[href='./']"));
+        Assert.AreEqual("Page heading", layout.Find("main").TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void SidebarComponentLinksAreRelativeToTheApplicationBase()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
+            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
+
+        AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
+        AngleSharp.Dom.IElement? componentLink = navigation.QuerySelector("a[href$='components/forms/input']");
+
+        Assert.IsNotNull(componentLink);
+        Assert.AreEqual("components/forms/input", componentLink.GetAttribute("href"));
+        Assert.AreEqual(0, navigation.QuerySelectorAll("a[href^='/']").Length);
+    }
+
+    [TestMethod]
+    public void LayoutRenders61UniqueComponentLinksGroupedByFamily()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
+            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
+
+        AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
+        AngleSharp.Dom.IElement[] componentLinks = navigation.QuerySelectorAll("a[href^='components/']")
+            .Where(link => link.GetAttribute("href")!.Split('/').Length == 3)
+            .ToArray();
+        string?[] componentHrefs = componentLinks.Select(link => link.GetAttribute("href")).ToArray();
+
+        Assert.AreEqual(61, componentLinks.Length);
+        Assert.AreEqual(61, componentHrefs.Distinct().Count());
+        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-panel-group");
+        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-panel");
+        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-handle");
+        CollectionAssert.Contains(componentHrefs, "components/forms/multi-select");
+        CollectionAssert.Contains(componentHrefs, "components/layout/breadcrumb");
+        CollectionAssert.Contains(componentHrefs, "components/layout/scroll-area");
+        CollectionAssert.Contains(componentHrefs, "components/layout/accordion");
+        CollectionAssert.Contains(componentHrefs, "components/layout/content-panel");
+        CollectionAssert.Contains(componentHrefs, "components/layout/header-panel");
+        CollectionAssert.Contains(componentHrefs, "components/layout/panel-group");
+        CollectionAssert.Contains(componentHrefs, "components/actions/button");
+        CollectionAssert.Contains(componentHrefs, "components/actions/button-group");
+        CollectionAssert.Contains(componentHrefs, "components/actions/toggle-button");
+        CollectionAssert.Contains(componentHrefs, "components/forms/switch");
+        CollectionAssert.Contains(componentHrefs, "components/forms/form-label");
+        CollectionAssert.Contains(componentHrefs, "components/feedback/alert");
+        CollectionAssert.Contains(componentHrefs, "components/feedback/tooltip");
+        CollectionAssert.Contains(componentHrefs, "components/data/data-table-column");
+        Assert.IsNotNull(navigation.QuerySelector("a[href='components/styling']"));
+        StringAssert.Contains(navigation.TextContent, "Actions");
+        StringAssert.Contains(navigation.TextContent, "Button");
+    }
+
+    [TestMethod]
+    public void SidebarMarksOnlyTheCurrentComponentLinkActive()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
+            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Input</h1>")));
+        string?[] activeComponentHrefs = layout.FindAll("nav a.active[href^='components/']")
+            .Where(link => link.GetAttribute("href")!.Split('/').Length == 3)
+            .Select(link => link.GetAttribute("href"))
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[] { "components/forms/input" }, activeComponentHrefs);
+    }
+
+    [TestMethod]
+    public void VisualsFamilyPageLinksToReferencesWithoutExamples()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Graphics and shapes", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement main = app.Find("main");
+        CollectionAssert.AreEquivalent(
+            new[] { "components/visuals/shape", "components/visuals/svg-icon" },
+            main.QuerySelectorAll("a[href^='components/visuals/']")
+                .Select(link => link.GetAttribute("href"))
+                .ToArray());
+        Assert.AreEqual(0, main.QuerySelectorAll(".component-example").Length);
+    }
+
+    [TestMethod]
+    public void DocumentationFamilyPageLinksToReferencesWithoutExamples()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Release components", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement main = app.Find("main");
+        CollectionAssert.AreEquivalent(
+            new[] { "components/documentation/release", "components/documentation/release-notes-timeline" },
+            main.QuerySelectorAll("a[href^='components/documentation/']")
+                .Select(link => link.GetAttribute("href"))
+                .ToArray());
+        Assert.AreEqual(0, main.QuerySelectorAll(".component-example").Length);
+    }
+
+    [TestMethod]
+    public void EveryCatalogComponentRouteRendersItsOwnExample()
+    {
+        foreach (ComponentNavigationItem? component in ComponentNavigation.Groups.SelectMany(group => group.Components))
+        {
+            using var context = new BunitContext();
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            context.Services.AddBeauoToasts();
+            context.Services.GetRequiredService<NavigationManager>().NavigateTo(component.Href);
+
+            IRenderedComponent<App> app = context.Render<App>();
+            app.WaitForAssertion(() => Assert.AreEqual(component.Name, app.Find("h1").TextContent.Trim()));
+            Assert.IsTrue(app.FindAll("main .component-example").Count > 0, component.Href);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("/components/layout/accordion", "Accordion")]
+    [DataRow("/components/layout/content-panel", "ContentPanel")]
+    [DataRow("/components/layout/header-panel", "HeaderPanel")]
+    [DataRow("/components/layout/panel-group", "PanelGroup")]
+    public void PanelReferencePagesAreReachable(string route, string title)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual(title, app.Find("h1").TextContent.Trim()));
+        Assert.IsTrue(app.FindAll("main code").Count > 0);
+    }
+
+    [TestMethod]
+    public void AccordionReferenceExampleIsInteractive()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/accordion");
+        IRenderedComponent<App> app = context.Render<App>();
+        AngleSharp.Dom.IElement button = app.Find("#accordion-example button");
+        Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
+        button.Click();
+        Assert.AreEqual("true", app.Find("#accordion-example button").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    [DataRow("/components/actions/toggle-button", "ToggleButton", "#toggle-button-example button", "Bold: on")]
+    [DataRow("/components/actions/button-group", "ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
+    [DataRow("/components/forms/switch", "Switch", "#switch-example input[role=switch]", "Notifications: off")]
+    public void SelectionControlReferenceExamplesAreInteractive(string route, string title, string selector, string expected)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual(title, app.Find("h1").TextContent.Trim()));
+
+        if (title == "ButtonGroup")
+        {
+            app.FindAll("#button-group-example input[type=radio]")[1].Change(true);
+        }
+        else if (title == "Switch")
+        {
+            app.Find(selector).Change(false);
+        }
+        else
+        {
+            app.Find(selector).Click();
+        }
+
+        StringAssert.Contains(app.Find("main [role=status]").TextContent, expected);
+    }
+
+    [TestMethod]
+    public void BreadcrumbReferenceRevealsCollapsedAncestors()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/breadcrumb");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Breadcrumb", app.Find("h1").TextContent.Trim()));
+        AngleSharp.Dom.IElement example = app.Find("#breadcrumb-path");
+        app.Find("#breadcrumb-path button[aria-expanded='false']").Click();
+
+        CollectionAssert.AreEqual(new[] { "Home", "Products", "Computers", "Laptops" },
+            example.QuerySelectorAll("a").Select(link => link.TextContent.Trim()).ToArray());
+        Assert.AreEqual("page", example.QuerySelector("[aria-current]")!.GetAttribute("aria-current"));
+    }
+
+    [TestMethod]
+    public void ButtonReferenceRouteShowsGroupedVariants()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Button", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#button-variants");
+        AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> buttons = example.QuerySelectorAll("button");
+        CollectionAssert.AreEqual(
+            new[] { "Variants", "Sizes" },
+            example.QuerySelectorAll("h3").Select(heading => heading.TextContent.Trim()).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "Standard", "Thick", "Disabled", "Loading" },
+            buttons.Take(4).Select(button => button.TextContent.Trim()).ToArray());
+        Assert.AreEqual(10, buttons.Length);
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "Thick=\"true\"");
+    }
+
+    [TestMethod]
+    public void ButtonReferenceDemonstratesAdditionalActions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Button", app.Find("h1").TextContent.Trim()));
+        app.Find("#button-additional-actions button[aria-expanded]").Click();
+        app.FindAll("#button-additional-actions button").Single(button => button.TextContent.Trim() == "Save a copy").Click();
+
+        Assert.AreEqual("Saved a copy.", app.Find("#button-additional-actions [role=status]").TextContent.Trim());
+        Assert.AreEqual("false", app.Find("#button-additional-actions button[aria-expanded]").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void LinkReferenceUsesVisibleVariantHeading()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/link");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Link", app.Find("h1").TextContent.Trim()));
+
+        StringAssert.Contains(app.Find("#link-variants").TextContent, "Navigation variants");
+    }
+
+    [TestMethod]
+    public void PageTransitionReferenceRouteExplainsComposition()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("PageTransition", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#transition-panels");
+        StringAssert.Contains(example.TextContent, "Transition controls");
+        Assert.AreEqual(1, example.QuerySelectorAll(".demo-transition-panel").Length);
+        example.QuerySelectorAll("button").Single(button => button.TextContent.Contains("Show details")).Click();
+        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Details panel"));
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "PageTransitionPage");
+    }
+
+    [TestMethod]
+    public void PageTransitionPageReferenceUsesVisibleControlHeading()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition-page");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("PageTransitionPage", app.Find("h1").TextContent.Trim()));
+
+        StringAssert.Contains(app.Find("#transition-page-composition").TextContent, "Panel controls");
+    }
+
+    [TestMethod]
+    public void InputReferenceHasLabeledResettableExample()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Input", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement label = app.FindAll("label").Single(label => label.TextContent.Contains("Display name"));
+        Assert.AreEqual(app.Find("input[type='text']").Id, label.GetAttribute("for"));
+        Assert.IsTrue(app.FindAll("button").Any(button => button.TextContent.Contains("Reset input")));
+    }
+
+    [TestMethod]
+    public void InputReferenceShowsValidationErrorsAndAcceptsValidInput()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
+        IRenderedComponent<App> app = context.Render<App>();
+        AngleSharp.Dom.IElement example = app.Find("#input-validation");
+        AngleSharp.Dom.IElement form = example.QuerySelector("form")!;
+
+        form.Submit();
+        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Name is required."));
+        example.QuerySelector("input[type=text]")!.Change("Ada");
+        form.Submit();
+        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Saved Ada."));
+    }
+
+    [TestMethod]
+    public void CheckboxGroupReferenceHasLabeledOptions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox-group");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("CheckboxGroup", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement fieldset = app.FindAll("fieldset").Single(fieldset => fieldset.QuerySelector("legend")?.TextContent == "Topics");
+        CollectionAssert.AreEquivalent(
+            new[] { "Feedback", "Forms", "Layout" },
+            fieldset.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ToArray());
+        Assert.AreEqual(3, fieldset.QuerySelectorAll("input[type='checkbox']").Length);
+    }
+
+    [TestMethod]
+    public void SelectReferenceHasLabeledOptions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/select");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Select", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement select = app.Find("select[aria-label='Delivery speed']");
+        CollectionAssert.AreEqual(
+            new[] { "Standard", "Express" },
+            select.QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void MultiSelectReferenceDemonstratesSearchSelectionAndReset()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/multi-select");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("MultiSelect", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#multi-select-frameworks");
+        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+
+        AngleSharp.Dom.IElement search = example.QuerySelector("input[type=search]")!;
+        search.Input("vue");
+        CollectionAssert.AreEqual(
+            new[] { "Vue" },
+            example.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ToArray());
+        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+
+        search = example.QuerySelector("input[type=search]")!;
+        search.Input("Angular");
+        example.QuerySelector("input[type=checkbox]")!.Change(true);
+        Assert.AreEqual("Selected frameworks: Angular, Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+
+        example.QuerySelector("button")!.Click();
+        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void TabsReferenceShowsAccessibleTabComposition()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/tabs");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Tabs", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#tabs-composition");
+        Assert.AreEqual("Workspace views", example.QuerySelector("h3")!.TextContent.Trim());
+        CollectionAssert.AreEqual(
+            new[] { "Overview", "Details" },
+            app.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()).ToArray());
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<Tab");
+    }
+
+    [TestMethod]
+    public void TimelineItemReferenceUsesFixedDatedEntry()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/timeline-item");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("TimelineItem", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#timeline-item-example");
+        StringAssert.Contains(example.TextContent, "2026-07-19");
+        StringAssert.Contains(example.TextContent, "Component families");
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<TimelineItem>");
+    }
+
+    [TestMethod]
+    public void DateTextReferenceUsesFixedFormattedDate()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/date-text");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("DateText", app.Find("h1").TextContent.Trim()));
+
+        StringAssert.Contains(app.Find("#date-text-example").TextContent, "2026-07-19");
+    }
+
+    [TestMethod]
+    public void InputReferenceResetsItsValueToDocumentedDefault()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Input", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement input = app.Find("#input-display-name input[type='text']");
+        input.Change("Grace Hopper");
+        app.FindAll("button").Single(button => button.TextContent.Contains("Reset input")).Click();
+
+        Assert.AreEqual("Ada Lovelace", input.GetAttribute("value"));
+    }
+
+    [TestMethod]
+    public void ToastHostReferenceExplainsSharedHost()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/toast-host");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("ToastHost", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#toast-host-shared");
+        StringAssert.Contains(example.TextContent, "one shared host");
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<ToastHost");
+    }
+
+    [TestMethod]
+    public void AlertReferenceShowsSeverityVariantsAndDismissal()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/alert");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Alert", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#alert-variants");
+        Assert.AreEqual(4, example.QuerySelectorAll("[data-alert]").Length);
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "Dismissible=\"true\"");
+    }
+
+    [TestMethod]
+    public void FeedbackIndexLinksToReferencesAndLegacyDemo()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Feedback", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement main = app.Find("main");
+        string[] feedbackLinks = main.QuerySelectorAll("a[href^='components/feedback/']")
+            .Select(link => link.GetAttribute("href")!)
+            .ToArray();
+        CollectionAssert.Contains(feedbackLinks, "components/feedback/alert");
+        Assert.IsNotNull(main.QuerySelector("a[href='feedback-demo']"));
+    }
+
+    [TestMethod]
+    public void LegacyFeedbackDemoKeepsCombinedExamplesAndVisibleSections()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/feedback-demo");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Feedback", app.Find("h1").TextContent.Trim()));
+
+        Assert.IsNotNull(app.Find("#toast-notifications"));
+        Assert.IsNotNull(app.Find("#action-history"));
+        Assert.IsNotNull(app.Find("#loader"));
+        CollectionAssert.AreEquivalent(
+            new[] { "Toast controls", "Action history controls", "Loader states" },
+            app.FindAll(".demo-variant-set")
+                .Select(group => group.PreviousElementSibling?.TextContent.Trim() ?? string.Empty)
+                .ToArray());
+
+        app.FindAll("button").Single(button => button.TextContent.Contains("Record player action")).Click();
+        Assert.AreEqual(1, app.FindAll("#action-history [data-action-entry]").Count);
+    }
+
+    [TestMethod]
+    public void SvgIconReferenceUsesLocalAssetAndMeaningfulAlt()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals/svg-icon");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("SvgIcon", app.Find("h1").TextContent.Trim()));
+
+        IReadOnlyList<AngleSharp.Dom.IElement> icons = app.FindAll("#svg-icon-sizes img");
+        Assert.AreEqual(3, icons.Count);
+        Assert.IsTrue(icons.All(icon => icon.GetAttribute("src") == "icons/check.svg"));
+        CollectionAssert.AreEqual(new[] { "", "Task complete", "" }, icons.Select(icon => icon.GetAttribute("alt")).ToArray());
+    }
+
+    [TestMethod]
+    public void ShapeReferenceShowsNamedTokenVariants()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals/shape");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Shape", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#shape-tag-variants");
+        StringAssert.Contains(example.TextContent, "New");
+        StringAssert.Contains(example.TextContent, "Technical");
+        StringAssert.Contains(example.TextContent, "Patch");
+        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "ShapeContent");
+    }
+
+    [TestMethod]
+    public void ReleaseReferenceMatchesRecordedReleaseFacts()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Release", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#release-component-example");
+        StringAssert.Contains(example.TextContent, "0.1.0");
+        StringAssert.Contains(example.TextContent, "2026-07-19");
+        StringAssert.Contains(example.TextContent, "Initial beta release of beauo");
+    }
+
+    [TestMethod]
+    public void ReleaseHistoryRouteRetainsRecordedEntry()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/releases");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.AreEqual("Release history", app.Find("h1").TextContent.Trim()));
+
+        AngleSharp.Dom.IElement example = app.Find("#release-history");
+        StringAssert.Contains(example.TextContent, "0.1.0");
+        StringAssert.Contains(example.TextContent, "2026-07-19");
+        StringAssert.Contains(example.TextContent, "Initial beta release of beauo");
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f466c75656e7456616c69646174696f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/FluentValidationTests.cs
+
+Lines: 1-201
+
+```text
+using Bunit;
+using FluentValidation;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class FluentValidationTests
+{
+    [TestMethod]
+    public async Task SubmitWaitsForAsyncValidationAndPublishesErrors()
+    {
+        using var context = new BunitContext();
+        var model = new Model();
+        var editContext = new EditContext(model);
+        var gate = new TaskCompletionSource<bool>();
+        var validator = new ModelValidator(gate.Task);
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, validator));
+
+        Task<bool> validation = editContext.ValidateAsync();
+        Assert.IsFalse(validation.IsCompleted);
+        gate.SetResult(false);
+        Assert.IsFalse(await validation);
+        CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model, nameof(Model.Name))).ToArray(), "Name unavailable");
+    }
+
+    [TestMethod]
+    public void ChangesToDifferentFieldsBothPublishTheirOwnErrors()
+    {
+        using var context = new BunitContext();
+        var model = new Model();
+        var editContext = new EditContext(model);
+        var gate = new TaskCompletionSource<bool>();
+        IRenderedComponent<FluentValidationValidator<Model>> component = context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new TwoFieldValidator(gate.Task)));
+        var name = new FieldIdentifier(model, nameof(Model.Name));
+        var other = new FieldIdentifier(model, nameof(Model.Other));
+        editContext.NotifyFieldChanged(name);
+        editContext.NotifyFieldChanged(other);
+        gate.SetResult(true);
+
+        component.WaitForAssertion(() =>
+        {
+            CollectionAssert.Contains(editContext.GetValidationMessages(name).ToArray(), "Name required");
+            CollectionAssert.Contains(editContext.GetValidationMessages(other).ToArray(), "Other required");
+        });
+    }
+
+    [TestMethod]
+    public async Task ValidationMapsNestedAndModelErrorsWithoutClearingOtherValidators()
+    {
+        using var context = new BunitContext();
+        var model = new Model { Children = [new Child()] };
+        var editContext = new EditContext(model);
+        var external = new ValidationMessageStore(editContext);
+        external.Add(new FieldIdentifier(model, nameof(Model.Name)), "External");
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new NestedValidator()));
+
+        Assert.IsFalse(await editContext.ValidateAsync());
+        CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model.Children[0], nameof(Child.Name))).ToArray(), "Child required");
+        CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model, "")).ToArray(), "Model invalid");
+        CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model, nameof(Model.Name))).ToArray(), "External");
+    }
+
+    [TestMethod]
+    public async Task IndexedValueFailureIsAssociatedWithTheCollectionItem()
+    {
+        using var context = new BunitContext();
+        var model = new Model { Names = [""] };
+        var editContext = new EditContext(model);
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new IndexedValueValidator()));
+
+        Assert.IsFalse(await editContext.ValidateAsync());
+        var field = FieldIdentifier.Create(() => model.Names[0]);
+        CollectionAssert.Contains(editContext.GetValidationMessages(field).ToArray(), "Item required");
+    }
+
+    [TestMethod]
+    public void AnOlderFieldResultCannotReplaceANewerOne()
+    {
+        using var context = new BunitContext();
+        var model = new Model { Name = "old" };
+        var editContext = new EditContext(model);
+        var oldResult = new TaskCompletionSource<bool>();
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new RaceValidator(oldResult.Task)));
+        var field = new FieldIdentifier(model, nameof(Model.Name));
+
+        editContext.NotifyFieldChanged(field);
+        model.Name = "new";
+        editContext.NotifyFieldChanged(field);
+        oldResult.SetResult(false);
+
+        Assert.IsFalse(editContext.GetValidationMessages(field).Any());
+        Assert.IsFalse(editContext.IsValidationFaulted(field));
+    }
+
+    [TestMethod]
+    public async Task UnknownFailurePathFaultsValidationInsteadOfSilentlySucceeding()
+    {
+        using var context = new BunitContext();
+        var model = new Model();
+        var editContext = new EditContext(model);
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new UnknownPathValidator()));
+
+        Assert.IsFalse(await editContext.ValidateAsync());
+        Assert.IsTrue(editContext.IsValidationFaulted());
+    }
+
+    [TestMethod]
+    public async Task EditingWhileSubmittingCannotReturnAStaleValidResult()
+    {
+        using var context = new BunitContext();
+        var model = new Model { Name = "old" };
+        var editContext = new EditContext(model);
+        var gate = new TaskCompletionSource<bool>();
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new RaceValidator(gate.Task)));
+
+        Task<bool> validation = editContext.ValidateAsync();
+        model.Name = "new";
+        editContext.NotifyFieldChanged(new FieldIdentifier(model, nameof(Model.Name)));
+        gate.SetResult(true);
+
+        Assert.IsFalse(await validation);
+        Assert.IsTrue(editContext.IsValidationFaulted());
+    }
+
+    private sealed class Model
+    {
+        public string Name { get; set; } = "";
+        public string Other { get; set; } = "";
+        public List<Child> Children { get; set; } = [];
+        public List<string> Names { get; set; } = [];
+    }
+
+    private sealed class Child
+    {
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class ModelValidator : AbstractValidator<Model>
+    {
+        public ModelValidator(Task<bool> result)
+        {
+            RuleFor(x => x.Name).MustAsync(async (_, cancellation) => await result.WaitAsync(cancellation))
+                .WithMessage("Name unavailable");
+        }
+    }
+
+    private sealed class TwoFieldValidator : AbstractValidator<Model>
+    {
+        public TwoFieldValidator(Task<bool> gate)
+        {
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Name required");
+            RuleFor(x => x.Other).NotEmpty().WithMessage("Other required");
+            RuleFor(x => x.Name).MustAsync(async (_, cancellation) => await gate.WaitAsync(cancellation));
+        }
+    }
+
+    private sealed class NestedValidator : AbstractValidator<Model>
+    {
+        public NestedValidator()
+        {
+            RuleForEach(x => x.Children).ChildRules(child =>
+                child.RuleFor(x => x.Name).NotEmpty().WithMessage("Child required"));
+            RuleFor(x => x).Custom((_, validation) => validation.AddFailure("", "Model invalid"));
+        }
+    }
+
+    private sealed class RaceValidator : AbstractValidator<Model>
+    {
+        public RaceValidator(Task<bool> oldResult)
+        {
+            RuleFor(x => x.Name).MustAsync(async (value, _) => value != "old" || await oldResult)
+                .WithMessage("Outdated");
+        }
+    }
+
+    private sealed class UnknownPathValidator : AbstractValidator<Model>
+    {
+        public UnknownPathValidator() => RuleFor(x => x).Custom((_, validation) =>
+            validation.AddFailure("Missing.Property", "Invalid path"));
+    }
+
+    private sealed class IndexedValueValidator : AbstractValidator<Model>
+    {
+        public IndexedValueValidator() => RuleForEach(x => x.Names).NotEmpty().WithMessage("Item required");
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f466f726d5265666163746f72696e6754657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/FormRefactoringTests.cs
+
+Lines: 1-253
+
+```text
+using Beauo.Components.Settings;
+using Bunit;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class FormRefactoringTests
+{
+    [TestMethod]
+    public void SelectLabelTargetsOnlyTheSelect()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(x => x.Label, "Fruit")
+            .Add(x => x.Value, "Apple")
+            .Add(x => x.Options, new[] { "Apple" }));
+
+        var label = component.Find("label");
+        var select = component.Find("select");
+        Assert.AreEqual(select.Id, label.GetAttribute("for"));
+        Assert.IsNull(label.QuerySelector("input"));
+        Assert.IsFalse(string.IsNullOrEmpty(select.Id));
+    }
+
+    [TestMethod]
+    public void InputAndCheckboxAcceptStringLabelsAndExplicitIds()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Input> input = context.Render<Input>(parameters => parameters
+            .Add(x => x.Label, "Name").Add(x => x.Id, "person-name"));
+        IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
+            .Add(x => x.Label, "Accept").Add(x => x.Id, "accept"));
+
+        Assert.AreEqual("Name", input.Find("label[for=person-name]").TextContent.Trim());
+        Assert.AreEqual("person-name", input.Find("input").Id);
+        Assert.AreEqual("Accept", checkbox.Find("label[for=accept]").TextContent.Trim());
+        Assert.AreEqual("accept", checkbox.Find("input").Id);
+    }
+
+    [TestMethod]
+    public void RadioOptionsShareANameButSeparateGroupsDoNot()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<RadioGroup<string>> first = context.Render<RadioGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "First")
+            .Add(x => x.Options, new HashSet<string> { "One", "Two" }));
+        IRenderedComponent<RadioGroup<string>> second = context.Render<RadioGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "Second")
+            .Add(x => x.Options, new HashSet<string> { "One" }));
+        var radios = first.FindAll("input[type=radio]");
+        var name = radios[0].GetAttribute("name");
+        Assert.IsFalse(string.IsNullOrEmpty(name));
+        Assert.AreEqual(name, radios[1].GetAttribute("name"));
+        Assert.AreNotEqual(name, second.Find("input").GetAttribute("name"));
+    }
+
+    [TestMethod]
+    public void CheckboxGroupPreservesSelectionComparer()
+    {
+        using var context = new BunitContext();
+        HashSet<string>? updated = null;
+        IRenderedComponent<CheckboxGroup<string>> component = context.Render<CheckboxGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "Options")
+            .Add(x => x.Options, new HashSet<string> { "One", "Two" })
+            .Add(x => x.Values, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "One" })
+            .Add(x => x.ValuesChanged, value => updated = value));
+
+        component.FindAll("input")[1].Change(true);
+
+        Assert.IsNotNull(updated);
+        Assert.IsTrue(updated.Contains("one"));
+        Assert.AreEqual(2, updated.Count);
+    }
+
+    [TestMethod]
+    public void InputNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Input> component = context.Render<Input>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .AddChildContent("Name"));
+
+        component.Find("input").Change("Ada");
+        Assert.AreEqual("Ada", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+
+        messages.Add(field, "Name is invalid.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Name is invalid.");
+    }
+
+    [TestMethod]
+    public void CheckboxNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Accepted);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Checkbox> component = context.Render<Checkbox>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Accepted)
+            .Add(x => x.ValueExpression, () => model.Accepted)
+            .Add(x => x.ValueChanged, value => model.Accepted = value)
+            .AddChildContent("Accept"));
+
+        component.Find("input").Change(true);
+        Assert.IsTrue(model.Accepted);
+        Assert.IsTrue(editContext.IsModified(field));
+        messages.Add(field, "Acceptance required.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Acceptance required.");
+    }
+
+    [TestMethod]
+    public void SelectNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel { Name = "One" };
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Choice")
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("select").Change("Two");
+        Assert.AreEqual("Two", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+        messages.Add(field, "Choose another.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("select").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Choose another.");
+    }
+
+    [TestMethod]
+    public void CheckboxGroupNotifiesEditContextForTheSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Items);
+        IRenderedComponent<CheckboxGroup<string>> component = context.Render<CheckboxGroup<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Items")
+            .Add(x => x.Values, model.Items)
+            .Add(x => x.ValuesExpression, () => model.Items)
+            .Add(x => x.ValuesChanged, value => model.Items = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("input").Change(true);
+        Assert.IsTrue(model.Items.Contains("One"));
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose items.");
+        editContext.NotifyValidationStateChanged();
+        StringAssert.Contains(component.Markup, "Choose items.");
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+    }
+
+    [TestMethod]
+    public void MultiSelectNotifiesEditContextForTheSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Items);
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Items")
+            .Add(x => x.Values, model.Items)
+            .Add(x => x.ValuesExpression, () => model.Items)
+            .Add(x => x.ValuesChanged, value => model.Items = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("input[type=checkbox]").Change(true);
+        Assert.IsTrue(model.Items.Contains("One"));
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose items.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Choose items.");
+    }
+
+    [TestMethod]
+    public void RadioGroupNotifiesEditContextForSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel { Name = "One" };
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        IRenderedComponent<RadioGroup<string>> component = context.Render<RadioGroup<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Choice")
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.FindAll("input")[1].Change(true);
+        Assert.AreEqual("Two", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose another.");
+        editContext.NotifyValidationStateChanged();
+        StringAssert.Contains(component.Markup, "Choose another.");
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+    }
+
+    [TestMethod]
+    public void SwitchNotifiesEditContextForSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Accepted);
+        IRenderedComponent<Switch> component = context.Render<Switch>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Accepted)
+            .Add(x => x.ValueExpression, () => model.Accepted)
+            .Add(x => x.ValueChanged, value => model.Accepted = value)
+            .AddChildContent("Accept"));
+        component.Find("input").Change(true);
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Required.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Required.");
+    }
+
+    private sealed class FormModel
+    {
+        public string Name { get; set; } = "";
+        public bool Accepted { get; set; }
+        public HashSet<string> Items { get; set; } = [];
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f4d756c746953656c65637454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/MultiSelectTests.cs
+
+Lines: 1-146
+
+```text
+using Beauo.Components.Settings;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class MultiSelectTests
+{
+    [TestMethod]
+    public void SearchFiltersOptionsAndPreservesSelectedValues()
+    {
+        using var context = new BunitContext();
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Apple" };
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, selected)
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, new[] { "Apple", "Pear" }));
+
+        component.Find("input[type=search]").Input("PEA");
+
+        Assert.AreEqual("Pear", component.Find("label").TextContent.Trim());
+        Assert.AreEqual(1, component.FindAll("input[type=checkbox]").Count);
+        Assert.IsTrue(component.Instance.Values.Contains("apple"));
+
+        component.Find("input[type=search]").Input(string.Empty);
+
+        Assert.AreEqual(2, component.FindAll("input[type=checkbox]").Count);
+        Assert.IsTrue(component.FindAll("input[type=checkbox]")[0].HasAttribute("checked"));
+    }
+
+    [TestMethod]
+    public void ToggleOptionEmitsComparerPreservingHashSet()
+    {
+        using var context = new BunitContext();
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "alpha" };
+        HashSet<string>? emitted = null;
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, selected)
+            .Add(control => control.ValuesChanged, value => emitted = value)
+            .Add(control => control.Label, "Options")
+            .Add(control => control.Options, new[] { "ALPHA", "Beta" }));
+
+        component.FindAll("input[type=checkbox]")[1].Change(true);
+
+        Assert.IsNotNull(emitted);
+        Assert.AreSame(StringComparer.OrdinalIgnoreCase, emitted.Comparer);
+        Assert.IsTrue(emitted.SetEquals(new[] { "Alpha", "Beta" }));
+        Assert.IsTrue(selected.SetEquals(new[] { "alpha" }));
+    }
+
+    [TestMethod]
+    public void SearchUsesCustomOptionText()
+    {
+        using var context = new BunitContext();
+        FruitKind[] options = new[] { FruitKind.Apple, FruitKind.Pear };
+        IRenderedComponent<MultiSelect<FruitKind>> component = context.Render<MultiSelect<FruitKind>>(parameters => parameters
+            .Add(control => control.Values, new HashSet<FruitKind>())
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, options)
+            .Add(control => control.SearchTextSelector, option => option == FruitKind.Apple ? "Golden apple" : "Green pear")
+            .Add(control => control.ChildContent, option => builder => builder.AddContent(0, option == FruitKind.Apple ? "Golden apple" : "Green pear")));
+
+        component.Find("input[type=search]").Input("green");
+
+        Assert.AreEqual("Green pear", component.Find("label").TextContent.Trim());
+        Assert.AreEqual(1, component.FindAll("input[type=checkbox]").Count);
+    }
+
+    [TestMethod]
+    public void DisabledOptionsAndControlExposeDisabledState()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, new HashSet<string>())
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Options")
+            .Add(control => control.Options, new[] { "Locked", "Open" })
+            .Add(control => control.IsOptionDisabled, option => option == "Locked"));
+
+        Assert.IsTrue(component.FindAll("input[type=checkbox]")[0].HasAttribute("disabled"));
+        Assert.IsFalse(component.FindAll("input[type=checkbox]")[1].HasAttribute("disabled"));
+        Assert.IsFalse(component.Find("input[type=search]").HasAttribute("disabled"));
+
+        component.Render(parameters => parameters.Add(control => control.IsDisabled, true));
+
+        Assert.IsTrue(component.Find("input[type=search]").HasAttribute("disabled"));
+        Assert.IsTrue(component.FindAll("input[type=checkbox]").All(input => input.HasAttribute("disabled")));
+    }
+
+    [TestMethod]
+    public void DisabledOptionsCannotEmitSelectionChanges()
+    {
+        using var context = new BunitContext();
+        bool changed = false;
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, new HashSet<string>())
+            .Add(control => control.ValuesChanged, _ => changed = true)
+            .Add(control => control.Label, "Options")
+            .Add(control => control.Options, new[] { "Locked", "Open" })
+            .Add(control => control.IsOptionDisabled, option => option == "Locked"));
+
+        component.FindAll("input[type=checkbox]")[0].Change(true);
+        Assert.IsFalse(changed);
+
+        component.Render(parameters => parameters.Add(control => control.IsDisabled, true));
+        component.FindAll("input[type=checkbox]")[1].Change(true);
+        Assert.IsFalse(changed);
+    }
+
+    [TestMethod]
+    public void NoMatchesAreReportedAccessiblyWithoutLosingSelection()
+    {
+        using var context = new BunitContext();
+        var selected = new HashSet<string> { "Apple" };
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, selected)
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, new[] { "Apple", "Pear" }));
+
+        component.Find("input[type=search]").Input("not found");
+
+        Assert.AreEqual("No options match this search.", component.Find("[role=status]").TextContent.Trim());
+        Assert.AreEqual(0, component.FindAll("input[type=checkbox]").Count);
+        Assert.IsTrue(component.Instance.Values.Contains("Apple"));
+
+        component.Find("input[type=search]").Input(string.Empty);
+        Assert.AreEqual(2, component.FindAll("input[type=checkbox]").Count);
+
+        IRenderedComponent<MultiSelect<string>> empty = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, new HashSet<string>())
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Empty")
+            .Add(control => control.Options, Array.Empty<string>()));
+
+        Assert.AreEqual("No options match this search.", empty.Find("[role=status]").TextContent.Trim());
+    }
+
+    private enum FruitKind
+    {
+        Apple,
+        Pear
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f506167655472616e736974696f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/PageTransitionTests.cs
+
+Lines: 1-76
+
+```text
+using Beauo.Components.Core.TransitionPage;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class PageTransitionTests
+{
+    private enum Page
+    { First, Second, Third }
+
+    [TestMethod]
+    public void RapidNavigationKeepsLatestPageActive()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<PageTransition<Page>> transition = context.Render<PageTransition<Page>>(parameters => parameters
+            .Add(x => x.ActiveKey, Page.First)
+            .Add(x => x.ChildContent, Pages()));
+
+        transition.Render(parameters => parameters.Add(x => x.ActiveKey, Page.Second));
+        transition.Render(parameters => parameters.Add(x => x.ActiveKey, Page.Third));
+
+        Assert.AreEqual("Third", transition.Find(".page-transition-panel.active").TextContent);
+        Assert.AreEqual("Second", transition.Find(".page-transition-panel.exiting").TextContent);
+        transition.WaitForAssertion(() => Assert.AreEqual(0, transition.FindAll(".page-transition-panel.exiting").Count), TimeSpan.FromSeconds(3));
+        Assert.AreEqual("Third", transition.Find(".page-transition-panel.active").TextContent);
+    }
+
+    [TestMethod]
+    public void ReversingNavigationUsesBackwardDirection()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<PageTransition<Page>> transition = context.Render<PageTransition<Page>>(parameters => parameters
+            .Add(x => x.ActiveKey, Page.First)
+            .Add(x => x.ChildContent, Pages()));
+
+        transition.Render(parameters => parameters.Add(x => x.ActiveKey, Page.Second));
+        transition.Render(parameters => parameters.Add(x => x.ActiveKey, Page.First));
+
+        Assert.AreEqual("First", transition.Find(".page-transition-panel.active.backward").TextContent);
+        Assert.AreEqual("Second", transition.Find(".page-transition-panel.exiting.backward").TextContent);
+    }
+
+    [TestMethod]
+    public void HideExitingRemovesPreviousPageImmediately()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<PageTransition<Page>> transition = context.Render<PageTransition<Page>>(parameters => parameters
+            .Add(x => x.ActiveKey, Page.First)
+            .Add(x => x.ChildContent, Pages(hideFirst: true)));
+
+        transition.Render(parameters => parameters.Add(x => x.ActiveKey, Page.Second));
+
+        Assert.AreEqual(0, transition.FindAll(".page-transition-panel.exiting").Count);
+        Assert.AreEqual("Second", transition.Find(".page-transition-panel.active").TextContent);
+    }
+
+    private static RenderFragment Pages(bool hideFirst = false) => builder =>
+    {
+        AddPage(builder, 0, Page.First, hideFirst);
+        AddPage(builder, 10, Page.Second);
+        AddPage(builder, 20, Page.Third);
+    };
+
+    private static void AddPage(RenderTreeBuilder builder, int sequence, Page page, bool hideExiting = false)
+    {
+        builder.OpenComponent<PageTransitionPage<Page>>(sequence);
+        builder.AddAttribute(sequence + 1, nameof(PageTransitionPage<Page>.Key), page);
+        builder.AddAttribute(sequence + 2, nameof(PageTransitionPage<Page>.ChildContent),
+            (RenderFragment)(child => child.AddContent(0, page.ToString())));
+        builder.AddAttribute(sequence + 3, nameof(PageTransitionPage<Page>.HideExiting), hideExiting);
+        builder.CloseComponent();
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f50616e656c54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/PanelTests.cs
+
+Lines: 1-391
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class PanelTests
+{
+    private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
+
+    [TestMethod]
+    public void AccordionTogglesAccessiblePanelAndNotifies()
+    {
+        using var context = new BunitContext();
+        var changes = new List<bool>();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p
+            .Add(x => x.Header, Text("Account"))
+            .Add(x => x.ChildContent, Text("Details"))
+            .Add(x => x.IsExpandedChanged, value => changes.Add(value)));
+
+        var button = component.Find("button");
+        var panel = component.Find("#" + button.GetAttribute("aria-controls"));
+        Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
+        Assert.IsTrue(panel.HasAttribute("hidden"));
+        button.Click();
+        Assert.AreEqual("true", button.GetAttribute("aria-expanded"));
+        Assert.IsFalse(panel.HasAttribute("hidden"));
+        button.Click();
+        CollectionAssert.AreEqual(new[] { true, false }, changes);
+    }
+
+    [TestMethod]
+    public void StaticPanelsRenderContentWithoutButtons()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ContentPanel> panel = context.Render<ContentPanel>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")));
+        IRenderedComponent<HeaderPanel> header = context.Render<HeaderPanel>(p => p.Add(x => x.Header, Text("Only title")));
+        StringAssert.Contains(panel.Markup, "Body");
+        StringAssert.Contains(header.Markup, "Only title");
+        Assert.AreEqual(0, panel.FindAll("button").Count + header.FindAll("button").Count);
+    }
+
+    [TestMethod]
+    public void GroupCanAllowMultipleOrEnforceSingleOpen()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, TwoAccordions()));
+        IReadOnlyList<IElement> buttons = component.FindAll("button");
+        buttons[0].Click();
+        buttons[1].Click();
+        Assert.AreEqual("false", component.FindAll("button")[0].GetAttribute("aria-expanded"));
+        Assert.AreEqual("true", component.FindAll("button")[1].GetAttribute("aria-expanded"));
+        component.FindAll("button")[1].Click();
+        Assert.AreEqual("false", component.FindAll("button")[1].GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void MultipleModeKeepsBothItemsOpen()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, TwoAccordions()));
+        component.FindAll("button")[0].Click();
+        component.FindAll("button")[1].Click();
+        CollectionAssert.AreEqual(new[] { "true", "true" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray());
+    }
+
+    [TestMethod]
+    public void SingleGroupClosesInitiallyExpandedLaterItemsAndNotifies()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string>();
+        void content(RenderTreeBuilder builder)
+        {
+            AddExpandedAccordion(builder, 0, "One", true, value => changes.Add("One:" + value));
+            AddExpandedAccordion(builder, 5, "Two", true, value => changes.Add("Two:" + value));
+        }
+
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, content));
+        component.WaitForAssertion(() => CollectionAssert.AreEqual(new[] { "true", "false" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray()));
+        CollectionAssert.AreEqual(new[] { "Two:False" }, changes);
+    }
+
+    [TestMethod]
+    public void ExternalOpeningDisplacesExpandedItemWithoutEchoingTheNewValue()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string>();
+        RenderFragment Items(bool secondOpen) => builder =>
+        {
+            AddExpandedAccordion(builder, 0, "One", true, value => changes.Add("One:" + value));
+            AddExpandedAccordion(builder, 5, "Two", secondOpen, value => changes.Add("Two:" + value));
+        };
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, Items(false)));
+        component.Render(p => p.Add(x => x.ChildContent, Items(true)));
+        component.WaitForAssertion(() => CollectionAssert.AreEqual(new[] { "false", "true" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray()));
+        CollectionAssert.AreEqual(new[] { "One:False" }, changes);
+    }
+
+    [TestMethod]
+    public void MixingPanelTypesIsRejected()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        static void content(RenderTreeBuilder builder)
+        {
+            AddAccordion(builder, 0, "One");
+            builder.OpenComponent<HeaderPanel>(5);
+            builder.AddAttribute(6, nameof(HeaderPanel.Header), Text("Other"));
+            builder.CloseComponent();
+        }
+
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, content)));
+        StringAssert.Contains(exception.Message, "mixed");
+    }
+
+    [TestMethod]
+    public void DisablingAccordionPreventsActivation()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.IsDisabled, true));
+        Assert.IsTrue(component.Find("button").HasAttribute("disabled"));
+        Assert.AreEqual("false", component.Find("button").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void BorderDefaultsAndOverridesAreExposedOnStandaloneAndGroup()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<HeaderPanel> standalone = context.Render<HeaderPanel>(p => p.Add(x => x.Header, Text("Title")));
+        Assert.IsTrue(standalone.Find("section").ClassList.Contains("bordered"));
+        standalone.Render(p => p.Add(x => x.Bordered, false));
+        Assert.IsFalse(standalone.Find("section").ClassList.Contains("bordered"));
+        IRenderedComponent<PanelGroup> group = context.Render<PanelGroup>(p => p.Add(x => x.Bordered, false).Add(x => x.ChildContent, TwoAccordions()));
+        Assert.IsFalse(group.Find(".panel-group").ClassList.Contains("bordered"));
+        Assert.AreEqual(0, group.FindAll("section.bordered").Count);
+    }
+
+    [TestMethod]
+    public void ClosingAndReopeningPreservesChildState()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, builder =>
+        {
+            builder.OpenComponent<Counter>(0);
+            builder.CloseComponent();
+        }));
+        component.Find("button").Click();
+        component.Find("[data-counter]").Click();
+        component.Find("button").Click();
+        component.Find("button").Click();
+        Assert.AreEqual("1", component.Find("[data-counter]").TextContent);
+    }
+
+    [TestMethod]
+    public async Task SwitchingToSingleModeKeepsFirstCurrentlyRenderedItemAfterReorder()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment Items(bool reverse) => builder =>
+        {
+            string[] labels = reverse ? new[] { "Two", "One" } : new[] { "One", "Two" };
+            foreach (string label in labels)
+            {
+                builder.OpenComponent<Accordion>(0);
+                builder.SetKey(label);
+                builder.AddAttribute(1, nameof(Accordion.Header), Text(label));
+                builder.AddAttribute(2, nameof(Accordion.ChildContent), Text("Body"));
+                builder.AddAttribute(3, nameof(Accordion.IsExpanded), true);
+                builder.CloseComponent();
+            }
+        };
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, Items(false)));
+        component.Render(p => p.Add(x => x.ChildContent, Items(true)).Add(x => x.AllowMultiple, false));
+        string[] ids = component.FindAll("section[data-beauo-panel]").Select(item => item.GetAttribute("data-beauo-panel")!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(ids));
+        component.WaitForAssertion(() => CollectionAssert.AreEqual(new[] { "true", "false" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray()));
+        Assert.AreEqual("Two", component.FindAll("button")[0].TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void NestedGroupsCoordinateIndependently()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        static void inner(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<PanelGroup>(0);
+            builder.AddAttribute(1, nameof(PanelGroup.AllowMultiple), false);
+            builder.AddAttribute(2, nameof(PanelGroup.ChildContent), TwoAccordions());
+            builder.CloseComponent();
+        }
+
+        IRenderedComponent<PanelGroup> outer = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, builder =>
+        {
+            builder.OpenComponent<Accordion>(0);
+            builder.AddAttribute(1, nameof(Accordion.Header), Text("Outer"));
+            builder.AddAttribute(2, nameof(Accordion.ChildContent), (RenderFragment)inner);
+            builder.CloseComponent();
+        }));
+        outer.FindAll("button")[0].Click();
+        outer.FindAll("button")[1].Click();
+        outer.FindAll("button")[2].Click();
+        CollectionAssert.AreEqual(new[] { "true", "false", "true" }, outer.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray());
+    }
+
+    [TestMethod]
+    public void OpeningAnotherAccordionClosesDisabledExpandedItemAndNotifiesBoth()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string>();
+        void content(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Accordion>(0);
+            builder.AddAttribute(1, nameof(Accordion.Header), Text("Disabled"));
+            builder.AddAttribute(2, nameof(Accordion.ChildContent), Text("Body"));
+            builder.AddAttribute(3, nameof(Accordion.IsExpanded), true);
+            builder.AddAttribute(4, nameof(Accordion.IsDisabled), true);
+            builder.AddAttribute(5, nameof(Accordion.IsExpandedChanged), EventCallback.Factory.Create<bool>(this, value => changes.Add("Disabled:" + value)));
+            builder.CloseComponent();
+            AddExpandedAccordion(builder, 6, "Enabled", false, value => changes.Add("Enabled:" + value));
+        }
+
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, content));
+        component.FindAll("button")[1].Click();
+        CollectionAssert.AreEqual(new[] { "false", "true" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray());
+        CollectionAssert.AreEqual(new[] { "Disabled:False", "Enabled:True" }, changes);
+    }
+
+    [TestMethod]
+    public void UnrelatedRerenderDoesNotResetUnboundExpansion()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")));
+        component.Find("button").Click();
+        component.Render(p => p.Add(x => x.Header, Text("Changed title")));
+        Assert.AreEqual("true", component.Find("button").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void AccordionButtonsHaveUniqueControlIds()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, TwoAccordions()));
+        string?[] controls = component.FindAll("button").Select(button => button.GetAttribute("aria-controls")).ToArray();
+        Assert.AreNotEqual(controls[0], controls[1]);
+        foreach (string? id in controls)
+        {
+            Assert.AreEqual(1, component.FindAll($"[id='{id}']").Count);
+        }
+    }
+
+    [TestMethod]
+    public void AccordionHeadingLevelIsConfigurableAndValidated()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.HeadingLevel, 2));
+        Assert.AreEqual("2", component.Find("[role=heading]").GetAttribute("aria-level"));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.HeadingLevel, 7)));
+    }
+
+    [TestMethod]
+    public void BoundGroupSurvivesParentRendersDuringDisplacementCallbacks()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<BoundGroupHost> host = context.Render<BoundGroupHost>();
+        host.FindAll("button")[1].Click();
+        CollectionAssert.AreEqual(new[] { "false", "true" }, host.FindAll("button").Select(button => button.GetAttribute("aria-expanded")).ToArray());
+        CollectionAssert.AreEqual(new[] { "first:False", "second:True" }, host.Instance.Changes);
+    }
+
+    [TestMethod]
+    public void RemovingExpandedItemDoesNotOpenRemainingItem()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment Items(bool includeFirst) => builder =>
+        {
+            if (includeFirst)
+            {
+                AddAccordion(builder, 0, "One");
+            }
+
+            AddAccordion(builder, 5, "Two");
+        };
+        IRenderedComponent<PanelGroup> group = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, Items(true)));
+        group.FindAll("button")[0].Click();
+        group.Render(p => p.Add(x => x.ChildContent, Items(false)));
+        Assert.AreEqual("Two", group.Find("button").TextContent.Trim());
+        Assert.AreEqual("false", group.Find("button").GetAttribute("aria-expanded"));
+    }
+
+    [TestMethod]
+    public void PanelContentCanContainAnIndependentPanelOfAnotherType()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<PanelGroup> group = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, builder =>
+        {
+            builder.OpenComponent<ContentPanel>(0);
+            builder.AddAttribute(1, nameof(ContentPanel.Header), Text("Outer"));
+            builder.AddAttribute(2, nameof(ContentPanel.ChildContent), (RenderFragment)(child =>
+            {
+                child.OpenComponent<Accordion>(0);
+                child.AddAttribute(1, nameof(Accordion.Header), Text("Inner"));
+                child.AddAttribute(2, nameof(Accordion.ChildContent), Text("Nested content"));
+                child.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }));
+        group.Find("button").Click();
+        Assert.AreEqual("true", group.Find("button").GetAttribute("aria-expanded"));
+    }
+
+    private static RenderFragment TwoAccordions() => builder =>
+    {
+        AddAccordion(builder, 0, "One");
+        AddAccordion(builder, 5, "Two");
+    };
+
+    private static void AddAccordion(RenderTreeBuilder builder, int sequence, string label)
+    {
+        builder.OpenComponent<Accordion>(sequence);
+        builder.AddAttribute(sequence + 1, nameof(Accordion.Header), Text(label));
+        builder.AddAttribute(sequence + 2, nameof(Accordion.ChildContent), Text(label + " content"));
+        builder.CloseComponent();
+    }
+
+    private static void AddExpandedAccordion(RenderTreeBuilder builder, int sequence, string label, bool expanded, Action<bool> changed)
+    {
+        builder.OpenComponent<Accordion>(sequence);
+        builder.AddAttribute(sequence + 1, nameof(Accordion.Header), Text(label));
+        builder.AddAttribute(sequence + 2, nameof(Accordion.ChildContent), Text(label + " content"));
+        builder.AddAttribute(sequence + 3, nameof(Accordion.IsExpanded), expanded);
+        builder.AddAttribute(sequence + 4, nameof(Accordion.IsExpandedChanged), EventCallback.Factory.Create<bool>(new object(), changed));
+        builder.CloseComponent();
+    }
+
+    private sealed class Counter : ComponentBase
+    {
+        private int _value;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "data-counter", "");
+            builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => _value++));
+            builder.AddContent(3, _value);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class BoundGroupHost : ComponentBase
+    {
+        private bool _first = true;
+        private bool _second;
+        public List<string> Changes { get; } = [];
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<PanelGroup>(0);
+            builder.AddAttribute(1, nameof(PanelGroup.AllowMultiple), false);
+            builder.AddAttribute(2, nameof(PanelGroup.ChildContent), (RenderFragment)(child =>
+            {
+                AddExpandedAccordion(child, 0, "One", _first, value =>
+                {
+                    _first = value;
+                    Changes.Add("first:" + value);
+                    StateHasChanged();
+                });
+                AddExpandedAccordion(child, 5, "Two", _second, value =>
+                {
+                    _second = value;
+                    Changes.Add("second:" + value);
+                    StateHasChanged();
+                });
+            }));
+            builder.CloseComponent();
+        }
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f50726f6772657373496e64696361746f72446f63756d656e746174696f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ProgressIndicatorDocumentationTests.cs
+
+Lines: 1-37
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Web.Client;
+using Web.Client.Components.Documentation;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ProgressIndicatorDocumentationTests
+{
+    [TestMethod]
+    public void FeedbackCatalogLinksToReferenceWithBothExamples()
+    {
+        ComponentNavigationGroup feedback = ComponentNavigation.Groups.Single(group => group.Name == "Feedback");
+        Assert.IsTrue(feedback.Components.Any(component =>
+            component.Name == "ProgressIndicator" && component.Href == "/components/feedback/progress-indicator"));
+
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/progress-indicator");
+        IRenderedComponent<App> app = context.Render<App>();
+
+        app.WaitForAssertion(() => Assert.AreEqual("ProgressIndicator", app.Find("h1").TextContent.Trim()));
+        IElement bar = app.Find("#progress-linear [role=progressbar]");
+        Assert.AreEqual("42", bar.GetAttribute("aria-valuenow"));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(bar.GetAttribute("aria-label")));
+        IElement spinner = app.Find("#progress-circular [role=progressbar]");
+        Assert.IsNull(spinner.GetAttribute("aria-valuenow"));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(spinner.GetAttribute("aria-label")));
+        StringAssert.Contains(app.Find("#progress-linear code").TextContent, "Value=\"42\"");
+        StringAssert.Contains(app.Find("#progress-circular code").TextContent, "ProgressIndicatorVariant.Circular");
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f50726f6772657373496e64696361746f7254657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ProgressIndicatorTests.cs
+
+Lines: 1-98
+
+```text
+using System.Globalization;
+using AngleSharp.Dom;
+using Beauo.Components.Feedback;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ProgressIndicatorTests
+{
+    [TestMethod]
+    public void LinearProgressReportsAndUpdatesPercentage()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ProgressIndicator> component = context.Render<ProgressIndicator>(parameters => parameters
+            .Add(progress => progress.Label, "Upload")
+            .Add(progress => progress.Value, 0));
+
+        IElement bar = component.Find("[role=progressbar]");
+        Assert.AreEqual("Upload", bar.GetAttribute("aria-label"));
+        Assert.AreEqual("0", bar.GetAttribute("aria-valuemin"));
+        Assert.AreEqual("100", bar.GetAttribute("aria-valuemax"));
+        Assert.AreEqual("0", bar.GetAttribute("aria-valuenow"));
+        StringAssert.Contains(component.Find(".progress-indicator-fill").GetAttribute("style")!, "0%");
+
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            component.Render(parameters => parameters.Add(progress => progress.Value, 42.5));
+            Assert.AreEqual("42.5", component.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+            StringAssert.Contains(component.Find(".progress-indicator-fill").GetAttribute("style")!, "42.5%");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+
+        component.Render(parameters => parameters.Add(progress => progress.Value, 100));
+        Assert.AreEqual("100", component.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+        StringAssert.Contains(component.Find(".progress-indicator-fill").GetAttribute("style")!, "100%");
+    }
+
+    [TestMethod]
+    public void CircularProgressIsIndeterminateAndCanSwitchToLinear()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ProgressIndicator> component = context.Render<ProgressIndicator>(parameters => parameters
+            .Add(progress => progress.Label, "Loading report")
+            .Add(progress => progress.Variant, ProgressIndicatorVariant.Circular));
+
+        IElement indicator = component.Find("[role=progressbar]");
+        Assert.AreEqual("Loading report", indicator.GetAttribute("aria-label"));
+        Assert.IsNull(indicator.GetAttribute("aria-valuenow"));
+        Assert.AreEqual("true", component.Find(".progress-indicator-spinner").GetAttribute("aria-hidden"));
+
+        component.Render(parameters => parameters
+            .Add(progress => progress.Variant, ProgressIndicatorVariant.Linear)
+            .Add(progress => progress.Value, 25));
+        Assert.AreEqual("25", component.Find("[role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.AreEqual(0, component.FindAll(".progress-indicator-spinner").Count);
+    }
+
+    [TestMethod]
+    public void InvalidParametersAreRejected()
+    {
+        foreach (double? value in new double?[] { null, -1, 101, double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+        {
+            using var context = new BunitContext();
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.Render<ProgressIndicator>(parameters => parameters
+                .Add(progress => progress.Label, "Upload")
+                .Add(progress => progress.Value, value)));
+        }
+
+        using var circularContext = new BunitContext();
+        Assert.ThrowsExactly<ArgumentException>(() => circularContext.Render<ProgressIndicator>(parameters => parameters
+            .Add(progress => progress.Label, "Loading")
+            .Add(progress => progress.Variant, ProgressIndicatorVariant.Circular)
+            .Add(progress => progress.Value, 1)));
+
+        using var variantContext = new BunitContext();
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => variantContext.Render<ProgressIndicator>(parameters => parameters
+            .Add(progress => progress.Label, "Loading")
+            .Add(progress => progress.Variant, (ProgressIndicatorVariant)99)));
+    }
+
+    [TestMethod]
+    public void MissingAccessibleLabelIsRejected()
+    {
+        foreach (string? label in new[] { "", " " })
+        {
+            using var context = new BunitContext();
+            Assert.ThrowsExactly<ArgumentException>(() => context.Render<ProgressIndicator>(parameters => parameters
+                .Add(progress => progress.Label, label)
+                .Add(progress => progress.Value, 0)));
+        }
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f526573697a61626c6550616e656c47726f757054657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ResizablePanelGroupTests.cs
+
+Lines: 1-293
+
+```text
+using System.Reflection;
+using AngleSharp.Dom;
+using Beauo.Components;
+using Beauo.Components.Layout;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ResizablePanelGroupTests
+{
+    [TestMethod]
+    public void RendersEqualPanelsWhenInitialSizesAreOmitted()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, CreatePanels(2, null));
+
+        IReadOnlyList<IElement> panels = group.FindAll("[data-resizable-panel]");
+        Assert.AreEqual(2, panels.Count);
+        StringAssert.Contains(panels[0].GetAttribute("style")!, "50%");
+        StringAssert.Contains(panels[1].GetAttribute("style")!, "50%");
+    }
+
+    [TestMethod]
+    public void RendersExplicitHorizontalAndVerticalPanelSizes()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ResizablePanelGroup> horizontal = RenderGroup(context, CreatePanels(2, [30, 70]));
+        IRenderedComponent<ResizablePanelGroup> vertical = RenderGroup(context, CreatePanels(2, [40, 60]), "Vertical");
+
+        Assert.IsTrue(horizontal.Find("[data-resizable-group]").ClassList.Contains("horizontal"));
+        StringAssert.Contains(horizontal.FindAll("[data-resizable-panel]")[0].GetAttribute("style")!, "30%");
+        Assert.IsTrue(vertical.Find("[data-resizable-group]").ClassList.Contains("vertical"));
+        StringAssert.Contains(vertical.FindAll("[data-resizable-panel]")[1].GetAttribute("style")!, "60%");
+    }
+
+    [TestMethod]
+    public void ControlledSizesReflectParentUpdates()
+    {
+        using var context = new BunitContext();
+        RenderFragment content = CreatePanels(2, [50, 50]);
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, content, sizes: [50, 50]);
+
+        group.Render(parameters => parameters
+            .Add(component => component.Label, "Workspace")
+            .Add(component => component.ChildContent, content)
+            .Add(component => component.Sizes, new[] { 65d, 35d }));
+
+        AssertPanelSizes(group, [65, 35]);
+    }
+
+    [TestMethod]
+    public void RejectsPartialOrUnbalancedInitialSizes()
+    {
+        using var context = new BunitContext();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [40, null])));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [40, 50])));
+    }
+
+    [TestMethod]
+    public void RejectsInvalidPanelBoundsAndImpossibleGroupConstraints()
+    {
+        using var context = new BunitContext();
+
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+            RenderGroup(context, CreatePanels(2, [50, 50], [(60, 40), (0, 100)])));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [50, 50], [(60, 100), (50, 100)])));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [50, 50], [(0, 40), (0, 50)])));
+    }
+
+    [TestMethod]
+    public void RejectsInvalidControlledSizes()
+    {
+        using var context = new BunitContext();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, null), sizes: [100]));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, null), sizes: [40, 50]));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, null, [(20, 80), (20, 80)]), sizes: [10, 90]));
+    }
+
+    [TestMethod]
+    public void RejectsInvalidPanelHandleOrder()
+    {
+        using var context = new BunitContext();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [50, 50], includeHandles: false)));
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            RenderGroup(context, CreatePanels(2, [50, 50], handleFirst: true)));
+    }
+
+    [TestMethod]
+    public void HandlesExposeSeparatorNamesRangesAndAdjacentControls()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, CreatePanels(2, [40, 60], [(20, 80), (20, 80)]));
+
+        IElement handle = group.Find("[data-resizable-handle]");
+        Assert.AreEqual("group", group.Find("[data-resizable-group]").GetAttribute("role"));
+        Assert.AreEqual("Workspace", group.Find("[data-resizable-group]").GetAttribute("aria-label"));
+        Assert.AreEqual("separator", handle.GetAttribute("role"));
+        Assert.AreEqual("Resize panels", handle.GetAttribute("aria-label"));
+        Assert.AreEqual("0", handle.GetAttribute("tabindex"));
+        Assert.AreEqual("vertical", handle.GetAttribute("aria-orientation"));
+        Assert.AreEqual("20", handle.GetAttribute("aria-valuemin"));
+        Assert.AreEqual("80", handle.GetAttribute("aria-valuemax"));
+        Assert.AreEqual("40", handle.GetAttribute("aria-valuenow"));
+
+        string[] controlledIds = handle.GetAttribute("aria-controls")!.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Assert.AreEqual(2, controlledIds.Length);
+        foreach (string id in controlledIds)
+        {
+            Assert.AreEqual(1, group.FindAll($"[id='{id}']").Count);
+        }
+    }
+
+    [TestMethod]
+    public void ArrowKeysResizeOnTheDeclaredAxisAndRespectBounds()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ResizablePanelGroup> horizontal = RenderGroup(context, CreatePanels(3, [40, 30, 30], [(40, 50), (20, 50), (20, 40)]));
+        IElement firstHandle = horizontal.Find("[data-resizable-handle]");
+
+        firstHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowLeft" });
+        AssertPanelSizes(horizontal, [40, 30, 30]);
+        firstHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowUp" });
+        AssertPanelSizes(horizontal, [40, 30, 30]);
+        firstHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowRight" });
+        AssertPanelSizes(horizontal, [41, 29, 30]);
+
+        IRenderedComponent<ResizablePanelGroup> vertical = RenderGroup(context, CreatePanels(2, [50, 50]), "Vertical");
+        vertical.Find("[data-resizable-handle]").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowUp" });
+        AssertPanelSizes(vertical, [49, 51]);
+    }
+
+    [TestMethod]
+    public void PageKeysUseTheLargerResizeStep()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, CreatePanels(2, [30, 70]));
+
+        group.Find("[data-resizable-handle]").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "PageDown" });
+        AssertPanelSizes(group, [40, 60]);
+
+        group.Find("[data-resizable-handle]").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "Home" });
+        AssertPanelSizes(group, [0, 100]);
+        group.Find("[data-resizable-handle]").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "End" });
+        AssertPanelSizes(group, [100, 0]);
+    }
+
+    [TestMethod]
+    public void SizesChangedReportsKeyboardResizing()
+    {
+        using var context = new BunitContext();
+        var changes = new List<IReadOnlyList<double>>();
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, CreatePanels(2, [30, 70]), sizesChanged: changes.Add);
+
+        group.Find("[data-resizable-handle]").TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowRight" });
+
+        Assert.AreEqual(1, changes.Count);
+        CollectionAssert.AreEqual(new[] { 31d, 69d }, changes[0].ToArray());
+    }
+
+    [TestMethod]
+    public async Task PointerResizeClampsAndReportsSizes()
+    {
+        using var context = new BunitContext();
+        var changes = new List<IReadOnlyList<double>>();
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, CreatePanels(3, [30, 40, 30], [(20, 35), (30, 50), (20, 40)]), sizesChanged: changes.Add);
+        MethodInfo? resize = typeof(ResizablePanelGroup).GetMethod("ResizeFromPointer");
+        Assert.IsNotNull(resize, "ResizablePanelGroup must expose the pointer callback.");
+
+        var operation = (Task)resize!.Invoke(group.Instance, [0, 20d])!;
+        await group.InvokeAsync(() => operation);
+
+        AssertPanelSizes(group, [35, 35, 30]);
+        CollectionAssert.AreEqual(new[] { 35d, 35d, 30d }, changes.Single().ToArray());
+    }
+
+    [TestMethod]
+    public async Task PointerModuleAttachesAndDisposes()
+    {
+        using var context = new BunitContext();
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/resizable-panel-group.js");
+        BunitJSModuleInterop controller = module.SetupModule("attach");
+        controller.SetupVoid("dispose");
+        RenderGroup(context, CreatePanels(2, [50, 50]));
+
+        Assert.AreEqual(1, module.Invocations.Count(invocation => invocation.Identifier == "attach"));
+        await context.DisposeComponentsAsync();
+
+        Assert.AreEqual(1, module.Invocations.Count(invocation => invocation.Identifier == "dispose"));
+    }
+
+    private static IRenderedComponent<ResizablePanelGroup> RenderGroup(
+        BunitContext context,
+        RenderFragment childContent,
+        string? direction = null,
+        IReadOnlyList<double>? sizes = null,
+        Action<IReadOnlyList<double>>? sizesChanged = null)
+    {
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        return context.Render<ResizablePanelGroup>(component =>
+        {
+            component
+                .Add(value => value.Label, "Workspace")
+                .Add(value => value.ChildContent, childContent);
+            if (direction is not null)
+            {
+                component.Add(value => value.Direction, Enum.Parse<ResizablePanelDirection>(direction));
+            }
+
+            if (sizes is not null)
+            {
+                component.Add(value => value.Sizes, sizes);
+            }
+
+            if (sizesChanged is not null)
+            {
+                component.Add(value => value.SizesChanged, EventCallback.Factory.Create(context, sizesChanged));
+            }
+        });
+    }
+
+    private static RenderFragment CreatePanels(
+        int count,
+        double?[]? initialSizes,
+        (double Min, double Max)[]? bounds = null,
+        bool includeHandles = true,
+        bool handleFirst = false) => builder =>
+    {
+        int sequence = 0;
+
+        if (handleFirst)
+        {
+            AddHandle(builder, ref sequence);
+        }
+
+        for (int index = 0; index < count; index++)
+        {
+            builder.OpenComponent<ResizablePanel>(sequence++);
+            if (initialSizes?[index] is double initialSize)
+            {
+                builder.AddAttribute(sequence++, "InitialSize", initialSize);
+            }
+
+            if (bounds is not null)
+            {
+                builder.AddAttribute(sequence++, "MinSize", bounds[index].Min);
+                builder.AddAttribute(sequence++, "MaxSize", bounds[index].Max);
+            }
+
+            builder.AddAttribute(sequence++, "ChildContent", Text($"Panel {index + 1}"));
+            builder.CloseComponent();
+
+            if (includeHandles && index < count - 1)
+            {
+                AddHandle(builder, ref sequence);
+            }
+        }
+    };
+
+    private static void AddHandle(RenderTreeBuilder builder, ref int sequence)
+    {
+        builder.OpenComponent<ResizableHandle>(sequence++);
+        builder.AddAttribute(sequence++, "Label", "Resize panels");
+        builder.CloseComponent();
+    }
+
+    private static void AssertPanelSizes(IRenderedComponent<ResizablePanelGroup> group, IReadOnlyList<double> sizes)
+    {
+        IReadOnlyList<IElement> panels = group.FindAll("[data-resizable-panel]");
+        Assert.AreEqual(sizes.Count, panels.Count);
+        for (int index = 0; index < sizes.Count; index++)
+        {
+            StringAssert.Contains(panels[index].GetAttribute("style")!, $"{sizes[index]}%");
+        }
+    }
+
+    private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f5363726f6c6c4172656154657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ScrollAreaTests.cs
+
+Lines: 1-34
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ScrollAreaTests
+{
+    [TestMethod]
+    public void DefaultMaxHeightAndChildContentAreRendered()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<ScrollArea> component = context.Render<ScrollArea>(parameters => parameters
+            .Add(scrollArea => scrollArea.ChildContent, builder => builder.AddContent(0, "Scrollable content")));
+
+        IElement scrollArea = component.Find(".scroll-area");
+        Assert.AreEqual("max-height: 20rem;", scrollArea.GetAttribute("style"));
+        Assert.AreEqual("Scrollable content", scrollArea.TextContent);
+    }
+
+    [TestMethod]
+    public void MaxHeightCanBeOverridden()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<ScrollArea> component = context.Render<ScrollArea>(parameters => parameters
+            .Add(scrollArea => scrollArea.MaxHeight, "12rem")
+            .Add(scrollArea => scrollArea.ChildContent, builder => builder.AddContent(0, "Scrollable content")));
+
+        Assert.AreEqual("max-height: 12rem;", component.Find(".scroll-area").GetAttribute("style"));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f53656c65637454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/SelectTests.cs
+
+Lines: 1-72
+
+```text
+using Beauo.Components.Settings;
+using Bunit;
+
+namespace beauo.style.Tests;
+
+[TestClass]
+public sealed class SelectTests
+{
+    [TestMethod]
+    public void SearchFiltersOptionsCaseInsensitivelyWithoutChangingSelection()
+    {
+        using var context = new BunitContext();
+        var changedValues = new System.Collections.Generic.List<string>();
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(select => select.Value, "Apple")
+            .Add(select => select.ValueChanged, value => changedValues.Add(value))
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, new[] { "Apple", "Banana", "Apricot" }));
+
+        component.Find("input[type='search']").Input("ap");
+
+        CollectionAssert.AreEqual(
+            new[] { "Apple", "Apricot" },
+            component.FindAll("select option").Select(option => option.TextContent).ToArray());
+        Assert.AreEqual("Apple", component.Instance.Value);
+        Assert.AreEqual(0, changedValues.Count);
+
+        component.Find("select").Change("Apricot");
+
+        CollectionAssert.AreEqual(new[] { "Apricot" }, changedValues);
+    }
+
+    [TestMethod]
+    public void SearchAndSelectHaveAccessibleNames()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(select => select.Value, "Apple")
+            .Add(select => select.ValueChanged, _ => { })
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, new[] { "Apple", "Banana" }));
+
+        Assert.AreEqual("Search Fruit options", component.Find("input[type='search']").GetAttribute("aria-label"));
+        Assert.AreEqual("Fruit", component.Find("select").GetAttribute("aria-label"));
+    }
+
+    [TestMethod]
+    public void SearchUsesProvidedTextForCustomOptionLabels()
+    {
+        using var context = new BunitContext();
+        FruitKind[] options = new[] { FruitKind.Apple, FruitKind.Pear };
+        IRenderedComponent<Select<FruitKind>> component = context.Render<Select<FruitKind>>(parameters => parameters
+            .Add(select => select.Value, options[0])
+            .Add(select => select.ValueChanged, _ => { })
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, options)
+            .Add(select => select.SearchTextSelector, option => option == FruitKind.Apple ? "Golden apple" : "Green pear")
+            .Add(select => select.ChildContent, option => builder => builder.AddContent(0, option == FruitKind.Apple ? "Golden apple" : "Green pear")));
+
+        component.Find("input[type='search']").Input("green");
+
+        CollectionAssert.AreEqual(
+            new[] { "Green pear" },
+            component.FindAll("select option").Select(option => option.TextContent).ToArray());
+    }
+
+    private enum FruitKind
+    {
+        Apple,
+        Pear
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f53656c656374696f6e436f6e74726f6c7354657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/SelectionControlsTests.cs
+
+Lines: 1-105
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Beauo.Components.Settings;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class SelectionControlsTests
+{
+    [TestMethod]
+    public void ToggleButtonReportsNextValueAndReflectsParentUpdates()
+    {
+        using var context = new BunitContext();
+        var values = new List<bool>();
+        IRenderedComponent<ToggleButton> component = context.Render<ToggleButton>(parameters => parameters
+            .Add(control => control.Text, "Bold")
+            .Add(control => control.Value, false)
+            .Add(control => control.ValueChanged, value => values.Add(value)));
+
+        Assert.AreEqual("false", component.Find("button").GetAttribute("aria-pressed"));
+        component.Find("button").Click();
+        CollectionAssert.AreEqual(new[] { true }, values);
+        component.Render(parameters => parameters.Add(control => control.Value, true));
+        Assert.AreEqual("true", component.Find("button").GetAttribute("aria-pressed"));
+        component.Find("button").Click();
+        CollectionAssert.AreEqual(new[] { true, false }, values);
+    }
+
+    [TestMethod]
+    public void SwitchUsesLabeledCheckboxAndReportsChangedValue()
+    {
+        using var context = new BunitContext();
+        var values = new List<bool>();
+        IRenderedComponent<Switch> component = context.Render<Switch>(parameters => parameters
+            .Add(control => control.Value, false)
+            .Add(control => control.ValueChanged, value => values.Add(value))
+            .AddChildContent("Notifications"));
+
+        Assert.AreEqual("Notifications", component.Find("label").TextContent.Trim());
+        var input = component.Find("input[type=checkbox][role=switch]");
+        input.Change(true);
+        CollectionAssert.AreEqual(new[] { true }, values);
+        component.Render(parameters => parameters.Add(control => control.Value, true));
+        Assert.IsTrue(component.Find("input").HasAttribute("checked"));
+    }
+
+    [TestMethod]
+    public void ButtonGroupUsesOneNativeRadioGroupAndReportsSelection()
+    {
+        using var context = new BunitContext();
+        var values = new List<string>();
+        IRenderedComponent<ButtonGroup<string>> component = context.Render<ButtonGroup<string>>(parameters => parameters
+            .Add(control => control.Label, "Alignment")
+            .Add(control => control.Value, "Left")
+            .Add(control => control.ValueChanged, value => values.Add(value))
+            .Add(control => control.Options, new[] { "Left", "Center", "Right" })
+            .Add(control => control.IsOptionDisabled, option => option == "Right"));
+
+        Assert.AreEqual("Alignment", component.Find("legend").TextContent.Trim());
+        IReadOnlyList<IElement> radios = component.FindAll("input[type=radio]");
+        Assert.AreEqual(3, radios.Count);
+        Assert.AreEqual(radios[0].GetAttribute("name"), radios[1].GetAttribute("name"));
+        Assert.IsTrue(radios[0].HasAttribute("checked"));
+        Assert.IsTrue(radios[2].HasAttribute("disabled"));
+        radios[1].Change(true);
+        CollectionAssert.AreEqual(new[] { "Center" }, values);
+        component.Render(parameters => parameters.Add(control => control.Value, "Center"));
+        Assert.IsTrue(component.FindAll("input[type=radio]")[1].HasAttribute("checked"));
+    }
+
+    [TestMethod]
+    public void ButtonGroupsHaveIndependentRadioNamesAndSupportCustomLabels()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ButtonGroup<int>> first = context.Render<ButtonGroup<int>>(parameters => parameters
+            .Add(control => control.Label, "First")
+            .Add(control => control.Options, new[] { 1, 2 })
+            .Add(control => control.ChildContent, option => builder => builder.AddContent(0, $"Option {option}")));
+        IRenderedComponent<ButtonGroup<int>> second = context.Render<ButtonGroup<int>>(parameters => parameters
+            .Add(control => control.Label, "Second")
+            .Add(control => control.Options, new[] { 1, 2 }));
+
+        Assert.AreNotEqual(first.Find("input").GetAttribute("name"), second.Find("input").GetAttribute("name"));
+        CollectionAssert.AreEqual(new[] { "Option 1", "Option 2" }, first.FindAll("label").Select(label => label.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void DisabledControlsExposeNativeDisabledState()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<ToggleButton> toggle = context.Render<ToggleButton>(parameters => parameters
+            .Add(control => control.Text, "Bold").Add(control => control.IsDisabled, true));
+        IRenderedComponent<Switch> sw = context.Render<Switch>(parameters => parameters
+            .Add(control => control.IsDisabled, true).AddChildContent("Notifications"));
+        IRenderedComponent<ButtonGroup<string>> group = context.Render<ButtonGroup<string>>(parameters => parameters
+            .Add(control => control.Label, "Alignment")
+            .Add(control => control.Options, new[] { "Left", "Right" })
+            .Add(control => control.IsDisabled, true));
+
+        Assert.IsTrue(toggle.Find("button").HasAttribute("disabled"));
+        Assert.IsTrue(sw.Find("input").HasAttribute("disabled"));
+        Assert.IsTrue(group.FindAll("input").All(input => input.HasAttribute("disabled")));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f536570617261746f7254657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/SeparatorTests.cs
+
+Lines: 1-50
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class SeparatorTests
+{
+    [TestMethod]
+    public void DefaultSeparatorRendersAHorizontalRule()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<Separator> separator = context.Render<Separator>();
+
+        separator.MarkupMatches("<hr />");
+    }
+
+    [TestMethod]
+    public void TextIsDisplayedAndNamesTheSeparator()
+    {
+        using var context = new BunitContext();
+
+        IRenderedComponent<Separator> separator = context.Render<Separator>(parameters => parameters
+            .Add(component => component.Text, "Or continue with"));
+
+        IElement rule = separator.Find("[role=separator]");
+        Assert.AreEqual("Or continue with", rule.GetAttribute("aria-label"));
+        Assert.AreEqual("Or continue with", rule.TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void TextCanChangeAndBeCleared()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Separator> separator = context.Render<Separator>(parameters => parameters
+            .Add(component => component.Text, "First"));
+
+        separator.Render(parameters => parameters.Add(component => component.Text, "Second"));
+
+        IElement rule = separator.Find("[role=separator]");
+        Assert.AreEqual("Second", rule.GetAttribute("aria-label"));
+        Assert.AreEqual("Second", rule.TextContent.Trim());
+
+        separator.Render(parameters => parameters.Add(component => component.Text, "  "));
+
+        separator.MarkupMatches("<hr />");
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f5461627354657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/TabsTests.cs
+
+Lines: 1-473
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class TabsTests
+{
+    [TestMethod]
+    public void SelectingAnotherTabKeepsBothPanelsMounted()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Account sections")
+            .Add(tabs => tabs.ChildContent, builder =>
+            {
+                builder.OpenComponent<Tab>(0);
+                builder.AddAttribute(1, nameof(Tab.Id), "profile");
+                builder.AddAttribute(2, nameof(Tab.Label), "Profile");
+                builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child =>
+                {
+                    child.OpenComponent<Counter>(0);
+                    child.CloseComponent();
+                }));
+                builder.CloseComponent();
+                builder.OpenComponent<Tab>(4);
+                builder.AddAttribute(5, nameof(Tab.Id), "security");
+                builder.AddAttribute(6, nameof(Tab.Label), "Security");
+                builder.AddAttribute(7, nameof(Tab.ChildContent), (RenderFragment)(child =>
+                    child.AddContent(0, "Security content")));
+                builder.CloseComponent();
+            }));
+
+        IReadOnlyList<IElement> panels = component.FindAll("[role=tabpanel]");
+        Assert.AreEqual(2, panels.Count);
+        Assert.IsFalse(panels[0].HasAttribute("hidden"));
+        Assert.IsTrue(panels[1].HasAttribute("hidden"));
+        component.Find("[data-counter]").Click();
+        component.FindAll("[role=tab]")[1].Click();
+        Assert.IsTrue(component.FindAll("[role=tabpanel]")[0].HasAttribute("hidden"));
+        component.FindAll("[role=tab]")[0].Click();
+        Assert.AreEqual("1", component.Find("[data-counter]").TextContent);
+    }
+
+    [TestMethod]
+    public void SelectionCanBeChangedByTheConsumerWithoutNotifyingIt()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedId, "profile")
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.SelectedId, "security"));
+
+        Assert.AreEqual("true", component.FindAll("[role=tab]")[1].GetAttribute("aria-selected"));
+        Assert.AreEqual(0, changes.Count);
+        component.FindAll("[role=tab]")[0].Click();
+        CollectionAssert.AreEqual(new[] { "profile" }, changes);
+    }
+
+    [TestMethod]
+    public void ClearingAnExternalSelectionReturnsToTheFirstEnabledTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedId, "security")
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.SelectedId, null));
+
+        Assert.AreEqual("true", component.FindAll("[role=tab]")[0].GetAttribute("aria-selected"));
+        Assert.AreEqual(0, changes.Count);
+    }
+
+    [TestMethod]
+    public async Task DisablingTheSelectedTabSelectsTheNextEnabledTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, TwoTabs(disableProfile: true)));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        Assert.AreEqual("true", component.FindAll("[role=tab]")[1].GetAttribute("aria-selected"));
+        CollectionAssert.AreEqual(new[] { "security" }, changes);
+    }
+
+    [TestMethod]
+    public async Task RemovingTheSelectedTabSelectsTheFirstRemainingEnabledTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OneTab()));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        Assert.AreEqual("true", component.Find("[role=tab]").GetAttribute("aria-selected"));
+        CollectionAssert.AreEqual(new[] { "security" }, changes);
+    }
+
+    [TestMethod]
+    public void TabsExposeConnectedAccessibleNamesAndSelectedState()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs()));
+
+        Assert.AreEqual("Sections", component.Find("[role=tablist]").GetAttribute("aria-label"));
+        IReadOnlyList<IElement> buttons = component.FindAll("[role=tab]");
+        IReadOnlyList<IElement> panels = component.FindAll("[role=tabpanel]");
+        Assert.AreEqual("true", buttons[0].GetAttribute("aria-selected"));
+        Assert.AreEqual("false", buttons[1].GetAttribute("aria-selected"));
+        Assert.AreEqual("0", buttons[0].GetAttribute("tabindex"));
+        Assert.AreEqual("-1", buttons[1].GetAttribute("tabindex"));
+        for (int index = 0; index < 2; index++)
+        {
+            Assert.AreEqual(panels[index].Id, buttons[index].GetAttribute("aria-controls"));
+            Assert.AreEqual(buttons[index].Id, panels[index].GetAttribute("aria-labelledby"));
+        }
+    }
+
+    [TestMethod]
+    public void InvalidExplicitSelectionIsReported()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedId, "missing")));
+        StringAssert.Contains(error.Message, "missing");
+    }
+
+    [TestMethod]
+    public async Task ReorderingKeyedTabsReordersTheirButtons()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs()));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, ReversedTabs()));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        CollectionAssert.AreEqual(new[] { "Security", "Profile" },
+            component.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public async Task RemovingSelectionAndReorderingUsesTheNewFirstTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b", "c"))
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+        component.FindAll("[role=tab]")[1].Click();
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs("c", "a")));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        CollectionAssert.AreEqual(new[] { "b", "c" }, changes);
+        Assert.AreEqual("c", component.Find("[role=tab][aria-selected=true]").TextContent.Trim());
+    }
+
+    [TestMethod]
+    public async Task ClearingSelectionWhileReorderingUsesTheNewFirstTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b", "c"))
+            .Add(tabs => tabs.SelectedId, "b")
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters
+            .Add(tabs => tabs.SelectedId, null)
+            .Add(tabs => tabs.ChildContent, OrderedTabs("c", "a", "b")));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        Assert.AreEqual("c", component.Find("[role=tab][aria-selected=true]").TextContent.Trim());
+        Assert.AreEqual(0, changes.Count);
+    }
+
+    [TestMethod]
+    public async Task InsertingATabPreservesSelectionAndUsesTheNewOrder()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b")));
+        component.FindAll("[role=tab]")[1].Click();
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs("c", "a", "b")));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        CollectionAssert.AreEqual(new[] { "c", "a", "b" }, component.FindAll("[role=tab]").Select(tab => tab.TextContent.Trim()).ToArray());
+        Assert.AreEqual("b", component.Find("[role=tab][aria-selected=true]").TextContent.Trim());
+    }
+
+    private static RenderFragment OrderedTabs(params string[] ids) => builder =>
+    {
+        foreach (string id in ids)
+        {
+            builder.OpenComponent<Tab>(0);
+            builder.SetKey(id);
+            builder.AddAttribute(1, nameof(Tab.Id), id);
+            builder.AddAttribute(2, nameof(Tab.Label), id);
+            builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, id)));
+            builder.CloseComponent();
+        }
+    };
+
+    [TestMethod]
+    public void DisposingTheGroupDoesNotNotifySelectionChanges()
+    {
+        var changes = new List<string?>();
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        context.Dispose();
+
+        Assert.AreEqual(0, changes.Count);
+    }
+
+    [TestMethod]
+    public void NoEnabledTabsMeansNoSelection()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, DisabledTab()));
+
+        IElement tab = component.Find("[role=tab]");
+        Assert.AreEqual("false", tab.GetAttribute("aria-selected"));
+        Assert.IsTrue(tab.HasAttribute("disabled"));
+        Assert.IsTrue(component.Find("[role=tabpanel]").HasAttribute("hidden"));
+    }
+
+    [TestMethod]
+    public async Task ReplacingTheSelectedTabIdSelectsAnAvailableTab()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, SingleTab("original"))
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, SingleTab("replacement")));
+        string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
+        await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
+
+        Assert.AreEqual("true", component.Find("[role=tab]").GetAttribute("aria-selected"));
+        CollectionAssert.AreEqual(new[] { "replacement" }, changes);
+    }
+
+    [TestMethod]
+    public void ClickingTheSelectedTabDoesNotRaiseAChange()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var changes = new List<string?>();
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, TwoTabs())
+            .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
+
+        component.Find("[role=tab]").Click();
+
+        Assert.AreEqual(0, changes.Count);
+    }
+
+    [TestMethod]
+    public void ExplicitlySelectingADisabledTabIsRejected()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, DisabledTab())
+            .Add(tabs => tabs.SelectedId, "disabled")));
+        StringAssert.Contains(error.Message, "disabled");
+    }
+
+    [TestMethod]
+    public void DuplicateIdsAreRejected()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, DuplicateTabs())));
+        StringAssert.Contains(error.Message, "same");
+    }
+
+    [TestMethod]
+    public void EmptyGroupHasNoSelection()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+            .Add(tabs => tabs.Label, "Sections")
+            .Add(tabs => tabs.ChildContent, _ => { }));
+
+        Assert.AreEqual(0, component.FindAll("[role=tab]").Count);
+        Assert.AreEqual(0, component.FindAll("[role=tabpanel]").Count);
+    }
+
+    [TestMethod]
+    public void SeparateGroupsWithMatchingTabIdsRemainIndependent()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<TwoGroups> host = context.Render<TwoGroups>();
+        IReadOnlyList<IElement> groups = host.FindAll("[role=tablist]");
+        IHtmlCollection<IElement> firstButtons = groups[0].QuerySelectorAll("[role=tab]");
+        IHtmlCollection<IElement> secondButtons = groups[1].QuerySelectorAll("[role=tab]");
+
+        Assert.AreNotEqual(firstButtons[0].Id, secondButtons[0].Id);
+        firstButtons[1].Click();
+        groups = host.FindAll("[role=tablist]");
+        Assert.AreEqual("true", groups[0].QuerySelectorAll("[role=tab]")[1].GetAttribute("aria-selected"));
+        Assert.AreEqual("true", groups[1].QuerySelectorAll("[role=tab]")[0].GetAttribute("aria-selected"));
+    }
+
+    public sealed class TwoGroups : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tabs>(0);
+            builder.AddAttribute(1, nameof(Tabs.Label), "First group");
+            builder.AddAttribute(2, nameof(Tabs.ChildContent), TwoTabs());
+            builder.CloseComponent();
+            builder.OpenComponent<Tabs>(3);
+            builder.AddAttribute(4, nameof(Tabs.Label), "Second group");
+            builder.AddAttribute(5, nameof(Tabs.ChildContent), TwoTabs());
+            builder.CloseComponent();
+        }
+    }
+
+    private static RenderFragment DuplicateTabs() => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.AddAttribute(1, nameof(Tab.Id), "same");
+        builder.AddAttribute(2, nameof(Tab.Label), "First");
+        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "First")));
+        builder.CloseComponent();
+        builder.OpenComponent<Tab>(4);
+        builder.AddAttribute(5, nameof(Tab.Id), "same");
+        builder.AddAttribute(6, nameof(Tab.Label), "Second");
+        builder.AddAttribute(7, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Second")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment SingleTab(string id) => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.AddAttribute(1, nameof(Tab.Id), id);
+        builder.AddAttribute(2, nameof(Tab.Label), "Only");
+        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment DisabledTab() => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.AddAttribute(1, nameof(Tab.Id), "disabled");
+        builder.AddAttribute(2, nameof(Tab.Label), "Disabled");
+        builder.AddAttribute(3, nameof(Tab.IsDisabled), true);
+        builder.AddAttribute(4, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment ReversedTabs() => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.SetKey("security");
+        builder.AddAttribute(1, nameof(Tab.Id), "security");
+        builder.AddAttribute(2, nameof(Tab.Label), "Security");
+        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.CloseComponent();
+        builder.OpenComponent<Tab>(5);
+        builder.SetKey("profile");
+        builder.AddAttribute(6, nameof(Tab.Id), "profile");
+        builder.AddAttribute(7, nameof(Tab.Label), "Profile");
+        builder.AddAttribute(8, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment OneTab() => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.SetKey("security");
+        builder.AddAttribute(1, nameof(Tab.Id), "security");
+        builder.AddAttribute(2, nameof(Tab.Label), "Security");
+        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment TwoTabs(bool disableProfile = false) => builder =>
+    {
+        builder.OpenComponent<Tab>(0);
+        builder.SetKey("profile");
+        builder.AddAttribute(1, nameof(Tab.Id), "profile");
+        builder.AddAttribute(2, nameof(Tab.Label), "Profile");
+        builder.AddAttribute(3, nameof(Tab.IsDisabled), disableProfile);
+        builder.AddAttribute(4, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
+        builder.CloseComponent();
+        builder.OpenComponent<Tab>(5);
+        builder.SetKey("security");
+        builder.AddAttribute(6, nameof(Tab.Id), "security");
+        builder.AddAttribute(7, nameof(Tab.Label), "Security");
+        builder.AddAttribute(8, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.CloseComponent();
+    };
+
+    public sealed class Counter : ComponentBase
+    {
+        private int _count;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "data-counter", "");
+            builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => _count++));
+            builder.AddContent(3, _count);
+            builder.CloseElement();
+        }
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f546f617374486f737454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ToastHostTests.cs
+
+Lines: 1-98
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ToastHostTests
+{
+    [TestMethod]
+    public void HostShowsOldestQueuedItemsNewestFirstAndCloseRevealsNext()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        ToastService service = context.Services.GetRequiredService<ToastService>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
+        service.Show("First");
+        service.Show("Second");
+        service.Show("Third");
+        service.Show("Fourth");
+        host.WaitForAssertion(() => Assert.AreEqual(3, host.FindAll("[data-toast]").Count));
+
+        IReadOnlyList<AngleSharp.Dom.IElement> items = host.FindAll("[data-toast]");
+        StringAssert.Contains(items[0].TextContent, "Third");
+        StringAssert.Contains(items[2].TextContent, "First");
+        items[0].QuerySelector("button")!.Click();
+        host.WaitForAssertion(() => StringAssert.Contains(host.Markup, "Fourth"));
+        Assert.AreEqual(3, host.FindAll("[data-toast]").Count);
+    }
+
+    [TestMethod]
+    public void TimedToastHasProgressAndPersistentToastDoesNot()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        ToastService service = context.Services.GetRequiredService<ToastService>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
+        service.Show("Persistent");
+        service.Show("Timed", duration: TimeSpan.FromSeconds(5));
+        host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast]").Count));
+        Assert.IsNotNull(host.FindAll("[data-toast]")[0].QuerySelector("[data-toast-progress]"));
+        Assert.IsNull(host.FindAll("[data-toast]")[1].QuerySelector("[data-toast-progress]"));
+        Assert.IsNotNull(host.Find("[aria-live=polite]"));
+        Assert.IsNotNull(host.Find("[aria-live=assertive]"));
+    }
+
+    [TestMethod]
+    public void BottomPlacementPutsNewestClosestToBottom()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        ToastService service = context.Services.GetRequiredService<ToastService>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>(p => p.Add(x => x.Placement, ToastPlacement.BottomLeft));
+        service.Show("Older");
+        service.Show("Newer");
+        host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast]").Count));
+        Assert.IsNotNull(host.Find(".toast-host.bottom.left"));
+        StringAssert.Contains(host.FindAll("[data-toast]")[0].TextContent, "Older");
+        StringAssert.Contains(host.FindAll("[data-toast]")[1].TextContent, "Newer");
+    }
+
+    [TestMethod]
+    public void ErrorAnnouncementIsAssertiveAndQueuedItemsAnnounceWhenVisible()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        ToastService service = context.Services.GetRequiredService<ToastService>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>(p => p.Add(x => x.MaxVisible, 1));
+        Guid first = service.Show("Saved", ToastSeverity.Success);
+        service.Show("Failed", ToastSeverity.Error);
+        host.WaitForAssertion(() => StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Saved"));
+        Assert.AreEqual("", host.Find("[aria-live=assertive]").TextContent);
+        service.Dismiss(first);
+        host.WaitForAssertion(() => StringAssert.Contains(host.Find("[aria-live=assertive]").TextContent, "Failed"));
+    }
+
+    [TestMethod]
+    public void LiveRegionTracksEveryVisibleMessageAndRemovesDismissedOnes()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        ToastService service = context.Services.GetRequiredService<ToastService>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
+        Guid first = service.Show("First", ToastSeverity.Information);
+        service.Show("Second", ToastSeverity.Information);
+        host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[aria-live=polite] span").Count));
+        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "First");
+        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Second");
+        service.Dismiss(first);
+        host.WaitForAssertion(() => Assert.AreEqual(1, host.FindAll("[aria-live=polite] span").Count));
+        Assert.IsFalse(host.Find("[aria-live=polite]").TextContent.Contains("First"));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f546f6173745365727669636554657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ToastServiceTests.cs
+
+Lines: 1-53
+
+```text
+using Beauo.Components.Feedback;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ToastServiceTests
+{
+    [TestMethod]
+    public void ShowAndDismissNotifyAndPreserveOrder()
+    {
+        var service = new ToastService();
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        Guid first = service.Show("Saved", ToastSeverity.Success);
+        Guid second = service.Show("Failed", ToastSeverity.Error, TimeSpan.FromSeconds(5));
+
+        Assert.AreEqual(2, service.Notifications.Count);
+        Assert.AreEqual(first, service.Notifications[0].Id);
+        Assert.AreEqual(second, service.Notifications[1].Id);
+        Assert.IsTrue(service.Dismiss(first));
+        Assert.IsFalse(service.Dismiss(first));
+        Assert.AreEqual(second, service.Notifications[0].Id);
+        Assert.AreEqual(3, changes);
+    }
+
+    [TestMethod]
+    public void ShowRejectsInvalidInput()
+    {
+        var service = new ToastService();
+        Assert.ThrowsExactly<ArgumentException>(() => service.Show(" "));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => service.Show("Bad", duration: TimeSpan.Zero));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => service.Show("Bad", (ToastSeverity)99));
+        Assert.AreEqual(0, service.Notifications.Count);
+    }
+
+    [TestMethod]
+    public void RegistrationIsScopedAndDoesNotDuplicateServices()
+    {
+        var services = new ServiceCollection();
+        services.AddBeauoToasts();
+        services.AddBeauoToasts();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope first = provider.CreateScope();
+        using IServiceScope second = provider.CreateScope();
+        ToastService toast = first.ServiceProvider.GetRequiredService<ToastService>();
+        toast.Show("One");
+        Assert.AreEqual(1, first.ServiceProvider.GetServices<ToastService>().Count());
+        Assert.AreSame(toast, first.ServiceProvider.GetRequiredService<ToastService>());
+        Assert.AreEqual(0, second.ServiceProvider.GetRequiredService<ToastService>().Notifications.Count);
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f546f6f6c74697054657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/TooltipTests.cs
+
+Lines: 1-46
+
+```text
+using AngleSharp.Dom;
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class TooltipTests
+{
+    [TestMethod]
+    public void TriggerCanDescribeItselfWithTheUniqueTooltipId()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment trigger(string id) => builder =>
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "aria-describedby", id);
+            builder.AddContent(2, "Help");
+            builder.CloseElement();
+        };
+        IRenderedComponent<Tooltip> first = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Helpful information")
+            .Add(component => component.ChildContent, trigger));
+        IRenderedComponent<Tooltip> second = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Other information")
+            .Add(component => component.ChildContent, trigger));
+
+        IElement popup = first.Find("[role=tooltip]");
+        Assert.AreEqual("Helpful information", popup.TextContent);
+        Assert.IsTrue(popup.HasAttribute("hidden"));
+        Assert.AreEqual(popup.Id, first.Find("button").GetAttribute("aria-describedby"));
+        Assert.AreNotEqual(popup.Id, second.Find("[role=tooltip]").Id);
+    }
+
+    [TestMethod]
+    public void TooltipRequiresNonemptyText()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Assert.ThrowsExactly<ArgumentException>(() => context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, " ")
+            .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help"))));
+    }
+}
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f616374696f6e2d6c6f672e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/action-log.test.mjs
+
+Lines: 1-102
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/action-log.js", import.meta.url), "utf8");
+const { attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+function fixture() {
+    const listeners = new Map();
+    let observer;
+    globalThis.ResizeObserver = class {
+        constructor(callback) { this.callback = callback; this.observed = new Set(); observer = this; }
+        observe(element) { this.observed.add(element); }
+        unobserve(element) { this.observed.delete(element); }
+        disconnect() { this.observed.clear(); }
+    };
+    const element = {
+        scrollTop: 0, scrollHeight: 300, clientHeight: 100, children: [], firstElementChild: {},
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        removeEventListener: name => listeners.delete(name),
+        querySelectorAll: () => element.children,
+    };
+    return {
+        element, listeners,
+        scroll: top => { element.scrollTop = top; listeners.get("scroll")(); },
+        resize: () => observer.callback(),
+        observer: () => observer,
+    };
+}
+
+test("follows new entries at bottom but preserves a reader's anchor", () => {
+    const f = fixture();
+    const row = { offsetTop: 100, offsetHeight: 50, isConnected: true };
+    f.element.children = [row];
+    const controller = attach(f.element);
+    assert.equal(f.element.scrollTop, 200);
+    f.element.scrollHeight = 350;
+    controller.update();
+    assert.equal(f.element.scrollTop, 250);
+    f.scroll(110);
+    row.offsetTop = 70;
+    f.element.scrollHeight = 340;
+    controller.update();
+    assert.equal(f.element.scrollTop, 80);
+    f.scroll(240);
+    f.element.scrollHeight = 390;
+    controller.update();
+    assert.equal(f.element.scrollTop, 290);
+    controller.dispose();
+    assert.equal(f.listeners.size, 0);
+});
+
+test("uses a surviving visible row when the oldest visible entry is evicted", () => {
+    const f = fixture();
+    const first = { offsetTop: 100, offsetHeight: 50, isConnected: true };
+    const next = { offsetTop: 150, offsetHeight: 50, isConnected: true };
+    f.element.children = [first, next];
+    const controller = attach(f.element);
+    f.scroll(110);
+    first.isConnected = false;
+    next.offsetTop = 100;
+    f.element.children = [next];
+    controller.update();
+    assert.equal(f.element.scrollTop, 60);
+    controller.dispose();
+});
+
+test("finding visible anchors does not measure every row in a full history", () => {
+    const f = fixture();
+    let measurements = 0;
+    f.element.scrollHeight = 1_000_000;
+    f.element.children = Array.from({ length: 10_000 }, (_, i) => ({
+        get offsetTop() { measurements++; return i * 100; },
+        offsetHeight: 100,
+        isConnected: true,
+    }));
+    const controller = attach(f.element);
+    f.scroll(500_000);
+    assert.ok(measurements < 50, `Measured ${measurements} rows`);
+    controller.dispose();
+});
+
+test("layout changes preserve following or the visible reading anchor", () => {
+    const f = fixture();
+    const row = { offsetTop: 100, offsetHeight: 50, isConnected: true };
+    f.element.children = [row];
+    const controller = attach(f.element);
+    f.element.scrollHeight = 350;
+    f.resize();
+    assert.equal(f.element.scrollTop, 250);
+    f.scroll(110);
+    row.offsetTop = 130;
+    f.element.scrollHeight = 380;
+    f.resize();
+    assert.equal(f.element.scrollTop, 140);
+    const replacement = {};
+    f.element.firstElementChild = replacement;
+    controller.update();
+    assert.ok(f.observer().observed.has(replacement));
+    controller.dispose();
+    assert.equal(f.observer().observed.size, 0);
+});
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f616e696d6174696f6e2e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/animation.test.mjs
+
+Lines: 1-74
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/animation.js", import.meta.url), "utf8");
+const { waitForAnimation, cancelAnimation } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+function fixture(name = "flip-b-abc") {
+    const listeners = new Map();
+    const element = {
+        animations: [],
+        addEventListener(type, listener) { listeners.set(type, listener); },
+        removeEventListener(type) { listeners.delete(type); },
+        getAnimations() { return this.animations; },
+        fire(type, event) { listeners.get(type)?.(event); }
+    };
+    if (name) element.animations.push({ animationName: name, playState: "running", effect: { target: element, pseudoElement: null } });
+    return { element, listeners };
+}
+
+test("waits for the wrapper animation and ignores child and unrelated events", async () => {
+    const { element, listeners } = fixture();
+    let completed = false;
+    const result = waitForAnimation(element, "flip", "test").then(value => { completed = true; return value; });
+    element.fire("animationend", { target: {}, animationName: "flip-b-abc", pseudoElement: "" });
+    element.fire("animationend", { target: element, animationName: "other", pseudoElement: "" });
+    element.fire("animationend", { target: element, animationName: "flip-b-abc", pseudoElement: "::before" });
+    await Promise.resolve();
+    assert.equal(completed, false);
+    element.fire("animationend", { target: element, animationName: "flip-b-abc", pseudoElement: "" });
+    assert.equal(await result, "completed");
+    assert.equal(listeners.size, 0);
+});
+
+test("reports cancellation without completing", async () => {
+    const { element, listeners } = fixture();
+    const result = waitForAnimation(element, "flip", "test");
+    element.fire("animationcancel", { target: element, animationName: "flip-b-abc", pseudoElement: "" });
+    assert.equal(await result, "cancelled");
+    assert.equal(listeners.size, 0);
+});
+
+test("settles immediately when motion is disabled or animation already ended", async () => {
+    const disabled = fixture(null);
+    assert.equal(await waitForAnimation(disabled.element, "flip", "test"), "completed");
+    assert.equal(disabled.listeners.size, 0);
+    const finished = fixture();
+    finished.element.animations[0].playState = "finished";
+    assert.equal(await waitForAnimation(finished.element, "flip", "test"), "completed");
+});
+
+test("disposing an observation removes listeners and does not complete the run", async () => {
+    const { element, listeners } = fixture();
+    const result = waitForAnimation(element, "flip", "test");
+    cancelAnimation("test");
+    assert.equal(await result, "disposed");
+    assert.equal(listeners.size, 0);
+});
+
+test("disposal can cancel an observation after its element is detached", async () => {
+    const { element, listeners } = fixture();
+    const result = waitForAnimation(element, "flip", "run-1");
+    cancelAnimation("run-1");
+    assert.equal(await Promise.race([result, new Promise(resolve => setTimeout(() => resolve("not cancelled"), 50))]), "disposed");
+    assert.equal(listeners.size, 0);
+});
+
+test("observation errors remove listeners and surface to the caller", async () => {
+    const { element, listeners } = fixture();
+    element.getAnimations = () => { throw new Error("browser failure"); };
+    await assert.rejects(waitForAnimation(element, "flip", "test"), /browser failure/);
+    assert.equal(listeners.size, 0);
+    assert.equal(await waitForAnimation(fixture(null).element, "flip", "test"), "completed");
+});
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f626561756f2e7374796c652e54657374732e637370726f6a"></a>
+
+### File: tests/beauo.style.Tests/beauo.style.Tests.csproj
+
+Lines: 1-18
+
+```text
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="bunit" Version="2.15.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\beauo.style\beauo.style.csproj" />
+    <ProjectReference Include="..\..\beauo.style.FluentValidation\beauo.style.FluentValidation.csproj" />
+    <ProjectReference Include="..\..\Web.Client\Web.Client.csproj" />
+    <ProjectReference Include="..\TestSupport\beauo.TestSupport\beauo.TestSupport.csproj" />
+  </ItemGroup>
+</Project>
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f736173732d636c65616e75702e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/sass-cleanup.test.mjs
+
+Lines: 1-91
+
+```text
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const targets = fileURLToPath(new URL("../../Directory.Build.targets", import.meta.url));
+
+async function fixture(t, projectName = "beauo.style") {
+    const root = await mkdtemp(path.join(tmpdir(), "beauo-sass-cleanup-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await mkdir(path.join(root, "Components"), { recursive: true });
+    await mkdir(path.join(root, "Layout"), { recursive: true });
+    await mkdir(path.join(root, "wwwroot", "css"), { recursive: true });
+    await mkdir(path.join(root, "wwwroot", "vendor"), { recursive: true });
+    const files = {
+        "Components/Old.razor.css": "old",
+        "Components/Old.razor.css.map": "old map",
+        "Components/Live.razor.scss": ".live {}",
+        "Components/Live.razor.css": "old live",
+        "Components/Live.razor.css.map": "old live map",
+        "Components/Handwritten.razor": "component",
+        "Components/Handwritten.razor.css": "handwritten",
+        "Components/UnmappedOld.razor.css": "orphan",
+        "Components/Old.razor.min.css": "old minified",
+        "Components/Kept.razor": "component",
+        "Components/Kept.razor.min.css": "kept minified",
+        "Components/SassOnly.razor.scss": ".kept {}",
+        "Components/SassOnly.razor.css": "kept Sass output",
+        "Components/SassOnly.razor.min.css": "kept Sass output",
+        "Layout/Old.razor.css": "old layout",
+        "wwwroot/css/old.css": "old global",
+        "wwwroot/css/old.css.map": "old global map",
+        "wwwroot/css/missing.css.map": "map without CSS",
+        "wwwroot/css/old.min.css": "old mapped minified",
+        "wwwroot/css/old.min.css.map": "old minified map",
+        "wwwroot/css/unmapped.min.css": "old minified",
+        "wwwroot/vendor/vendor.min.css": "vendor"
+    };
+    await Promise.all(Object.entries(files).map(([name, content]) => writeFile(path.join(root, name), content)));
+    const project = path.join(root, `${projectName}.proj`);
+    await writeFile(project, `<Project>
+  <Import Project="${targets}" Condition="Exists('${targets}')" />
+  <Target Name="Compile Sass">
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/Components/Live.razor.css" Lines="regenerated" Overwrite="true" />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/Components/Live.razor.css.map" Lines="regenerated map" Overwrite="true" />
+  </Target>
+  <Target Name="Build" DependsOnTargets="Compile Sass" />
+</Project>`);
+    return { root, project };
+}
+
+async function exists(root, name) {
+    try { await readFile(path.join(root, name)); return true; }
+    catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
+
+function build(project, ...properties) {
+    execFileSync("dotnet", ["msbuild", project, "-nologo", "-t:Build", ...properties], { encoding: "utf8" });
+}
+
+test("build clears generated stylesheet folders and regenerates current Sass", async t => {
+    const { root, project } = await fixture(t);
+    build(project);
+    for (const name of ["Components/Old.razor.css", "Components/Old.razor.css.map", "Components/UnmappedOld.razor.css", "Components/Old.razor.min.css", "Components/Handwritten.razor.css", "Components/Kept.razor.min.css", "Components/SassOnly.razor.css", "Components/SassOnly.razor.min.css", "Layout/Old.razor.css", "wwwroot/css/old.css", "wwwroot/css/old.css.map", "wwwroot/css/missing.css.map", "wwwroot/css/old.min.css", "wwwroot/css/old.min.css.map", "wwwroot/css/unmapped.min.css"]) {
+        assert.equal(await exists(root, name), false, `${name} should be removed`);
+    }
+    assert.equal((await readFile(path.join(root, "Components/Live.razor.css"), "utf8")).trim(), "regenerated");
+    assert.equal((await readFile(path.join(root, "Components/Live.razor.css.map"), "utf8")).trim(), "regenerated map");
+    assert.equal(await readFile(path.join(root, "wwwroot/vendor/vendor.min.css"), "utf8"), "vendor");
+});
+
+test("cleanup works for any project name", async t => {
+    for (const projectName of ["Web.Client", "beauo", "New.Project"]) {
+        const { root, project } = await fixture(t, projectName);
+        build(project);
+        assert.equal(await exists(root, "Components/Old.razor.min.css"), false);
+        assert.equal(await exists(root, "Components/Old.razor.css.map"), false);
+    }
+});
+
+test("design-time builds and disabled Sass compilation do not delete outputs", async t => {
+    for (const property of ["-p:DesignTimeBuild=true", "-p:SassCompilerEnableBuildTask=false"]) {
+        const { root, project } = await fixture(t);
+        build(project, property);
+        assert.equal(await exists(root, "Components/Old.razor.css"), true);
+        assert.equal(await exists(root, "Components/Old.razor.css.map"), true);
+    }
+});
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f746162732e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/tabs.test.mjs
+
+Lines: 1-79
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/tabs.js", import.meta.url), "utf8");
+const { attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+function fixture() {
+    const listeners = new Map();
+    let observer;
+    globalThis.MutationObserver = class {
+        constructor(callback) { this.callback = callback; this.observed = []; observer = this; }
+        observe(element, options) { this.observed.push({ element, options }); }
+        disconnect() { this.disconnected = true; }
+    };
+    const tabs = [false, true, false].map(disabled => ({
+        disabled,
+        clicks: 0,
+        focused: false,
+        click() { this.clicks++; },
+        focus() { this.focused = true; },
+        closest() { return this; },
+    }));
+    const list = {
+        addEventListener: (name, handler) => listeners.set(name, handler),
+        removeEventListener: name => listeners.delete(name),
+        querySelectorAll: () => tabs,
+    };
+    const panels = [
+        { id: "panel-b", dataset: { beauoTabOwner: "owner" } },
+        { id: "nested", dataset: { beauoTabOwner: "other" } },
+        { id: "panel-a", dataset: { beauoTabOwner: "owner" } },
+    ];
+    const host = { querySelectorAll: () => panels };
+    const calls = [];
+    const dotnet = { invokeMethodAsync: (...args) => { calls.push(args); return Promise.resolve(); } };
+    const fire = (key, target = tabs[0]) => {
+        const event = { key, target, prevented: false, preventDefault() { this.prevented = true; } };
+        listeners.get("keydown")?.(event);
+        return event;
+    };
+    return { list, tabs, fire, listeners, host, calls, dotnet, observer: () => observer };
+}
+
+test("arrow and boundary keys focus and activate enabled tabs, wrapping", () => {
+    const f = fixture();
+    const controller = attach(f.list, f.host, "owner", f.dotnet);
+    assert.equal(f.fire("ArrowRight").prevented, true);
+    assert.equal(f.tabs[2].clicks, 1);
+    assert.equal(f.tabs[2].focused, true);
+    f.fire("ArrowLeft");
+    assert.equal(f.tabs[2].clicks, 2);
+    f.fire("Home", f.tabs[2]);
+    assert.equal(f.tabs[0].clicks, 1);
+    f.fire("End");
+    assert.equal(f.tabs[2].clicks, 3);
+    controller.dispose();
+});
+
+test("unrelated keys are not intercepted and disposal removes the listener", () => {
+    const f = fixture();
+    const controller = attach(f.list, f.host, "owner", f.dotnet);
+    assert.equal(f.fire("Tab").prevented, false);
+    assert.equal(f.tabs[2].clicks, 0);
+    controller.dispose();
+    assert.equal(f.listeners.size, 0);
+    assert.equal(f.observer().disconnected, true);
+});
+
+test("panel order is synchronized without including nested groups", () => {
+    const f = fixture();
+    const controller = attach(f.list, f.host, "owner", f.dotnet);
+    assert.deepEqual(f.calls[0], ["SynchronizeOrder", ["panel-b", "panel-a"]]);
+    assert.ok(f.observer().observed.some(item => item.element === f.host && item.options.attributeFilter.includes("data-order-version")));
+    assert.ok(f.observer().observed.some(item => item.element === f.list && item.options.attributeFilter.includes("disabled")));
+    f.observer().callback();
+    assert.equal(f.calls.length, 2);
+    controller.dispose();
+});
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6173742e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/toast.test.mjs
+
+Lines: 1-86
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/toast.js", import.meta.url), "utf8");
+const { attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+function fixture() {
+    const listeners = new Map();
+    const progress = { style: {} };
+    const element = {
+        style: {},
+        addEventListener: (name, handler) => listeners.set(name, handler),
+        removeEventListener: name => listeners.delete(name),
+        querySelector: () => progress,
+        contains: () => false,
+        setPointerCapture: () => { },
+    };
+    let dismissals = 0;
+    const dotnet = { invokeMethodAsync: () => { dismissals++; } };
+    return {
+        element, progress, dotnet,
+        fire: (name, event = {}) => listeners.get(name)?.(event),
+        count: () => dismissals,
+        listeners,
+    };
+}
+
+globalThis.requestAnimationFrame = callback => setTimeout(callback, 1);
+globalThis.cancelAnimationFrame = clearTimeout;
+globalThis.window = { matchMedia: () => ({ matches: false }) };
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test("timed toast pauses while hovered and resumes with remaining time", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 80);
+    await sleep(20);
+    f.fire("mouseenter");
+    const progress = f.progress.style.transform;
+    await sleep(100);
+    assert.equal(f.count(), 0);
+    assert.equal(f.progress.style.transform, progress);
+    f.fire("mouseleave");
+    await sleep(100);
+    assert.equal(f.count(), 1);
+    controller.dispose();
+});
+
+test("swipe dismisses only a completed horizontal touch gesture", () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, null);
+    const event = (x, y) => ({ pointerType: "touch", pointerId: 1, clientX: x, clientY: y, target: { closest: () => null } });
+    f.fire("pointerdown", event(0, 0));
+    f.fire("pointerup", event(40, 0));
+    f.fire("pointerdown", event(0, 0));
+    f.fire("pointerup", event(100, 100));
+    f.fire("pointerdown", event(0, 0));
+    f.fire("pointercancel");
+    f.fire("pointerup", event(100, 0));
+    assert.equal(f.count(), 0);
+    f.fire("pointerdown", event(0, 0));
+    f.fire("pointerup", event(100, 0));
+    assert.equal(f.count(), 1);
+    controller.dispose();
+    assert.equal(f.listeners.size, 0);
+});
+
+test("disposing a timed toast cancels the timeout", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 20);
+    controller.dispose();
+    await sleep(40);
+    assert.equal(f.count(), 0);
+});
+
+test("keyboard focus pauses a countdown until focus leaves", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 50);
+    f.fire("focusin");
+    await sleep(70);
+    assert.equal(f.count(), 0);
+    f.fire("focusout", { relatedTarget: null });
+    await sleep(80);
+    assert.equal(f.count(), 1);
+    controller.dispose();
+});
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6f6c7469702e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/tooltip.test.mjs
+
+Lines: 1-84
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/tooltip.js", import.meta.url), "utf8");
+const { calculatePlacement, attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+const viewport = { width: 300, height: 200 };
+const tooltip = { width: 80, height: 40 };
+
+function anchor(left, top, width = 20, height = 20) {
+    return { left, top, right: left + width, bottom: top + height, width, height };
+}
+
+test("placement chooses the first side that fits and keeps the popup in the viewport", () => {
+    assert.deepEqual(calculatePlacement(anchor(140, 100), tooltip, viewport), { side: "top", left: 110, top: 52 });
+    assert.deepEqual(calculatePlacement(anchor(140, 2), tooltip, viewport), { side: "bottom", left: 110, top: 30 });
+    assert.deepEqual(calculatePlacement(anchor(140, 80, 20, 40), { width: 80, height: 100 }, viewport), { side: "right", left: 168, top: 50 });
+    assert.deepEqual(calculatePlacement(anchor(270, 80, 20, 40), { width: 80, height: 100 }, viewport), { side: "left", left: 182, top: 50 });
+    assert.deepEqual(calculatePlacement(anchor(0, 100), tooltip, viewport), { side: "top", left: 8, top: 52 });
+});
+
+test("when no side fits, placement uses the most available space and clamps to the viewport", () => {
+    assert.deepEqual(calculatePlacement(anchor(140, 80, 20, 40), { width: 400, height: 300 }, viewport), { side: "right", left: 8, top: 8 });
+});
+
+function events() {
+    const listeners = new Map();
+    return {
+        listeners,
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener(name) { listeners.delete(name); },
+        fire(name, event = {}) { listeners.get(name)?.(event); }
+    };
+}
+
+test("hover and focus keep the tooltip open, Escape dismisses it, and disposal removes listeners", () => {
+    const root = events();
+    const windowEvents = events();
+    const documentEvents = events();
+    globalThis.window = Object.assign(windowEvents, { innerWidth: 300, innerHeight: 200 });
+    globalThis.document = documentEvents;
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = value => value === root;
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    assert.equal(popup.dataset.side, "top");
+    root.fire("focusin");
+    root.fire("pointerleave", { pointerType: "mouse", relatedTarget: null });
+    assert.equal(popup.hidden, false);
+    documentEvents.fire("keydown", { key: "Escape" });
+    assert.equal(popup.hidden, true);
+    root.fire("focusout", { relatedTarget: null });
+    root.fire("focusin");
+    assert.equal(popup.hidden, false);
+    controller.dispose();
+    assert.equal(root.listeners.size, 0);
+    assert.equal(windowEvents.listeners.size, 0);
+    assert.equal(documentEvents.listeners.size, 0);
+});
+
+test("scrolling or resizing repositions an open tooltip", () => {
+    const root = events();
+    const windowEvents = events();
+    globalThis.window = Object.assign(windowEvents, { innerWidth: 300, innerHeight: 200 });
+    globalThis.document = events();
+    let rect = anchor(140, 100);
+    root.getBoundingClientRect = () => rect;
+    root.contains = () => false;
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup);
+    root.fire("focusin");
+    assert.equal(popup.dataset.side, "top");
+    rect = anchor(140, 2);
+    windowEvents.fire("scroll");
+    assert.equal(popup.dataset.side, "bottom");
+    assert.equal(popup.style.top, "30px");
+    windowEvents.innerWidth = 160;
+    windowEvents.fire("resize");
+    assert.equal(popup.style.left, "72px");
+    controller.dispose();
+});
 ```
 
 <a id="source-746f6f6c732f426561756f2e44657369676e546f6b656e732e47656e657261746f722f426561756f2e44657369676e546f6b656e732e47656e657261746f722e637370726f6a"></a>
