@@ -15622,7 +15622,7 @@ From applying TDD to TDD skill itself (2025-10-03):
 
 ### File: README.md
 
-Lines: 1-52
+Lines: 1-56
 
 ````markdown
 # beauo
@@ -15659,6 +15659,10 @@ Use `SvgIcon` to render an SVG file served by your app or by a static-asset pack
 
 Set `Alt` to an empty string for a decorative icon.
 
+## Stylesheet builds
+
+Stylesheets are authored as SCSS. All project builds remove `.css` files (including `.min.css`) and `.css.map` files from the scoped-style folders and `wwwroot/css`, plus root-level scoped CSS. Do not put handwritten CSS in these generated-output locations, even in projects without a Sass compiler: those files will be deleted and cannot be regenerated. Projects using Sass regenerate outputs for existing SCSS sources; minified files are only regenerated if the compiler is configured to create them. Design-time builds and builds with `SassCompilerEnableBuildTask=false` skip cleanup.
+
 ## Design tokens
 
 [`beauo.style/DesignTokens/tokens.json`](beauo.style/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.
@@ -15680,11 +15684,96 @@ var styles = new CssStyleBuilder()
 
 ````
 
+<a id="source-626561756f2e7374796c652e666c75656e7476616c69646174696f6e2f524541444d452e6d64"></a>
+
+### File: beauo.style.fluentvalidation/README.md
+
+Lines: 1-75
+
+````markdown
+# Beauo.Style FluentValidation
+
+Install this optional package alongside `beauo.style`:
+
+```shell
+dotnet add package beauo.style.FluentValidation
+```
+
+Provide a FluentValidation `IValidator<TModel>` instance to the adapter inside
+an interactive Blazor `EditForm`. It validates on field changes and awaits all
+rules on submit; `OnValidSubmit` runs only after validation succeeds.
+
+```razor
+@using Beauo.Components.Settings
+@using Beauo.Components.FluentValidation
+@using FluentValidation
+
+<EditForm Model="model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+    <FluentValidationValidator TModel="Profile" Validator="validator" />
+    <ValidationSummary />
+    <Input Label="Name" @bind-Value="model.Name" />
+    <Checkbox Label="Accept terms" @bind-Value="model.Accepted" />
+    <button type="submit">Save</button>
+</EditForm>
+<p role="status">@status</p>
+
+@code {
+    private readonly Profile model = new();
+    private readonly ProfileValidator validator = new();
+    private string status = "";
+
+    private void Save() => status = "Saved.";
+    private void Invalid(EditContext context) => status = context.IsValidationFaulted()
+        ? "Validation could not finish. Please try again."
+        : "Correct the errors and try again.";
+
+    private sealed class Profile
+    {
+        public string Name { get; set; } = "";
+        public bool Accepted { get; set; }
+    }
+
+    private sealed class ProfileValidator : AbstractValidator<Profile>
+    {
+        public ProfileValidator()
+        {
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Name is required.")
+                .MustAsync(async (name, token) =>
+                {
+                    await Task.Yield();
+                    token.ThrowIfCancellationRequested();
+                    return !string.Equals(name, "reserved", StringComparison.OrdinalIgnoreCase);
+                }).WithMessage("That name is reserved.");
+            RuleFor(x => x.Accepted).Equal(true).WithMessage("Accept the terms.");
+        }
+    }
+}
+```
+
+The validator can instead be injected from dependency injection; its lifetime
+must remain valid for the form. `@bind-Value` and `@bind-Values` supply the
+expressions identifying fields. Messages are shown next to Beauo controls and
+can also be displayed with Blazor's `ValidationSummary`.
+
+When using `OnSubmit` instead of `OnValidSubmit`, call and await
+`editContext.ValidateAsync()` yourself. Check `IsValidationPending()` to
+disable submission during validation, and `IsValidationFaulted()` when a
+validator throws or an error path cannot be resolved; a fault is not a valid
+submission. Nested property and indexed list failures are associated with
+their owning model objects. Model-level failures appear in the summary.
+Unsupported failure paths fault validation rather than being silently ignored.
+
+Without this package, Beauo controls remain usable with ordinary two-way
+binding and other Blazor validators. FluentValidation is not a dependency of
+`beauo.style`.
+
+````
+
 <a id="source-626561756f2e7374796c652f524541444d452e6d64"></a>
 
 ### File: beauo.style/README.md
 
-Lines: 1-11
+Lines: 1-364
 
 ````markdown
 # Beauo.Style
@@ -15699,13 +15788,366 @@ dotnet add package beauo.style
 
 The `beauo.style` package depends on `beauo` for framework-independent collections, primitives, and services.
 
+## Form controls
+
+`Input`, `Checkbox`, and `Select` accept a `Label` and an optional `Id`.
+When omitted, IDs are stable and generated per component. `LabelContent`
+supports rich labels; it takes precedence over `Label`. Existing child-content
+labels remain supported on `Input` and `Checkbox`.
+
+```razor
+@using Beauo.Components.Settings
+
+<Input Label="Display name" @bind-Value="displayName" />
+<Checkbox Label="Email updates" @bind-Value="emailUpdates" />
+<Select Label="Theme" @bind-Value="theme" Options="themes" />
+```
+
+`RadioGroup` and `CheckboxGroup` accept ordered `IEnumerable<T>` options;
+checkbox selections remain a `HashSet<T>` and retain their comparer. Use
+`ChildContent` to customize option labels. Controls work standalone or inside
+an `EditForm` with `@bind-Value` (or `@bind-Values` for checkbox groups).
+The expression generated by binding is required inside a form so errors can
+be associated with the right field.
+
+For custom controls, use `Field` or `FormLabel` and match `For` to the input's
+ID. `Field` moved from `Beauo.Components.Internal` to
+`Beauo.Components.Settings` and now requires `For`; its label no longer wraps
+the control.
+
+```razor
+<Field For="email">
+    <Label>Email</Label>
+    <ChildContent><input id="email" type="email" /></ChildContent>
+</Field>
+```
+
+To use synchronous or asynchronous FluentValidation rules, install the
+optional `beauo.style.FluentValidation` package. Its README includes a complete
+`EditForm` example. The base package does not depend on FluentValidation.
+
+## Progress indicator
+
+Use a labeled linear indicator for a known percentage, or the circular variant
+for loading with no known completion percentage:
+
+```razor
+@using Beauo.Components.Feedback
+
+<ProgressIndicator Label="Uploading report" Value="42" />
+<ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+```
+
+Linear values must be finite and between 0 and 100 inclusive. Do not supply a
+value for the circular variant. Invalid parameters are rejected. Both variants
+require a nonblank accessible label and work without interactive rendering.
+The circular animation stops when the user requests reduced motion.
+
+## Accordions and panels
+
+Use an `Accordion` for collapsible content, `ContentPanel` for always-visible
+content, and `HeaderPanel` for a header-only row. Each can stand alone or be
+stacked in a `PanelGroup` containing only one of these types:
+
+```razor
+@using Beauo.Components
+
+<PanelGroup AllowMultiple="false">
+    <Accordion @bind-IsExpanded="profileOpen">
+        <Header>Profile</Header>
+        <ChildContent><p>Profile details.</p></ChildContent>
+    </Accordion>
+    <Accordion>
+        <Header>Security</Header>
+        <ChildContent><p>Security details.</p></ChildContent>
+    </Accordion>
+</PanelGroup>
+
+@code {
+    private bool profileOpen;
+}
+```
+
+Panels and groups are bordered by default; set `Bordered="false"` to remove
+the border. Inside a group, the group's border setting takes precedence.
+`AllowMultiple` defaults to `true`; set it to `false` for zero or one open
+accordion. A group closes and notifies the previously open accordion, even if
+it is disabled. A disabled accordion cannot be toggled by the user. Groups
+cannot mix panel types, and nested groups operate independently.
+
+Accordions start closed unless `IsExpanded` is set. Binding is optional:
+`IsExpandedChanged` reports user changes and group-driven closures. Collapsed
+content remains mounted and retains its state. Keep interactive elements out
+of `Header`, which is rendered inside a native button. Set `HeadingLevel`
+(1–6, default 3) to match the surrounding document. Accordions and panel
+groups require an interactive render mode; groups use a browser module to
+track dynamically reordered children. Use `@key` on reordered panels.
+
+## Selection controls
+
+Use `ToggleButton` for a pressed/unpressed action, `Switch` for an on/off
+setting, and `ButtonGroup` for one choice from a set:
+
+```razor
+@using Beauo.Components
+@using Beauo.Components.Settings
+
+<ToggleButton Text="Bold" @bind-Value="bold" />
+<Switch @bind-Value="notifications">Notifications</Switch>
+<ButtonGroup TValue="string" Label="Alignment" Options="alignments" @bind-Value="alignment" />
+
+@code {
+    private bool bold;
+    private bool notifications = true;
+    private string alignment = "Left";
+    private readonly string[] alignments = ["Left", "Center", "Right"];
+}
+```
+
+Each control supports `IsDisabled`. `ButtonGroup` also accepts an
+`IsOptionDisabled` predicate and a `ChildContent` template for custom option
+labels. Options retain their enumeration order; use distinct values and a
+meaningful group label. Its native radio inputs provide keyboard navigation
+and keep different group instances independent. These controls require an
+interactive Blazor render mode to update their bound values.
+
+## Tooltip
+
+Use a tooltip for brief, non-interactive supplementary text. Apply the provided
+context ID to the focusable trigger so assistive technology can associate it
+with the description:
+
+```razor
+@using Beauo.Components.Feedback
+
+<Tooltip Text="Changes are saved automatically." Context="tooltipId">
+    <button type="button" aria-describedby="@tooltipId">Save information</button>
+</Tooltip>
+```
+
+The tooltip opens on pointer hover or keyboard focus and closes with Escape.
+It chooses a side that fits, adjusts at viewport edges, and follows scrolling,
+resizing, and changes in element size. It requires an interactive Blazor render
+mode. Keep its text short and provide essential information elsewhere: touch
+hover and disabled controls cannot reliably expose a tooltip. Use a focusable
+trigger and do not put interactive controls inside the tooltip. Because the
+popup stays in the component's DOM, transformed or clipping ancestors can
+constrain its fixed positioning; avoid placing it inside such containers.
+
+## Button additional actions
+
+Provide `AdditionalActions` to add a dropdown alongside the primary button:
+
+```razor
+<Button Text="Save" OnClick="Save" AdditionalActionsLabel="More save actions">
+    <AdditionalActions>
+        <button type="button" @onclick="SaveCopy">Save a copy</button>
+        <button type="button" @onclick="SaveDraft">Save as draft</button>
+    </AdditionalActions>
+</Button>
+```
+
+Use native `button type="button"` elements for the additional actions. Their
+click handlers run independently of the primary action. The list closes when
+an action is selected, when clicking outside it, or when pressing Escape.
+`AdditionalActionsLabel` supplies the accessible name of the toggle and list;
+it defaults to `More actions`. `IsDisabled` and `IsLoading` disable both
+parts of the button and close an open list. The component requires an
+interactive Blazor render mode for these interactions.
+
+## Animation wrappers
+
+`FlipWrapper` and `ShakeWrapper` animate their child content when
+`AnimationToken` changes. The initial token value of zero does not trigger an
+animation. Increment the token to trigger another run:
+
+```razor
+@using Beauo.Components.Animations
+
+<ShakeWrapper AnimationToken="_shakeToken" Duration="TimeSpan.FromMilliseconds(500)">
+    Invalid move
+</ShakeWrapper>
+<button @onclick="() => _shakeToken++">Shake</button>
+
+@code {
+    private int _shakeToken;
+}
+```
+
+Triggers received while a run is active are ignored, including if `IsTarget`
+changes during the run. They are not queued. A new token after completion
+starts a new run. When idle, an untargeted token starts when `IsTarget` becomes
+true. `Index` and `Stagger` determine the delay before each run; duration,
+stagger and index must be nonnegative. Timing is captured at the start of each
+run. `OnAnimationComplete` runs once when the browser finishes the animation,
+or promptly if reduced motion disables it. Cancelled or disposed runs do not
+invoke the callback. These wrappers require an interactive Blazor render mode.
+
+To define another effect, inherit `AnimationWrapperBase`, supply an
+`AnimationName` matching its CSS keyframes, and apply `ActiveClass` and
+`WrapperStyle` to the wrapper element with `@ref="AnimationElement"`, as the
+existing wrappers do. Its scoped CSS can use the generated `--<name>-duration`
+and `--<name>-stagger-delay` properties, and should include a reduced-motion
+rule. Custom wrappers must capture the element reference and use asynchronous
+disposal; `AnimationWrapperBase` now implements `IAsyncDisposable` rather than
+`IDisposable`.
+
+## Tabs
+
+Use nested `Tab` components to switch between sections without leaving the
+page. Give each tab a unique ID and provide an accessible name for the group:
+
+```razor
+@using Beauo.Components
+
+<Tabs Label="Account sections" @bind-SelectedId="selectedTab">
+    <Tab Id="profile" Label="Profile">
+        <ProfileEditor />
+    </Tab>
+    <Tab Id="security" Label="Security">
+        <SecuritySettings />
+    </Tab>
+</Tabs>
+
+@code {
+    private string? selectedTab;
+}
+```
+
+Binding is optional. When no selection is supplied, the first enabled tab is
+selected without changing the bound value. Set the value explicitly if the
+parent needs the initial selection. A supplied selection must identify an
+enabled tab; each tab can be disabled with `IsDisabled`. When the selected tab
+is removed or disabled, the first remaining enabled tab is selected and the
+bound value is updated, or set to `null` if none remain.
+
+All panels are rendered from the start and remain mounted while hidden, so
+their component state is preserved. Use `@key` on dynamically reordered tabs
+to preserve the identity of their content. The tabs require an interactive
+Blazor render mode for switching and keyboard navigation.
+
+Use Left and Right Arrow to move between enabled tabs, or Home and End to
+select the first or last enabled tab. Keyboard navigation wraps and selects
+the focused tab.
+
+## Breadcrumb
+
+Use `Breadcrumb` with an ordered list of labeled links. The final item is
+rendered as the current page; earlier items link to their locations:
+
+```razor
+@using Beauo.Components
+
+<Breadcrumb Label="Page location" Items="@breadcrumbPath" MaxVisibleItems="4" />
+
+@code {
+    private readonly IReadOnlyList<BreadcrumbItem> breadcrumbPath =
+    [
+        new("Home", "/"),
+        new("Products", "/products"),
+        new("Computers", "/products/computers"),
+        new("Laptops", "/products/computers/laptops"),
+        new("Model Z", "/products/computers/laptops/model-z")
+    ];
+}
+```
+
+When the number of items exceeds `MaxVisibleItems` (default `4`), the first
+item, a disclosure button, and the final items remain visible. Activating the
+button reveals hidden ancestors inline. `MaxVisibleItems` must be at least `3`,
+and `Label` provides the navigation landmark's accessible name.
+
+## Toast notifications
+
+Register the scoped notification service in `Program.cs`:
+
+```csharp
+using Beauo.Components.Feedback;
+
+builder.Services.AddBeauoToasts();
+```
+
+Render one host in your application's interactive layout:
+
+```razor
+@using Beauo.Components.Feedback
+
+@Body
+<ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+```
+
+For Blazor Web Apps, the host and components calling the service must share an
+interactive render mode and DI scope. Static SSR alone cannot run the toast
+interactions. Server-side apps should use the scoped registration above rather
+than a singleton, so notifications are not shared across circuits.
+
+Inject `ToastService` in an interactive component and show a message:
+
+```razor
+@using Beauo.Components.Feedback
+@inject ToastService Toasts
+
+<button @onclick="Notify">Save</button>
+
+@code {
+    private void Notify()
+    {
+        Toasts.Show("Saved successfully.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+    }
+}
+```
+
+`Show` returns an ID that can be passed to `Dismiss`; `Clear` removes all
+notifications. Omitting the duration keeps a toast visible until dismissed.
+Timed toasts show a remaining-time bar and pause while hovered or focused.
+The host displays up to `MaxVisible` notifications and queues the rest in
+arrival order. The newest visible toast is nearest the selected top or bottom
+edge. Placement supports top or bottom, left, center or right. Every toast
+has a close button and also supports horizontal touch or pen swipes.
+Use persistent messages for important information users may need more time
+to read. Toasts are not a replacement for inline validation or error messages.
+
+The `Web.Client` demo includes a `/feedback-demo` page with persistent and
+timed notification examples.
+
+## Action history
+
+Connect the sources that report game actions to a `SessionActionLog`, then
+pass the same log to the component:
+
+```razor
+@using Beauo.Components.Feedback
+@using Beauo.State
+@implements IDisposable
+
+<ActionLog Log="_history" />
+<button @onclick="Attack">Attack</button>
+
+@code {
+    private readonly SessionActionLog _history = new();
+    private readonly ActionReporter _actions = new();
+
+    protected override void OnInitialized() => _history.Connect(_actions);
+    private void Attack() => _actions.Report("Attack", "The player attacked.");
+    public void Dispose() => _history.Dispose();
+}
+```
+
+Connect any `ObservableStore<TState>` whose actions should also appear;
+sources report future actions only. The feed reads oldest to newest, follows
+new entries at the bottom, and preserves the reader's position when scrolled
+up. It keeps at most 10,000 entries in memory, not in saved snapshots. Own
+the log at the game-session level if it must survive component navigation,
+and avoid sharing it across players or server circuits. Use an interactive
+render mode for updates and scrolling. See `/feedback-demo` for an example.
+
 ````
 
 <a id="source-626561756f2f524541444d452e6d64"></a>
 
 ### File: beauo/README.md
 
-Lines: 1-11
+Lines: 1-39
 
 ````markdown
 # Beauo
@@ -15720,5 +16162,428 @@ dotnet add package beauo
 
 This package targets .NET 11 and does not depend on ASP.NET Core Components. Blazor components and styling are available separately in `beauo.style`.
 
+## Session action history
+
+`SessionActionLog` collects player-facing actions from connected sources. It
+is in-memory only and keeps the latest 10,000 entries, removing the oldest
+when full.
+
+```csharp
+using Beauo.State;
+
+using var history = new SessionActionLog();
+var gameActions = new ActionReporter();
+history.Connect(gameActions);
+
+gameActions.Report("Attack", "The player attacked the goblin.");
+gameActions.Report("Weather", "Rain started.");
+```
+
+Report each action once from game logic. All logs connected to the reporter
+receive future reports; connecting does not replay earlier actions. A
+connected `ObservableStore<TState>` also reports successful commits, resets,
+and undo actions. Importing a snapshot does not replay its saved history.
+Avoid reporting the same action through two connected sources.
+
+Create one log per game session or player as appropriate. `Disconnect` stops
+capturing a source, `Clear` empties the session history, and disposing the log
+disconnects all sources. This history is separate from the store's existing
+snapshot log and is not saved with it.
+
 ````
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d636f6d706f6e656e742d7265666572656e63652d6e617669676174696f6e2e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-component-reference-navigation.md
+
+Lines: 1-197
+
+```markdown
+# Beauo Component Reference Navigation Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Give every current Beauo Razor component a separate direct reference route, grouped by family in the left navigation, while keeping existing category and legacy routes useful.
+
+**Architecture:** Add one catalog of component families and detail links, use it for the responsive sidebar and family index pages, then move each existing component example into a dedicated reference route. Each detail page reuses the established `DocumentationPage` and `ComponentExample` primitives; category pages become concise indexes, with `/feedback-demo` and `/releases` retained.
+
+**Tech Stack:** Blazor WebAssembly, Razor, scoped CSS, current Beauo components, existing MSTest/bUnit project; no new dependencies or browser test project.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-component-reference-navigation-design.md`
+
+## Global Constraints
+
+- Give standalone pages for all 39 current public Razor components.
+- Group component links by family in the persistent left navigation.
+- Keep current family URLs as indexes. Preserve `/feedback-demo` and `/releases`.
+- Continue using the existing Blazor WebAssembly app, current documentation layout, `DocumentationPage`, `ComponentExample`, and installed component APIs.
+- Retain the current Beauo visual identity, responsive behavior, accessibility affordances, and shared page/demo primitives.
+- Do not add a browser automation project or new dependencies.
+- Avoid duplicate full demos on both family pages and component detail pages; family pages primarily index their members.
+- Do not overwrite or revert unrelated user changes in the dirty worktree.
+
+## Review Focus
+
+- Direct navigation to any of the 39 nested component URLs must render the intended page and not match a neighboring family route; add route coverage across every family in Tasks 2–6.
+- Sidebar category headings and child links must remain usable with keyboard and at narrow widths; test link presence and active child selection in Task 1.
+- Components that need a parent or provider (Tab/Tabs, ToastItem/ToastHost, PageTransitionPage/PageTransition) must still have a valid standalone reference that explains and demonstrates the supported composition; cover in the owning family task.
+- Existing `/feedback-demo` and `/releases` destinations must continue to resolve; assert in Task 5 and Task 6.
+- Family index pages must not accidentally retain stale or duplicate demo markup after examples move to detail pages; verify representative indexes in each family task.
+
+---
+
+### Task 1: Component catalog and grouped sidebar
+
+**Files:**
+- Create: `Web.Client/Components/Documentation/ComponentNavigation.cs`
+- Modify: `Web.Client/Layout/MainLayout.razor`
+- Modify: `Web.Client/Layout/MainLayout.razor.css`
+- Modify: `Web.Client/Pages/ComponentIndex.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- `ComponentNavigationItem(string Name, string Href)` stores one component label and canonical route.
+- `ComponentNavigationGroup(string Name, string Href, IReadOnlyList<ComponentNavigationItem> Components)` stores one family label, current family-index route, and its children.
+- `ComponentNavigation.Groups` is an ordered read-only list containing exactly 39 distinct component entries. `ComponentNavigation.StylingHref` is `/components/styling` and remains outside the component count.
+- Sidebar renders each family heading and its child links; family headings link to the current category URL.
+
+- [ ] Add failing test `LayoutRenders39ComponentLinksGroupedByFamily`; render MainLayout and assert 39 detail links with distinct hrefs, `/components/actions/button`, visible family labels, and the separate styling guide link.
+- [ ] Run `DocumentationSiteTests`; expected result: the new test fails on the current sidebar because it has no detail links.
+- [ ] Implement the typed catalog with stable kebab-case routes grouped under `/components/{family}/{component}`; include `StylingHref` separately.
+- [ ] Render the catalog in `MainLayout` under the existing accessible documentation navigation and retain the mobile disclosure, skip link, toast host, and active-link styling.
+- [ ] Update `/components` to show compact family groups and direct links without repeating the live examples.
+- [ ] Run `DocumentationSiteTests`; expected result: the new test and existing layout test pass.
+
+### Task 2: Core and action component references
+
+**Files:**
+- Modify: `Web.Client/Pages/Components/Core.razor`
+- Modify: `Web.Client/Pages/Components/Actions.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Core/BeauoPage.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Core/BeauoPageNotFound.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Core/PageTransition.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Core/PageTransitionPage.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Actions/Button.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Actions/Link.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes `ComponentNavigation.Groups` from Task 1 and the existing shared documentation components.
+- Produces routes `/components/core/beauo-page`, `/components/core/beauo-page-not-found`, `/components/core/page-transition`, `/components/core/page-transition-page`, `/components/actions/button`, and `/components/actions/link`; family routes become indexes.
+
+- [ ] Add failing tests `ButtonReferenceRouteShowsGroupedVariants` and `PageTransitionReferenceRouteExplainsComposition`; navigate to the new URLs and assert the title, demo controls/markup, and associated usage-code disclosure.
+- [ ] Run those tests and confirm the routes currently fail to resolve.
+- [ ] Move core and action examples to the six detail pages; keep variants together on their component page and explain valid transition composition.
+- [ ] Convert `/components/core` and `/components/actions` to component indexes using the catalog; do not retain duplicate demo examples.
+- [ ] Update the existing button-variant test to target `/components/actions/button` and assert the grouped variants there.
+- [ ] Run the focused documentation tests and build `Web.Client\Web.Client.csproj`; expected result: tests pass and build succeeds.
+
+### Task 3: Form component references
+
+**Files:**
+- Modify: `Web.Client/Pages/Components/Forms.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/Checkbox.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/CheckboxGroup.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/Field.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/Fieldset.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/Input.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/RadioGroup.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/Select.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes Task 1 catalog and Task 2 component-page conventions.
+- Produces a standalone route for each of the seven existing form components under `/components/forms/{slug}`; `/components/forms` becomes their family index.
+
+- [ ] Add failing tests `InputReferenceHasLabeledResettableExample`, `CheckboxGroupReferenceHasLabeledOptions`, and `SelectReferenceHasLabeledOptions`; navigate directly and assert title and live form semantics.
+- [ ] Run the targeted tests and confirm the new routes fail to resolve.
+- [ ] Move each existing form example into its own page with deterministic initial values and only the relevant controls; keep reset actions on stateful examples.
+- [ ] Convert `/components/forms` into a concise catalog-backed index.
+- [ ] Update `FormsPageResetsItsInputsToDocumentedDefaults` to `InputReferenceResetsItsValueToDocumentedDefault` and test the reset action on the Input route.
+- [ ] Run all documentation tests; expected result: form-route and reset tests pass.
+
+### Task 4: Layout and typography references
+
+**Files:**
+- Modify: `Web.Client/Pages/Components/Layout.razor`
+- Modify: `Web.Client/Pages/Components/Typography.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Column.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Container.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Grid.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/HR.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Row.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/StackResponsive.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Tab.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Tabs.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/Timeline.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Layout/TimelineItem.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/DateText.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/Heading.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/InlineList.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/InlineListItem.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/Paragraph.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Typography/Text.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes Task 1 catalog and existing stable tabs/timeline/typography APIs.
+- Produces standalone routes under `/components/layout/{slug}` and `/components/typography/{slug}`; the two family routes become indexes.
+
+- [ ] Add failing route tests for Tabs, TimelineItem, and DateText.
+- [ ] Run the targeted tests and confirm each detail route fails before implementation.
+- [ ] Move the existing layout and typography examples to the 16 detail pages; demonstrate Tab through Tabs and TimelineItem through Timeline, and use fixed text/dates.
+- [ ] Convert the family routes into catalog-backed indexes without duplicate demo sections.
+- [ ] Run the targeted tests and build Web.Client; expected result: routes render with accessible examples and the build succeeds.
+
+### Task 5: Feedback and animation references
+
+**Files:**
+- Modify: `Web.Client/Pages/FeedbackDemo.razor`
+- Modify: `Web.Client/Pages/Components/Animation.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Feedback/ActionLog.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Feedback/Loader.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Feedback/ToastHost.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Feedback/ToastItem.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Animation/FlipWrapper.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Animation/ShakeWrapper.razor`
+- Create: `Web.Client/Pages/Components/Feedback.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes the current `ToastService`, `SessionActionLog`, `ActionReporter`, and animation wrapper APIs.
+- Produces four feedback and two animation detail routes, preserves `/feedback-demo`, and provides `/components/feedback` as a family entry that links to all feedback references and the legacy interactive demo.
+
+- [ ] Add failing tests `ToastHostReferenceExplainsSharedHost` and `FeedbackIndexLinksToReferencesAndLegacyDemo`; assert a direct ToastHost route, family link targets, and `/feedback-demo` still renders its combined interactive example.
+- [ ] Run the targeted tests and observe the expected failures before adding the routes.
+- [ ] Move supported feedback and animation demos onto the six component pages; preserve action-history connect/dispose behavior, manual toast behavior, explicit replay triggers, and reduced-motion notes.
+- [ ] Keep `/feedback-demo` functional as the existing combined interactive demo and make `/components/feedback` the category index.
+- [ ] Run focused feedback/animation tests and build Web.Client; expected result: all target URLs resolve and the build succeeds.
+
+### Task 6: Graphics, shape, and documentation references
+
+**Files:**
+- Modify: `Web.Client/Pages/Components/Visuals.razor`
+- Modify: `Web.Client/Pages/Components/Documentation.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Graphics/SvgIcon.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Shapes/Shape.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Documentation/Release.razor`
+- Create: `Web.Client/Pages/ComponentDetails/Documentation/ReleaseNotesTimeline.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes the Task 1 catalog, actual `ShapeContent`/token APIs, local SVG asset, and existing release history.
+- Produces four standalone component reference routes while `/components/visuals` and `/components/documentation` remain family indexes; `/components/styling` remains the utility/token guide.
+
+- [ ] Add failing direct-route tests for SvgIcon, Shape, and Release.
+- [ ] Run the targeted tests and confirm those routes fail to resolve.
+- [ ] Move the graphics, shape, and release component examples to four dedicated reference pages; use the local SVG asset and keep release facts identical to `/releases`.
+- [ ] Convert the existing visuals and documentation routes into concise indexes and retain the styling guide as a separate non-component page.
+- [ ] Run route tests and build Web.Client; expected result: all pages compile and release history remains factual and intact.
+
+### Task 7: Final catalog and regression verification
+
+**Files:**
+- Verify: `Web.Client/Pages`, `Web.Client/Layout`, `Web.Client/Components/Documentation`
+- Modify if needed: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes all 39 component routes and family index routes from Tasks 1–6.
+- Produces a full component catalog with stable individual routes, sidebar grouping, family indexes, and legacy release/demo URLs.
+
+- [ ] Add/complete a table-driven assertion that every route in `ComponentNavigation.Groups` directly resolves to its expected heading and one documentation example.
+- [ ] Run the targeted route test and address any missing/duplicate routes.
+- [ ] Build `Web.Client\Web.Client.csproj`; expected result: successful compilation.
+- [ ] Run `tests\beauo.style.Tests\beauo.style.Tests.csproj`; expected result: all existing and new tests pass.
+- [ ] Check the 39 Razor components under `beauo.style\Components` against the catalog and confirm each has exactly one canonical component route.
+- [ ] Inspect desktop and narrow navigation source/rendering, active links, keyboard disclosure, and direct nested-route behavior; document any browser-only checks that cannot run in this environment.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d6d756c746973656c6563742e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-multiselect.md
+
+Lines: 1-64
+
+```markdown
+# MultiSelect Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add a searchable, generic multi-value checklist component and document it in the component guide.
+
+**Architecture:** `MultiSelect<TValue>` renders a search field and filtered `Checkbox` options, matching the existing `CheckboxGroup` API and preserving the supplied `HashSet<TValue>` comparer. A dedicated component page and navigation entry demonstrate binding, filtering, and resetting selections.
+
+**Tech Stack:** Blazor Razor components, C#, Sass, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-multiselect-design.md`
+
+## Global Constraints
+
+- Provide `Values`/`ValuesChanged` with `HashSet<TValue>` to match `CheckboxGroup` binding and preserve the caller's comparer when toggling.
+- Filter options case-insensitively as the user types; filtering must not remove selected values.
+- Support custom option rendering, optional search text, disabled control state, and per-option disabling.
+- Keep the established Beauo form styling and add a documented example and navigation entry.
+- A popup combobox, selected-value chips, native `<select multiple>`, max-selection rules, or a replacement for `CheckboxGroup` are non-goals.
+
+## Review Focus
+
+- Filtering hides selected options: their values must remain selected and become visible again when the query clears; test filtering and clearing with a preselected option.
+- A custom `HashSet<TValue>` comparer must survive toggles; test case-insensitive values remain consistent.
+- Custom display text can differ from `ToString()`; test `SearchTextSelector` filters the rendered child label.
+- Globally disabled and individually disabled options must not change values; test both disabled cases.
+- Empty option lists and queries with no matches must produce an accessible no-results state without losing selections; test the no-match output and query reset.
+
+---
+
+### Task 1: Searchable MultiSelect and documentation
+
+**Files:**
+- Create: `beauo.style/Components/Forms/MultiSelect.razor`
+- Create: `beauo.style/Components/Forms/MultiSelect.razor.scss`
+- Create: `tests/beauo.style.Tests/MultiSelectTests.cs`
+- Create: `Web.Client/Pages/ComponentDetails/Forms/MultiSelect.razor`
+- Modify: `Web.Client/Components/Documentation/ComponentNavigation.cs`
+- Modify: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes: `Checkbox` (`Value`, `ValueChanged`, `IsDisabled`, and `ChildContent`); existing `CheckboxGroup` pattern.
+- Produces: `MultiSelect<TValue>` parameters `HashSet<TValue> Values`, `EventCallback<HashSet<TValue>> ValuesChanged`, `string Label`, `IEnumerable<TValue> Options`, `bool IsDisabled`, `Func<TValue, bool>? IsOptionDisabled`, `Func<TValue, string>? SearchTextSelector`, and `RenderFragment<TValue>? ChildContent`.
+
+- [ ] **Step 1: Write failing bUnit tests** in `MultiSelectTests.cs` for `SearchFiltersOptionsAndPreservesSelectedValues`, `ToggleOptionEmitsComparerPreservingHashSet`, `SearchUsesCustomOptionText`, `DisabledOptionsCannotBeToggled`, and `NoMatchesAreReportedAccessibly`. Assert rendered checkbox labels/checked states and emitted `ValuesChanged` values.
+- [ ] **Step 2: Run the targeted tests and confirm they fail** because `MultiSelect<TValue>` does not exist.
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --no-restore --filter FullyQualifiedName~MultiSelectTests`
+Expected: FAIL at compile time due to missing `MultiSelect` component.
+
+- [ ] **Step 3: Implement `MultiSelect<TValue>`** with case-insensitive filtering, comparer-preserving cloned sets on toggles, filtered checkboxes, accessible search/no-results text, custom option rendering/search text, and global/per-option disabled handling. Style it using existing form tokens.
+- [ ] **Step 4: Run targeted component tests** and confirm all `MultiSelectTests` pass.
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --no-restore --filter FullyQualifiedName~MultiSelectTests`
+Expected: all five tests pass.
+
+- [ ] **Step 5: Add a documentation page and navigation item** demonstrating a preselected value, searching, live selected-value status, and reset to a default set; update the catalog count and assert the new route in `DocumentationSiteTests.cs`.
+- [ ] **Step 6: Run the full style test project and build the documentation app**.
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --no-restore`
+Expected: all tests pass.
+
+Run: `dotnet build Web.Client\Web.Client.csproj --no-restore`
+Expected: build succeeds.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d636f6d706f6e656e742d7265666572656e63652d6e617669676174696f6e2d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-component-reference-navigation-design.md
+
+Lines: 1-71
+
+````markdown
+# Beauo component reference navigation design
+
+## Intent
+
+Make every Beauo component independently discoverable and linkable while preserving the grouped catalog experience. The reference serves library users learning APIs and provides stable route boundaries for future automated browser checks.
+
+## Goals
+
+- Give each public Razor component its own documentation route and page.
+- Group component links by family in the persistent left navigation, following the information architecture of the supplied shadcn component reference.
+- Keep related variants/examples together on each component page with a concise shared code sample.
+- Keep family-level routes useful as component indexes rather than duplicating every live demo.
+- Preserve `/feedback-demo` and `/releases`, and keep existing `/components/...` family routes navigable.
+- Retain the current Beauo visual identity, responsive behavior, accessibility affordances, and shared page/demo primitives.
+
+## Non-goals
+
+- Reproduce shadcn branding, styles, package instructions, or implementation.
+- Add a browser automation project or new dependencies.
+- Change component library behavior or invent API details.
+
+## Approaches considered
+
+1. **One route per component, family-grouped sidebar (chosen):** component pages have stable direct URLs, with family landing routes and sidebar category groups. This best supports discovery and future automation while matching the reference's navigation pattern.
+2. **Family routes with component anchor links:** smaller route surface, but components remain sections rather than independent destinations and direct component links are less robust.
+3. **One interactive catalog/playground:** compact navigation but content and state become coupled, weakening component-level discovery and test isolation.
+
+The first approach is selected as the closest match to the user's wording and example. Since the user was unavailable to clarify, individual component routes and retaining existing family pages as indexes are explicit implementation assumptions.
+
+## Experience
+
+Desktop navigation remains fixed in the left column. Under a “Components” group, component families are headings; each family contains individual component links. Current family routes act as concise index pages for those links. A component route presents one component at a time: its name and purpose, a live example or supported composition, usage code, and behavior/accessibility notes. Related component variants remain together on their component page.
+
+```text
+┌─────────────────────┬──────────────────────────────────────────┐
+│ beauo               │ Button                                   │
+│ Documentation       │ Purpose and API notes                    │
+│                     │                                          │
+│ Overview            │ Button variants                          │
+│ Getting started     │ [Default] [Thick] [Disabled] [Loading]    │
+│ Components          │                                          │
+│  Core               │ Usage code                               │
+│    BeauoPage        │ <Button ... />                           │
+│    Not found        │                                          │
+│  Actions            │ Behavior and accessibility notes         │
+│    Button           │                                          │
+│    Link             │                                          │
+│  Forms              │                                          │
+│    Checkbox         │                                          │
+│    ...              │                                          │
+│ Releases            │                                          │
+└─────────────────────┴──────────────────────────────────────────┘
+```
+
+On narrow screens, preserve the current accessible navigation disclosure and show category labels with component links inside it. Each link points to a stable deep route.
+
+## Constraints and implementation calls
+
+- Continue using the existing Blazor WebAssembly app, current documentation layout, `DocumentationPage`, `ComponentExample`, and installed component APIs.
+- Keep the existing color/type tokens and responsive two-column layout; this is an information-architecture refinement, not a visual identity replacement.
+- Assign readable stable slugs under family routes (for example, `/components/actions/button`). Keep current family URLs as indexes. Preserve `/feedback-demo` and `/releases`.
+- Give standalone pages for all 39 current public Razor components. Related components may appear as dependencies in a demo but still receive their own reference page.
+- Keep style utilities/design tokens on the existing styling guide rather than treating them as Razor component routes.
+- Avoid duplicate full demos on both family pages and component detail pages; family pages primarily index their members.
+- Do not overwrite or revert unrelated user changes in the dirty worktree.
+
+## Remaining builder decisions
+
+- Choose stable page titles/descriptions and explanatory notes based on actual component parameters and behavior.
+- Reuse the shared example primitives and create only the smallest shared navigation/data helpers needed to avoid duplicating route metadata.
+- Verify all 39 components appear in the sidebar and have a working direct route; verify family pages and legacy URLs remain usable.
+
+````
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d6d756c746973656c6563742d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-multiselect-design.md
+
+Lines: 1-23
+
+```markdown
+# MultiSelect Design
+
+## Intent
+Add a searchable multi-value form control for option sets too large for the existing always-visible `CheckboxGroup`.
+
+## Goals and constraints
+- Provide `Values`/`ValuesChanged` with `HashSet<TValue>` to match `CheckboxGroup` binding and preserve the caller's comparer when toggling.
+- Filter options case-insensitively as the user types; filtering must not remove selected values.
+- Support custom option rendering, optional search text, disabled control state, and per-option disabling.
+- Keep the established Beauo form styling and add a documented example and navigation entry.
+
+## Non-goals
+A popup combobox, selected-value chips, native `<select multiple>`, max-selection rules, or a replacement for `CheckboxGroup`.
+
+## Approaches
+- Searchable checklist: always-visible search input and checkboxes. Chosen because it reuses existing checkbox behavior and binding while allowing large option sets to be narrowed.
+- Native `<select multiple>`: native but selection and keyboard UX are less discoverable, and it does not reuse existing option rendering.
+- Popup combobox: compact, but introduces custom popup, focus, keyboard, and dismissal behavior outside this request.
+
+## Implementation calls
+Use the generic `MultiSelect<TValue>` component in `Beauo.Components.Settings` with `Values`, `ValuesChanged`, `Label`, `Options`, `IsDisabled`, `IsOptionDisabled`, `SearchTextSelector`, and `ChildContent`. Render filtered options through the existing `Checkbox` component. Add a `MultiSelect` documentation route and live example demonstrating initial selection, search, update, and reset.
+
+`DataTable` already supports row multiselection through `SelectionMode.Multiple`, `SelectedItems`, and `SelectedItemsChanged`, including select-all. Leave that independent API unchanged: the table selects rows (`TItem`), while `MultiSelect` selects options (`TValue`), and there is no shared UI or state contract that merits a new abstraction.
+
+```
 

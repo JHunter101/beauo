@@ -28,6 +28,10 @@
 		}
 		</CascadingValue>
 	</Column>
+	@if (HasErrors)
+	{
+		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+	}
 </Fieldset>
 <FieldErrors Id="@ErrorId" Messages="@Errors" />
 

@@ -15172,3 +15172,510 @@ main();
 
 ````
 
+<a id="source-626561756f2e7374796c652f777777726f6f742f616374696f6e2d6c6f672e6a73"></a>
+
+### File: beauo.style/wwwroot/action-log.js
+
+Lines: 1-68
+
+```javascript
+export function attach(element) {
+    let following = true;
+    let anchors = [];
+    let content = null;
+    const observer = new ResizeObserver(() => update());
+
+    function observeContent() {
+        const current = element.firstElementChild;
+        if (content === current)
+            return;
+        if (content)
+            observer.unobserve(content);
+        content = current;
+        if (content)
+            observer.observe(content);
+    }
+
+    function rememberPosition() {
+        following = element.scrollHeight - element.clientHeight - element.scrollTop <= 2;
+        if (following) {
+            anchors = [];
+            return;
+        }
+        const rows = element.querySelectorAll("[data-action-entry]");
+        let low = 0;
+        let high = rows.length;
+        while (low < high) {
+            const middle = (low + high) >>> 1;
+            if (rows[middle].offsetTop + rows[middle].offsetHeight <= element.scrollTop)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        anchors = [];
+        for (let i = low; i < rows.length; i++) {
+            const row = rows[i];
+            const top = row.offsetTop;
+            if (top >= element.scrollTop + element.clientHeight)
+                break;
+            anchors.push({ row, offset: top - element.scrollTop });
+        }
+    }
+
+    function update() {
+        observeContent();
+        if (following)
+            element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
+        else {
+            const anchor = anchors.find(item => item.row.isConnected);
+            if (anchor)
+                element.scrollTop = anchor.row.offsetTop - anchor.offset;
+        }
+        rememberPosition();
+    }
+
+    element.addEventListener("scroll", rememberPosition);
+    observer.observe(element);
+    observeContent();
+    element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight);
+
+    return {
+        update,
+        dispose() {
+            element.removeEventListener("scroll", rememberPosition);
+            observer.disconnect();
+        }
+    };
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f616e696d6174696f6e2e6a73"></a>
+
+### File: beauo.style/wwwroot/animation.js
+
+Lines: 1-41
+
+```javascript
+const observations = new Map();
+
+function matchesName(actual, expected) {
+    return actual === expected || actual.startsWith(`${expected}-b-`);
+}
+
+export function waitForAnimation(element, name, id) {
+    if (observations.has(id))
+        throw new Error("An animation is already being observed for this wrapper.");
+
+    return new Promise((resolve, reject) => {
+        const cleanup = () => {
+            element.removeEventListener("animationend", ended);
+            element.removeEventListener("animationcancel", cancelled);
+            observations.delete(id);
+        };
+        const finish = result => { cleanup(); resolve(result); };
+        const isOwnAnimation = event => event.target === element && !event.pseudoElement && matchesName(event.animationName, name);
+        const ended = event => { if (isOwnAnimation(event)) finish("completed"); };
+        const cancelled = event => { if (isOwnAnimation(event)) finish("cancelled"); };
+
+        observations.set(id, finish);
+        element.addEventListener("animationend", ended);
+        element.addEventListener("animationcancel", cancelled);
+
+        try {
+            const animation = element.getAnimations().find(item =>
+                typeof item.animationName === "string" && matchesName(item.animationName, name) &&
+                item.effect?.target === element && !item.effect.pseudoElement);
+            if (!animation || animation.playState === "finished")
+                finish("completed");
+        } catch (error) {
+            cleanup();
+            reject(error);
+        }
+    });
+}
+
+export function cancelAnimation(id) {
+    observations.get(id)?.("disposed");
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f6469616c6f672e6a73"></a>
+
+### File: beauo.style/wwwroot/dialog.js
+
+Lines: 1-14
+
+```javascript
+export function setOpen(element, open) {
+    if (!element)
+        return;
+    if (open) {
+        if (!element.matches(':modal')) {
+            if (element.open)
+                element.close();
+            element.showModal();
+        }
+    }
+    else if (element.open) {
+        element.close();
+    }
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f70616e656c2d67726f75702e6a73"></a>
+
+### File: beauo.style/wwwroot/panel-group.js
+
+Lines: 1-14
+
+```javascript
+export function attach(host, owner, dotnet) {
+    function synchronizeOrder() {
+        const ids = Array.from(host.querySelectorAll("[data-beauo-panel]"))
+            .filter(item => item.dataset.beauoPanelOwner === owner)
+            .map(item => item.dataset.beauoPanel);
+        dotnet.invokeMethodAsync("SynchronizeOrder", ids)
+            .catch(error => console.error("Failed to synchronize panel order.", error));
+    }
+
+    const observer = new MutationObserver(synchronizeOrder);
+    observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-order-version"] });
+    synchronizeOrder();
+    return { dispose() { observer.disconnect(); } };
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f726573697a61626c652d70616e656c2d67726f75702e6a73"></a>
+
+### File: beauo.style/wwwroot/resizable-panel-group.js
+
+Lines: 1-63
+
+```javascript
+export function attach(group, dotnet) {
+    let activePointerId = null;
+    let previousCoordinate = 0;
+    let activeHandleIndex = -1;
+    let dimension = 0;
+
+    function coordinateFor(event) {
+        return group.classList.contains("horizontal") ? event.clientX : event.clientY;
+    }
+
+    function onPointerDown(event) {
+        const handle = event.target.closest("[data-resizable-handle]");
+        if (!handle || (event.button !== 0 && event.pointerType !== "touch"))
+            return;
+
+        const bounds = group.getBoundingClientRect();
+        const horizontal = group.classList.contains("horizontal");
+        const handleSpace = Array.from(group.querySelectorAll("[data-resizable-handle]"))
+            .reduce((total, item) => total + (horizontal ? item.offsetWidth : item.offsetHeight), 0);
+        dimension = (horizontal ? bounds.width : bounds.height) - handleSpace;
+        if (dimension <= 0)
+            return;
+
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        activeHandleIndex = Number(handle.dataset.resizableHandleIndex);
+        previousCoordinate = coordinateFor(event);
+        handle.setPointerCapture(event.pointerId);
+    }
+
+    function onPointerMove(event) {
+        if (event.pointerId !== activePointerId)
+            return;
+
+        const coordinate = coordinateFor(event);
+        const deltaPercent = ((coordinate - previousCoordinate) / dimension) * 100;
+        previousCoordinate = coordinate;
+        dotnet.invokeMethodAsync("ResizeFromPointer", activeHandleIndex, deltaPercent)
+            .catch(error => console.error("Failed to resize the panel group.", error));
+    }
+
+    function stopPointer(event) {
+        if (event.pointerId !== activePointerId)
+            return;
+
+        activePointerId = null;
+        activeHandleIndex = -1;
+    }
+
+    group.addEventListener("pointerdown", onPointerDown);
+    group.addEventListener("pointermove", onPointerMove);
+    group.addEventListener("pointerup", stopPointer);
+    group.addEventListener("pointercancel", stopPointer);
+
+    return {
+        dispose() {
+            group.removeEventListener("pointerdown", onPointerDown);
+            group.removeEventListener("pointermove", onPointerMove);
+            group.removeEventListener("pointerup", stopPointer);
+            group.removeEventListener("pointercancel", stopPointer);
+        }
+    };
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f746162732e6a73"></a>
+
+### File: beauo.style/wwwroot/tabs.js
+
+Lines: 1-50
+
+```javascript
+export function attach(list, host, owner, dotnet) {
+    function onKeyDown(event) {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+            return;
+
+        const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+        const current = event.target.closest('[role="tab"]');
+        const index = tabs.indexOf(current);
+        const enabled = tabs.filter(tab => !tab.disabled);
+        if (index < 0 || enabled.length === 0)
+            return;
+
+        let next;
+        if (event.key === "Home")
+            next = enabled[0];
+        else if (event.key === "End")
+            next = enabled[enabled.length - 1];
+        else {
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            let nextIndex = index;
+            do {
+                nextIndex = (nextIndex + step + tabs.length) % tabs.length;
+                next = tabs[nextIndex];
+            } while (next.disabled);
+        }
+
+        event.preventDefault();
+        next.focus();
+        next.click();
+    }
+
+    function synchronizeOrder() {
+        const panels = Array.from(host.querySelectorAll("[data-beauo-tab-panel]"))
+            .filter(panel => panel.dataset.beauoTabOwner === owner)
+            .map(panel => panel.id);
+        dotnet.invokeMethodAsync("SynchronizeOrder", panels).catch(error => console.error("Failed to synchronize tab order.", error));
+    }
+
+    const observer = new MutationObserver(synchronizeOrder);
+    observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "data-order-version"] });
+    observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    list.addEventListener("keydown", onKeyDown);
+    synchronizeOrder();
+    return {
+        dispose() {
+            observer.disconnect();
+            list.removeEventListener("keydown", onKeyDown);
+        }
+    };
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f746f6173742e6a73"></a>
+
+### File: beauo.style/wwwroot/toast.js
+
+Lines: 1-90
+
+```javascript
+export function attach(element, dotnet, duration) {
+    const progress = element.querySelector("[data-toast-progress]");
+    let remaining = duration;
+    let started = 0;
+    let timer = null;
+    let frame = null;
+    let hovered = false;
+    let focused = false;
+    let pointer = null;
+    let disposed = false;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const renderProgress = () => {
+        if (disposed || timer === null) return;
+        const left = Math.max(0, remaining - (performance.now() - started));
+        progress.style.transform = `scaleX(${left / duration})`;
+        if (!reducedMotion && duration > 500 && left < 200)
+            element.style.opacity = String(left / 200);
+        frame = requestAnimationFrame(renderProgress);
+    };
+
+    const pause = () => {
+        if (timer === null) return;
+        remaining = Math.max(0, remaining - (performance.now() - started));
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        timer = null;
+        progress.style.transform = `scaleX(${remaining / duration})`;
+    };
+
+    const resume = () => {
+        if (disposed || duration == null || hovered || focused || timer !== null) return;
+        started = performance.now();
+        timer = setTimeout(() => {
+            timer = null;
+            cancelAnimationFrame(frame);
+            dotnet.invokeMethodAsync("Dismiss");
+        }, remaining);
+        frame = requestAnimationFrame(renderProgress);
+    };
+
+    const enter = () => { hovered = true; pause(); };
+    const leave = () => { hovered = false; resume(); };
+    const focusIn = () => { focused = true; pause(); };
+    const focusOut = event => {
+        if (element.contains(event.relatedTarget)) return;
+        focused = false;
+        resume();
+    };
+    const down = event => {
+        if (event.pointerType === "mouse" || event.target.closest("button")) return;
+        pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        element.setPointerCapture(event.pointerId);
+    };
+    const up = event => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        const dx = event.clientX - pointer.x;
+        const dy = event.clientY - pointer.y;
+        pointer = null;
+        if (Math.abs(dx) >= 80 && Math.abs(dx) > Math.abs(dy) * 1.5)
+            dotnet.invokeMethodAsync("Dismiss");
+    };
+    const cancel = () => { pointer = null; };
+
+    element.addEventListener("mouseenter", enter);
+    element.addEventListener("mouseleave", leave);
+    element.addEventListener("focusin", focusIn);
+    element.addEventListener("focusout", focusOut);
+    element.addEventListener("pointerdown", down);
+    element.addEventListener("pointerup", up);
+    element.addEventListener("pointercancel", cancel);
+    element.addEventListener("lostpointercapture", cancel);
+    resume();
+
+    return {
+        dispose() {
+            disposed = true;
+            if (timer !== null) clearTimeout(timer);
+            if (frame !== null) cancelAnimationFrame(frame);
+            element.removeEventListener("mouseenter", enter);
+            element.removeEventListener("mouseleave", leave);
+            element.removeEventListener("focusin", focusIn);
+            element.removeEventListener("focusout", focusOut);
+            element.removeEventListener("pointerdown", down);
+            element.removeEventListener("pointerup", up);
+            element.removeEventListener("pointercancel", cancel);
+            element.removeEventListener("lostpointercapture", cancel);
+        }
+    };
+}
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f746f6f6c7469702e6a73"></a>
+
+### File: beauo.style/wwwroot/tooltip.js
+
+Lines: 1-95
+
+```javascript
+const gap = 8;
+const margin = 8;
+
+export function calculatePlacement(anchor, popup, viewport) {
+    const space = {
+        top: anchor.top - margin,
+        bottom: viewport.height - anchor.bottom - margin,
+        right: viewport.width - anchor.right - margin,
+        left: anchor.left - margin
+    };
+    const sides = ["top", "bottom", "right", "left"];
+    const side = sides.find(name => space[name] >= (name === "top" || name === "bottom" ? popup.height : popup.width) + gap)
+        ?? sides.reduce((best, name) => space[name] > space[best] ? name : best);
+    let left = anchor.left + (anchor.width - popup.width) / 2;
+    let top = anchor.top + (anchor.height - popup.height) / 2;
+    if (side === "top") top = anchor.top - popup.height - gap;
+    if (side === "bottom") top = anchor.bottom + gap;
+    if (side === "left") left = anchor.left - popup.width - gap;
+    if (side === "right") left = anchor.right + gap;
+    return {
+        side,
+        left: Math.max(margin, Math.min(left, viewport.width - popup.width - margin)),
+        top: Math.max(margin, Math.min(top, viewport.height - popup.height - margin))
+    };
+}
+
+export function attach(root, popup) {
+    let hovered = false;
+    let focused = false;
+    let dismissed = false;
+
+    function position() {
+        if (popup.hidden) return;
+        const result = calculatePlacement(root.getBoundingClientRect(), popup.getBoundingClientRect(), {
+            width: window.innerWidth,
+            height: window.innerHeight
+        });
+        popup.style.left = `${result.left}px`;
+        popup.style.top = `${result.top}px`;
+        popup.dataset.side = result.side;
+    }
+
+    function update() {
+        if (!hovered && !focused) dismissed = false;
+        popup.hidden = dismissed || (!hovered && !focused);
+        position();
+    }
+
+    function enter(event) {
+        if (event.pointerType === "touch") return;
+        hovered = true;
+        update();
+    }
+    function leave(event) {
+        if (event.pointerType === "touch") return;
+        hovered = false;
+        update();
+    }
+    function focusIn() { focused = true; update(); }
+    function focusOut(event) {
+        if (root.contains(event.relatedTarget)) return;
+        focused = false;
+        update();
+    }
+    function keyDown(event) {
+        if (event.key === "Escape" && !popup.hidden) {
+            dismissed = true;
+            update();
+        }
+    }
+
+    root.addEventListener("pointerenter", enter);
+    root.addEventListener("pointerleave", leave);
+    root.addEventListener("focusin", focusIn);
+    root.addEventListener("focusout", focusOut);
+    document.addEventListener("keydown", keyDown);
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(position);
+    observer?.observe(root);
+    observer?.observe(popup);
+
+    return {
+        dispose() {
+            observer?.disconnect();
+            root.removeEventListener("pointerenter", enter);
+            root.removeEventListener("pointerleave", leave);
+            root.removeEventListener("focusin", focusIn);
+            root.removeEventListener("focusout", focusOut);
+            document.removeEventListener("keydown", keyDown);
+            window.removeEventListener("resize", position);
+            window.removeEventListener("scroll", position, true);
+        }
+    };
+}
+```
+

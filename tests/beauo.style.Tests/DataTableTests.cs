@@ -8,6 +8,36 @@ namespace beauo.style.Tests;
 public sealed class DataTableTests
 {
     [TestMethod]
+    public void SearchableColumnHeadingsContainTheirSearchControls()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Ada", "Active")];
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(4);
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(6, nameof(DataTableColumn<Person>.Field), (Person person) => person.Status);
+                builder.CloseComponent();
+            }));
+
+        var headings = component.FindAll("th .column-heading");
+        Assert.AreEqual(2, headings.Count);
+        Assert.AreEqual("Name", headings[0].QuerySelector(".sort-button")?.TextContent.Trim());
+        Assert.AreEqual("Search rows: Name", headings[0].QuerySelector(".column-search button")?.GetAttribute("aria-label"));
+        Assert.IsTrue(headings[1].TextContent.Contains("Status"));
+        Assert.AreEqual("Search rows: Status", headings[1].QuerySelector(".column-search button")?.GetAttribute("aria-label"));
+    }
+
+    [TestMethod]
     public void RendersItemsAndCustomCellContent()
     {
         using var context = new BunitContext();

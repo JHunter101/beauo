@@ -15,15 +15,17 @@ test("column search icons align with sortable and plain headings", { skip: !brow
         body { font: 16px/1.5 Arial, sans-serif; }
         </style>
         <div class="data-table"><table><thead><tr>
-          <th><button class="sort-button"><span class="heading">Name</span><svg class="sort-indicator" viewBox="0 0 16 16"></svg></button><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></th>
-          <th><span class="heading">Role</span><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></th>
+          <th><div class="column-heading"><button class="sort-button"><span class="heading">Name</span><svg class="sort-indicator" viewBox="0 0 16 16"></svg></button><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></div></th>
+          <th><div class="column-heading"><span class="heading">Role</span><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></div></th>
         </tr></thead></table></div>
         <pre id="result">pending</pre>
         <script>
         const results = [...document.querySelectorAll('th')].map(th => {
             const heading = th.querySelector('.heading').getBoundingClientRect();
             const icon = th.querySelector('.multi-select-trigger svg').getBoundingClientRect();
-            return { headingCenter: (heading.top + heading.bottom) / 2, iconCenter: (icon.top + icon.bottom) / 2 };
+            const wrapper = th.querySelector('.column-heading').getBoundingClientRect();
+            const search = th.querySelector('.column-search').getBoundingClientRect();
+            return { headingCenter: (heading.top + heading.bottom) / 2, iconCenter: (icon.top + icon.bottom) / 2, wrapper: wrapper.toJSON(), search: search.toJSON(), display: getComputedStyle(th.querySelector('.column-heading')).display };
         });
         document.querySelector('#result').textContent = JSON.stringify(results);
         </script>`;
