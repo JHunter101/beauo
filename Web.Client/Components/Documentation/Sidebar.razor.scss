@@ -1,0 +1,107 @@
+.docs-navigation {
+    align-self: start;
+    grid-column: 1;
+    grid-row: 2;
+    height: calc(100vh - 4.5rem);
+    overflow-y: auto;
+    padding: 1.25rem 1rem 2rem;
+    position: sticky;
+    top: 0;
+}
+
+    .docs-navigation > summary {
+        display: none;
+    }
+
+    .docs-navigation:not([open]) > nav {
+        display: flex;
+    }
+
+    .docs-navigation nav {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+.docs-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.docs-nav-heading {
+    color: var(--docs-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+    margin: 0 0 0.35rem 0.75rem;
+}
+
+.docs-nav-family {
+    display: grid;
+    gap: 0.1rem;
+}
+
+.docs-navigation ::deep .docs-nav-family-heading {
+    color: var(--docs-muted);
+    font-size: 0.875rem;
+    font-weight: 650;
+    padding-bottom: 0.25rem;
+    padding-top: 0.5rem;
+}
+
+.docs-navigation ::deep .docs-nav-family-items {
+    display: grid;
+    gap: 0.1rem;
+    padding-left: 0.55rem;
+}
+
+.docs-navigation ::deep a {
+    border-radius: 0.35rem;
+    color: var(--docs-ink);
+    display: block;
+    font-size: 0.925rem;
+    padding: 0.48rem 0.75rem;
+    text-decoration: none;
+}
+
+    .docs-navigation ::deep a:hover {
+        background: var(--docs-surface);
+    }
+
+    .docs-navigation ::deep a.active {
+        background: rgb(59 130 246 / 12%);
+        box-shadow: inset 3px 0 var(--docs-accent);
+        font-weight: 650;
+    }
+
+@media (max-width: 760px) {
+    .docs-navigation {
+        background: var(--docs-paper);
+        border-bottom: 1px solid var(--docs-line);
+        grid-column: 1;
+        grid-row: 2;
+        height: auto;
+        padding: 0.5rem 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+        .docs-navigation > summary {
+            cursor: pointer;
+            display: list-item;
+            font-size: 0.95rem;
+            font-weight: 650;
+            padding: 0.55rem 0;
+        }
+
+        .docs-navigation:not([open]) > nav {
+            display: none;
+        }
+
+        .docs-navigation nav {
+            gap: 1rem;
+            max-height: min(65vh, 30rem);
+            overflow-y: auto;
+            padding: 0.5rem 0 0.75rem;
+        }
+}

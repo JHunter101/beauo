@@ -1,0 +1,35 @@
+@page "/components/forms/multi-select"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="MultiSelect"
+				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
+	<ComponentExample Id="multi-select-frameworks"
+					 Title="Framework selection"
+					 Description="Blazor and React are selected initially. Search the framework list, change the selection, or reset it to the documented defaults."
+					 Code="@FrameworkSelectionCode">
+		<MultiSelect @bind-Values="_selectedFrameworks"
+					 Label="Frameworks"
+					 Options="_frameworks" />
+		<Button Text="Reset selection" OnClick="ResetSelection" />
+		<p role="status">Selected frameworks: @SelectedFrameworks</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly string[] _frameworks = ["Blazor", "React", "Vue", "Angular", "Svelte"];
+	private HashSet<string> _selectedFrameworks = ["Blazor", "React"];
+
+	private string SelectedFrameworks => _selectedFrameworks.Count == 0
+		? "None"
+		: string.Join(", ", _selectedFrameworks.Order(StringComparer.Ordinal));
+
+	private const string FrameworkSelectionCode = """
+		<MultiSelect @bind-Values="selectedFrameworks"
+					 Label="Frameworks"
+					 Options="frameworks" />
+		<Button Text="Reset selection" OnClick="ResetSelection" />
+		""";
+
+	private void ResetSelection(MouseEventArgs _) => _selectedFrameworks = ["Blazor", "React"];
+}

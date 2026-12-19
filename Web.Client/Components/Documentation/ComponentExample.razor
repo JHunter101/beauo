@@ -1,0 +1,20 @@
+<section id="@Id" class="component-example" aria-labelledby="@($"{Id}-heading")">
+    <header class="component-example-header">
+        <h2 id="@($"{Id}-heading")">@Title</h2>
+        <p>@Description</p>
+    </header>
+
+    <div class="component-example-demo">
+        @ChildContent
+    </div>
+
+    <CodeBlock Code="@Code" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

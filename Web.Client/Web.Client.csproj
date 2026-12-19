@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <PropertyGroup>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
     <ProjectReference Include="..\beauo.style\beauo.style.csproj" />
+    <ProjectReference Include="..\beauo.style.FluentValidation\beauo.style.FluentValidation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

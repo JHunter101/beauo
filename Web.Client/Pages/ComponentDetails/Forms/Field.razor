@@ -1,0 +1,28 @@
+@page "/components/forms/field"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Field"
+				   Description="Field pairs a visible label with the control in its child content.">
+	<ComponentExample Id="field-label"
+					 Title="Label and control"
+					 Description="Field associates a label with the control using its ID."
+					 Code="@FieldCode">
+		<Field For="email-example" InputFirst="true">
+			<ChildContent>
+				<input id="email-example" type="email" value="reader@example.test" readonly />
+			</ChildContent>
+			<Label>Email address</Label>
+		</Field>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string FieldCode = """
+		<Field For="email-example" InputFirst="true">
+			<ChildContent>
+				<input id="email-example" type="email" value="reader@example.test" readonly />
+			</ChildContent>
+			<Label>Email address</Label>
+		</Field>
+		""";
+}

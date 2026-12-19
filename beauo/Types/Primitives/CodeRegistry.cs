@@ -1,4 +1,4 @@
-namespace Beauo.Primitives;
+namespace Beauo.Types.Primitives;
 
 public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
 {
@@ -6,7 +6,7 @@ public sealed class CodeRegistry<T> where T : class, ICodeDisplayable
 
     public CodeRegistry(IEnumerable<T> items)
     {
-        _items = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        _items = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (T item in items)
         {
             if (!_items.TryAdd(item.Code, item))

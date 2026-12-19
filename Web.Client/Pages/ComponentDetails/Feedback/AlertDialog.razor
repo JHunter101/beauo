@@ -1,0 +1,41 @@
+@page "/components/feedback/alert-dialog"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="AlertDialog"
+				   Description="Ask for explicit confirmation before completing a consequential or destructive action.">
+	<ComponentExample Id="alert-dialog-example"
+					  Title="Confirm a destructive action"
+					  Description="Provide a clear title, consequence, and action labels. IsDestructive marks the confirmation as destructive."
+					  Code="@AlertDialogCode">
+		<Button Text="Delete project" OnClick="OpenDialog" />
+		<AlertDialog Open="_isOpen"
+					 OpenChanged="SetOpen"
+					 Title="Delete project?"
+					 Description="This action cannot be undone."
+					 ConfirmText="Delete"
+					 IsDestructive="true"
+					 OnCancel="CancelDelete"
+					 OnConfirm="ConfirmDelete" />
+		<p class="demo-status" role="status">@_status</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _isOpen;
+	private string _status = "No project action taken.";
+
+	private void OpenDialog(MouseEventArgs _) => _isOpen = true;
+	private void SetOpen(bool open) => _isOpen = open;
+	private void CancelDelete() => _status = "Project deletion canceled.";
+	private void ConfirmDelete() => _status = "Project deletion confirmed.";
+
+	private const string AlertDialogCode = """
+		<AlertDialog Open="_isOpen"
+					 OpenChanged="SetOpen"
+					 Title="Delete project?"
+					 Description="This action cannot be undone."
+					 ConfirmText="Delete"
+					 IsDestructive="true"
+					 OnConfirm="DeleteProject" />
+		""";
+}

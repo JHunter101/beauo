@@ -1,0 +1,46 @@
+@page "/getting-started"
+
+<DocumentationPage Title="Getting started"
+                   Description="Install Beauo.Style, register shared services, and add components to your Blazor interface.">
+    <section class="docs-content-section">
+        <h2>Install the package</h2>
+        <p>The <code>beauo.style</code> package contains the Blazor components and styles. It depends on <code>beauo</code> for shared primitives and services.</p>
+        <pre><code>@InstallCommand</code></pre>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Register toast notifications</h2>
+        <p>If your app uses toast notifications, register the scoped service once in <code>Program.cs</code>.</p>
+        <pre><code>@ToastRegistration</code></pre>
+        <p>Render one host in the app layout. The host and the components that call the service must share an interactive render mode and dependency-injection scope.</p>
+        <pre><code>@ToastHostMarkup</code></pre>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Try a working example</h2>
+        <p>The feedback page demonstrates persistent and timed notifications, plus the action history component.</p>
+        <p><NavLink href="components/feedback">Open feedback examples</NavLink></p>
+    </section>
+
+    <section class="docs-content-section">
+        <h2>Browse by component family</h2>
+        <p><NavLink href="components">Open the component index</NavLink> for actions, forms, layout, typography, feedback, and styling examples.</p>
+    </section>
+</DocumentationPage>
+
+@code {
+    private const string InstallCommand = "dotnet add package beauo.style";
+
+    private const string ToastRegistration = """
+        using Beauo.Components.Feedback;
+
+        builder.Services.AddBeauoToasts();
+        """;
+
+    private const string ToastHostMarkup = """
+        @using Beauo.Components.Feedback
+
+        @Body
+        <ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+        """;
+}

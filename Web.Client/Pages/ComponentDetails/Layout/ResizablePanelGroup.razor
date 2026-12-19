@@ -1,0 +1,61 @@
+@page "/components/layout/resizable-panel-group"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizablePanelGroup"
+				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
+	<ComponentExample Id="resizable-panel-group-workspace"
+					 Title="Editor and preview"
+					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100."
+					 Code="@GroupCode">
+		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
+			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+	<ComponentExample Id="resizable-panel-group-stacked"
+					 Title="Stacked panels"
+					 Description="Set Direction to Vertical to place panels above and below each other."
+					 Code="@VerticalCode">
+		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Outline</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize outline and details" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Details</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+	<p>Handles are keyboard accessible. Use the arrow keys to resize by one percent, Page Up or Page Down for a larger step, and Home or End to reach a bound.</p>
+</DocumentationPage>
+
+@code {
+	private const string GroupCode = """
+		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
+			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+
+	private const string VerticalCode = """
+		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Outline</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize outline and details" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Details</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+}

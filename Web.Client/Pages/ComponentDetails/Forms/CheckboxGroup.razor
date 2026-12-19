@@ -1,0 +1,41 @@
+@page "/components/forms/checkbox-group"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="CheckboxGroup"
+				   Description="Use CheckboxGroup when people can choose multiple options from a labeled set.">
+	<ComponentExample Id="checkbox-group-options"
+					 Title="Topic selection"
+					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default."
+					 Code="@CheckboxGroupCode">
+		<div class="docs-form-controls">
+			<CheckboxGroup TValue="string"
+						   @bind-Values="_selectedTopics"
+						   Label="Topics"
+						   Options="_topicOptions" />
+			<Button Text="Reset topics" OnClick="ResetTopics" />
+		</div>
+		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
+	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
+
+	private const string CheckboxGroupCode = """
+		<CheckboxGroup TValue="string"
+					   @bind-Values="selectedTopics"
+					   Label="Topics"
+					   Options="topicOptions" />
+		<Button Text="Reset topics" OnClick="ResetTopics" />
+
+		@code {
+		    private HashSet<string> selectedTopics = ["Forms"];
+		    private string[] topicOptions = ["Feedback", "Forms", "Layout"];
+		}
+		""";
+
+	private void ResetTopics(MouseEventArgs _) =>
+		_selectedTopics = new HashSet<string>(StringComparer.Ordinal) { "Forms" };
+}

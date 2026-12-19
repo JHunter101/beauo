@@ -1,0 +1,35 @@
+@page "/components/forms/select"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Select"
+				   Description="Use Select for a labeled choice from searchable options.">
+	<ComponentExample Id="select-delivery-speed"
+					 Title="Delivery speed"
+					 Description="The select begins with Standard. Search the options or choose another value, then reset to the default."
+					 Code="@SelectCode">
+		<div class="docs-form-controls">
+			<Select TValue="string"
+					@bind-Value="_delivery"
+					Label="Delivery speed"
+					Options="_deliveryOptions" />
+			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
+		</div>
+		<p role="status">Selected speed: @_delivery</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _delivery = "Standard";
+	private readonly string[] _deliveryOptions = ["Standard", "Express"];
+
+	private const string SelectCode = """
+		<Select TValue="string"
+				@bind-Value="delivery"
+				Label="Delivery speed"
+				Options="deliveryOptions" />
+		<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
+		""";
+
+	private void ResetDeliverySpeed(MouseEventArgs _) => _delivery = "Standard";
+}

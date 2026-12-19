@@ -1,15 +1,15 @@
-﻿@namespace Beauo.Components.Internal
+@namespace Beauo.Components.Settings
 
-<label>
+<div class="field">
 	<Row Align=AlignItemsClass.Center Reverse="InputFirst">
-		@Label
+		<FormLabel For="@For">@Label</FormLabel>
 		@ChildContent
 	</Row>
-</label>
-
+</div>
 
 @code {
-	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
-	[Parameter, EditorRequired] public RenderFragment Label { get; set; }
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter, EditorRequired] public RenderFragment Label { get; set; } = default!;
 	[Parameter] public bool InputFirst { get; set; } = false;
 }

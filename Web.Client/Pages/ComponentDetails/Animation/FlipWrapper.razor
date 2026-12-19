@@ -1,0 +1,34 @@
+@page "/components/animation/flip-wrapper"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Animations
+
+<DocumentationPage Title="FlipWrapper"
+				   Description="Use FlipWrapper to replay a flip animation when its AnimationToken changes.">
+	<ComponentExample Id="flip-wrapper-replay"
+					 Title="Replay on demand"
+					 Description="The initial token does not animate on page load. Activate Replay flip to change the token; the wrapper also honors the reduced-motion preference."
+					 Code="@FlipCode">
+		<div class="demo-animation-row">
+			<FlipWrapper AnimationToken="@_animationToken" Duration="@TimeSpan.FromMilliseconds(500)">
+				<div class="demo-animation-card">Flip example</div>
+			</FlipWrapper>
+			<Button Text="Replay flip" OnClick="ReplayFlip" />
+		</div>
+		<p>Motion respects the user's reduced-motion preference.</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private int _animationToken;
+
+	private const string FlipCode = """
+		<FlipWrapper AnimationToken="@animationToken"
+					 Duration="@TimeSpan.FromMilliseconds(500)">
+			<div>Flip example</div>
+		</FlipWrapper>
+
+		<Button Text="Replay flip" OnClick="ReplayFlip" />
+		""";
+
+	private void ReplayFlip(MouseEventArgs _) => _animationToken++;
+}

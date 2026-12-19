@@ -1,0 +1,53 @@
+@page "/components/data/data-table-column"
+@using Beauo.Components.Data
+
+<DocumentationPage Title="DataTableColumn"
+				   Description="Define typed headers, cell values, sorting behavior, and custom cell content for DataTable.">
+	<ComponentExample Id="data-table-column-example"
+					  Title="Typed and sortable columns"
+					  Description="DataTableColumn components belong inside the Columns fragment of DataTable. Use Field for a value or CellTemplate for custom markup."
+					  Code="@ColumnCode">
+		<DataTable TItem="TeamMember" Items="_members">
+			<Columns>
+				<DataTableColumn TItem="TeamMember"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(member => member.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="TeamMember"
+								 Header="Role"
+								 Field="@(member => member.Role)">
+					<CellTemplate Context="member">
+						<strong>@member.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+		</DataTable>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly TeamMember[] _members =
+	[
+		new("Ada Lovelace", "Engineer"),
+		new("Grace Hopper", "Technical lead")
+	];
+
+	private const string ColumnCode = """
+		<DataTable TItem="TeamMember" Items="members">
+			<Columns>
+				<DataTableColumn TItem="TeamMember"
+								 Header="Name"
+								 SortSelector="@(member => member.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="TeamMember" Header="Role">
+					<CellTemplate Context="member">
+						<strong>@member.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+		</DataTable>
+		""";
+
+	private sealed record TeamMember(string Name, string Role);
+}

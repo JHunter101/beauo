@@ -1,0 +1,12 @@
+<Project>
+  <Target Name="CleanGeneratedSassOutputs"
+		  BeforeTargets="Compile Sass;Build"
+		  Condition="'$(DesignTimeBuild)' != 'true' and '$(SassCompilerEnableBuildTask)' != 'false'">
+	<ItemGroup>
+	  <_GeneratedStyles Include="*.razor.css;*.razor.css.map;*.razor.min.css;*.razor.min.css.map;Components\**\*.css;Components\**\*.css.map;Layout\**\*.css;Layout\**\*.css.map;Views\**\*.css;Views\**\*.css.map;Pages\**\*.css;Pages\**\*.css.map;Shared\**\*.css;Shared\**\*.css.map;wwwroot\css\**\*.css;wwwroot\css\**\*.css.map" />
+	  <Content Remove="@(_GeneratedStyles)" />
+	  <None Remove="@(_GeneratedStyles)" />
+	</ItemGroup>
+	<Delete Files="@(_GeneratedStyles)" />
+  </Target>
+</Project>

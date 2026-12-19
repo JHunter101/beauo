@@ -1,0 +1,21 @@
+@use "../../Styles/tokens" as tokens;
+
+@mixin panel {
+    .panel {
+        min-width: 0;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+        .panel.bordered {
+            border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        }
+
+    .panel-header {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+        font-weight: 700;
+    }
+
+    .panel-content {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+    }
+}

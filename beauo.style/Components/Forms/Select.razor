@@ -1,44 +1,73 @@
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
 @typeparam TValue where TValue : notnull
+@inherits FormValueBase<TValue>
 
-<Field>
-	<ChildContent>
-		<select id="@_id"
-				@bind="@Value"
-				@bind:after="@(() => ValueChanged.InvokeAsync(Value))"
-				disabled="@IsDisabled">
-			@foreach (var option in Options)
+<Row Align="AlignItemsClass.Center">
+	<FormLabel For="@ControlId">@if (LabelContent is not null) { @LabelContent } else { @Label }</FormLabel>
+		@{
+			var filteredOptions = GetFilteredOptions();
+		}
+		<div class="select-controls">
+			<input type="search"
+				   aria-label="@($"Search {Label} options")"
+				   placeholder="Search options..."
+				   @bind="_searchText"
+				   @bind:event="oninput"
+				   disabled="@IsDisabled" />
+			<select id="@ControlId"
+					aria-label="@Label"
+					aria-invalid="@(HasErrors ? "true" : null)"
+					aria-describedby="@(HasErrors ? ErrorId : null)"
+					@bind:get="Value"
+					@bind:set="SetValueAsync"
+					disabled="@(IsDisabled || filteredOptions.Count == 0)">
+				@foreach (var option in filteredOptions)
+				{
+					<option value="@option">
+						@if (ChildContent != null)
+						{
+							@ChildContent(option)
+						}
+						else
+						{
+							@option.ToString()
+						}
+					</option>
+				}
+			</select>
+			@if (filteredOptions.Count == 0)
 			{
-				<option value="@option">
-					@if (ChildContent != null)
-					{
-						@ChildContent(option)
-					}
-					else
-					{
-						@option.ToString()
-					}
-				</option>
+				<span class="no-matches">No matching options.</span>
 			}
-		</select>
-	</ChildContent>
-
-	<Label>
-		@Label
-	</Label>
-</Field>
+		</div>
+</Row>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
 
 @code {
-	[Parameter, EditorRequired] public TValue Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
-
 	[Parameter, EditorRequired] public string Label { get; set; }
 	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; }
 
 	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 
+	[Parameter] public Func<TValue, string>? SearchTextSelector { get; set; }
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
+	private string _searchText = string.Empty;
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+
+	private List<TValue> GetFilteredOptions() =>
+		Options
+			.Where(option => string.IsNullOrEmpty(_searchText) ||
+				GetSearchText(option).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+
+	private string GetSearchText(TValue option) =>
+		SearchTextSelector?.Invoke(option) ?? option.ToString() ?? string.Empty;
 }

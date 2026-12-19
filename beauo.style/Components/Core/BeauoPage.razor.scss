@@ -8,7 +8,10 @@ div {
     align-items: center;
     justify-content: center;
     min-height: 100dvh;
-    padding-inline: clamp(10%, 30vw - 192px, 35%) !important;
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(var(#{tokens.variable("SizeVar", "Size16")}), 4vw, var(#{tokens.variable("SizeVar", "Size48")}));
     padding-block: 5dvh;
 
     &.#{tokens.class-name("SystemCssClass", "PageNoScroll")} {

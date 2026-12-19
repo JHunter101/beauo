@@ -1,0 +1,72 @@
+@namespace Beauo.Components
+@inherits PanelItemBase
+
+<section class="@PanelClass" data-beauo-panel="@ItemId" data-beauo-panel-owner="@Group?.GroupId">
+    <div class="panel-header" role="heading" aria-level="@HeadingLevel">
+        <button type="button" id="@_buttonId" aria-expanded="@(_expanded ? "true" : "false")"
+                aria-controls="@_panelId" disabled="@IsDisabled" @onclick="ToggleAsync">
+            <span>@Header</span>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" class="@(_expanded ? "chevron expanded" : "chevron")">
+                <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+        </button>
+    </div>
+    <div id="@_panelId" class="panel-content" aria-labelledby="@_buttonId" hidden="@(!_expanded)">
+        <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool IsExpanded { get; set; }
+    [Parameter] public EventCallback<bool> IsExpandedChanged { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public int HeadingLevel { get; set; } = 3;
+
+    private readonly string _buttonId = $"beauo-accordion-{Guid.NewGuid():N}";
+    private string _panelId => $"{_buttonId}-panel";
+    private bool _expanded;
+    private bool _lastParameter;
+    private bool _initialized;
+    internal bool Expanded => _expanded;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        ArgumentOutOfRangeException.ThrowIfLessThan(HeadingLevel, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(HeadingLevel, 6);
+        var initial = !_initialized;
+        var changed = initial || IsExpanded != _lastParameter;
+        if (changed)
+        {
+            _expanded = IsExpanded;
+            _lastParameter = IsExpanded;
+            _initialized = true;
+        }
+        base.OnParametersSet();
+        if (changed && _expanded)
+            Group?.OpeningFromParameters(this, initial);
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (IsDisabled)
+            return;
+        var next = !_expanded;
+        if (next && Group is not null)
+            await Group.OpeningAsync(this);
+        _expanded = next;
+        await IsExpandedChanged.InvokeAsync(next);
+    }
+
+    internal async Task CloseFromGroupAsync()
+    {
+        if (!_expanded)
+            return;
+        _expanded = false;
+        await InvokeAsync(StateHasChanged);
+        await IsExpandedChanged.InvokeAsync(false);
+    }
+}

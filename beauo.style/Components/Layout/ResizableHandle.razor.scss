@@ -1,0 +1,35 @@
+.resizable-handle {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 8px;
+    touch-action: none;
+    cursor: col-resize;
+}
+
+    .resizable-handle.horizontal {
+        cursor: row-resize;
+    }
+
+    .resizable-handle:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+
+    .resizable-handle::before {
+        position: absolute;
+        display: block;
+        content: "";
+        background-color: rgb(var(--rgb-grey-light));
+    }
+
+    .resizable-handle.vertical::before {
+        inset-block: 0;
+        left: -2px;
+        width: 4px;
+    }
+
+    .resizable-handle.horizontal::before {
+        inset-inline: 0;
+        top: -2px;
+        height: 4px;
+    }

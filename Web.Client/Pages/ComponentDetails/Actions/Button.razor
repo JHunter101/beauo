@@ -1,0 +1,67 @@
+@page "/components/actions/button"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Button"
+				   Description="Use Button to trigger an action. Group related states and text-size variants together for comparison.">
+	<ComponentExample Id="button-variants"
+					  Title="Button variants and sizes"
+					  Description="Standard and thick buttons are active. Disabled and loading examples cannot be activated. The size parameter uses Beauo text-size tokens."
+					  Code="@ButtonCode">
+		<h3>Variants</h3>
+		<div class="demo-variant-set">
+			<Button Text="Standard" OnClick="RecordButtonClick" />
+			<Button Text="Thick" Thick="true" OnClick="RecordButtonClick" />
+			<Button Text="Disabled" IsDisabled="true" OnClick="RecordButtonClick" />
+			<Button Text="Loading" IsLoading="true" OnClick="RecordButtonClick" />
+		</div>
+		<h3>Sizes</h3>
+		<div class="demo-variant-set">
+			<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="RecordButtonClick" />
+			<Button Text="Small" Size="TextSizeClass.Small" OnClick="RecordButtonClick" />
+			<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="RecordButtonClick" />
+			<Button Text="Large" Size="TextSizeClass.Large" OnClick="RecordButtonClick" />
+			<Button Text="Huge" Size="TextSizeClass.Huge" OnClick="RecordButtonClick" />
+			<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="RecordButtonClick" />
+		</div>
+		<p class="demo-status" role="status">@_lastAction</p>
+	</ComponentExample>
+	<ComponentExample Id="button-additional-actions"
+					  Title="Additional actions"
+					  Description="Keep the primary action visible and place related actions in a dropdown."
+					  Code="@AdditionalActionsCode">
+		<Button Text="Save" OnClick="@(() => _lastAction = "Saved.")" AdditionalActionsLabel="More save actions">
+			<AdditionalActions>
+				<button type="button" @onclick="@(() => _lastAction = "Saved a copy.")">Save a copy</button>
+				<button type="button" @onclick="@(() => _lastAction = "Saved as draft.")">Save as draft</button>
+			</AdditionalActions>
+		</Button>
+		<p class="demo-status" role="status">@_lastAction</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _lastAction = "No button has been pressed.";
+
+	private const string ButtonCode = """
+		<Button Text="Standard" OnClick="HandleButtonClick" />
+		<Button Text="Thick" Thick="true" OnClick="HandleButtonClick" />
+		<Button Text="Disabled" IsDisabled="true" OnClick="HandleButtonClick" />
+		<Button Text="Loading" IsLoading="true" OnClick="HandleButtonClick" />
+
+		<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="HandleButtonClick" />
+		<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="HandleButtonClick" />
+		<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="HandleButtonClick" />
+		""";
+
+	private const string AdditionalActionsCode = """
+		<Button Text="Save" OnClick="Save" AdditionalActionsLabel="More save actions">
+			<AdditionalActions>
+				<button type="button" @onclick="SaveCopy">Save a copy</button>
+				<button type="button" @onclick="SaveDraft">Save as draft</button>
+			</AdditionalActions>
+		</Button>
+		""";
+
+	private void RecordButtonClick(MouseEventArgs _) => _lastAction = "Button activated.";
+}

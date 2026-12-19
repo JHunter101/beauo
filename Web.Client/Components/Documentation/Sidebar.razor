@@ -1,0 +1,29 @@
+<details class="docs-navigation">
+	<summary>Browse documentation</summary>
+	<nav aria-label="Documentation">
+		<div class="docs-nav-group">
+			<NavLink href="./" Match="NavLinkMatch.All">Overview</NavLink>
+			<NavLink href="getting-started">Getting started</NavLink>
+			<NavLink href="components" Match="NavLinkMatch.All">Components</NavLink>
+		</div>
+		<div class="docs-nav-group">
+			<span class="docs-nav-heading">Components</span>
+			@foreach (var group in ComponentNavigation.Groups)
+			{
+				<div class="docs-nav-family">
+					<NavLink class="docs-nav-family-heading" href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink>
+					<div class="docs-nav-family-items">
+						@foreach (var component in group.Components)
+						{
+							<NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink>
+						}
+					</div>
+				</div>
+			}
+			<NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Styling and tokens</NavLink>
+		</div>
+		<div class="docs-nav-group">
+			<NavLink href="releases">Release history</NavLink>
+		</div>
+	</nav>
+</details>

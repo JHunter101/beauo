@@ -1,4 +1,4 @@
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
 public sealed record PersistedStorePayload<TState>(
     TState State,

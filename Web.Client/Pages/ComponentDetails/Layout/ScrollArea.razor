@@ -1,0 +1,25 @@
+@page "/components/layout/scroll-area"
+
+<DocumentationPage Title="ScrollArea"
+				   Description="Use ScrollArea to keep overflowing content inside a bounded, scrollable container.">
+	<ComponentExample Id="scroll-area-overflow"
+					  Title="Scrollable content"
+					  Description="Scroll within the area when its content exceeds the default max-height. Set MaxHeight to choose a different limit."
+					  Code="@ScrollAreaCode">
+		<ScrollArea MaxHeight="8rem">
+			<p>Scrollable content stays inside this bounded area instead of making the page longer.</p>
+			<p>Continue adding content as needed; the area provides its own scrollbars when it overflows.</p>
+			<p>The max-height can be customized for the available space.</p>
+		</ScrollArea>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ScrollAreaCode = """
+		<ScrollArea MaxHeight="8rem">
+			<p>Scrollable content stays inside this bounded area.</p>
+			<p>Continue adding content as needed.</p>
+			<p>The max-height can be customized for the available space.</p>
+		</ScrollArea>
+		""";
+}

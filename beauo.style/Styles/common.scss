@@ -11,6 +11,7 @@
 }
 
 $sizes: ();
+
 @each $name, $property in tokens.$spacing-properties {
     $sizes: map.set($sizes, $name, var(#{$property}));
 }

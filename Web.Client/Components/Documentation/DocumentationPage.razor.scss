@@ -1,0 +1,30 @@
+.docs-page {
+    margin-inline: auto;
+    max-width: 76rem;
+}
+
+.docs-page-header {
+    border-bottom: 1px solid var(--docs-line);
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    max-width: 70ch;
+    padding-bottom: 1.5rem;
+}
+
+    .docs-page-header h1 {
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        letter-spacing: -0.055em;
+        line-height: 1.08;
+        margin: 0;
+    }
+
+    .docs-page-header p {
+        color: var(--docs-muted);
+        font-size: 1.1rem;
+        margin: 1rem 0 0;
+        max-width: 62ch;
+    }
+
+.docs-page-content {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+}

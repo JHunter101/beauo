@@ -1,4 +1,4 @@
-namespace Beauo.Random;
+namespace Beauo.Services.Random;
 
 public sealed class SeededRandom : IRandomSource
 {

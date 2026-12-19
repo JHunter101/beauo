@@ -1,0 +1,250 @@
+@namespace Beauo.Components.Data
+@typeparam TItem
+@using System.Collections
+
+<div class="data-table">
+	<CascadingValue Value="this" IsFixed="true">
+		@Columns
+	</CascadingValue>
+
+	<table>
+		<thead>
+			<tr>
+				@if (SelectionMode != DataTableSelectionMode.None)
+				{
+					<th scope="col" class="selection-column">
+						@if (SelectionMode == DataTableSelectionMode.Multiple)
+						{
+							<input type="checkbox"
+								   aria-label="Select all rows"
+								   checked="@AllItemsSelected"
+								   @onchange="ToggleAllSelection" />
+						}
+					</th>
+				}
+				@foreach (var column in _columns)
+				{
+					var sortDirection = IsSorted(column) ? (_sort?.Direction ?? DataTableSortDirection.None) : DataTableSortDirection.None;
+					<th scope="col"
+						style="@GetColumnStyle(column)"
+						aria-sort="@GetAriaSort(sortDirection)">
+						@if (column.Sortable)
+						{
+							<button type="button" @onclick="() => ToggleSort(column)">
+								@if (column.HeaderTemplate is not null)
+								{
+									@* Header templates receive no item and are reserved for future header composition. *@
+									@column.Header
+								}
+								else
+								{
+									@column.Header
+								}
+							</button>
+						}
+						else
+						{
+							@column.Header
+						}
+					</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			@if (_items.Count == 0)
+			{
+				<tr>
+					<td colspan="@(_columns.Count + (SelectionMode == DataTableSelectionMode.None ? 0 : 1))" class="empty-cell">
+						@if (EmptyContent is not null)
+						{
+							@EmptyContent
+						}
+						else
+						{
+							<span>No data.</span>
+						}
+					</td>
+				</tr>
+			}
+			else
+			{
+				@foreach (var item in SortedItems)
+				{
+					<tr class="@(IsSelected(item) ? "selected" : null)">
+						@if (SelectionMode != DataTableSelectionMode.None)
+						{
+							<td class="selection-column">
+								<input type="checkbox"
+									   aria-label="@GetRowSelectionLabel(item)"
+									   checked="@IsSelected(item)"
+									   @onchange="args => ToggleSelection(item, args)" />
+							</td>
+						}
+						@foreach (var column in _columns)
+						{
+							<td>
+								@if (column.CellTemplate is not null)
+								{
+										@column.CellTemplate(item)
+									}
+									else
+									{
+										@(column.Field?.Invoke(item) ?? column.SortSelector?.Invoke(item) ?? string.Empty)
+									}
+							</td>
+						}
+					</tr>
+				}
+			}
+		</tbody>
+	</table>
+</div>
+
+@code {
+	[Parameter, EditorRequired] public required IEnumerable<TItem> Items { get; set; }
+	[Parameter, EditorRequired] public required RenderFragment Columns { get; set; }
+	[Parameter] public RenderFragment? EmptyContent { get; set; }
+	[Parameter] public DataTableSelectionMode SelectionMode { get; set; } = DataTableSelectionMode.None;
+	[Parameter] public IReadOnlyCollection<TItem> SelectedItems { get; set; } = Array.Empty<TItem>();
+	[Parameter] public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
+	[Parameter] public DataTableSortState? Sort { get; set; }
+	[Parameter] public EventCallback<DataTableSortState?> SortChanged { get; set; }
+
+	private readonly List<DataTableColumn<TItem>> _columns = [];
+	private readonly HashSet<TItem> _selected = [];
+	private readonly List<TItem> _items = [];
+	private DataTableSortState? _sort;
+
+	protected override void OnParametersSet()
+	{
+		_items.Clear();
+		if (Items is not null)
+			_items.AddRange(Items);
+
+		_selected.Clear();
+		foreach (var item in SelectedItems)
+			_selected.Add(item);
+
+		_sort = Sort;
+	}
+
+	internal void Register(DataTableColumn<TItem> column)
+	{
+		if (!_columns.Contains(column))
+		{
+			_columns.Add(column);
+			_ = InvokeAsync(StateHasChanged);
+		}
+	}
+
+	internal void Unregister(DataTableColumn<TItem> column)
+	{
+		if (_columns.Remove(column))
+			_ = InvokeAsync(StateHasChanged);
+	}
+
+	private IEnumerable<TItem> SortedItems
+	{
+		get
+		{
+			if (_sort is null || _sort.Direction == DataTableSortDirection.None)
+				return _items;
+			var column = _columns.FirstOrDefault(candidate =>
+				string.Equals(GetSortKey(candidate), _sort.ColumnKey, StringComparison.Ordinal));
+			var selector = column?.SortSelector ?? column?.Field;
+			if (selector is null)
+				return _items;
+
+			return _sort.Direction == DataTableSortDirection.Descending
+				? _items.OrderByDescending(item => selector(item), DataTableObjectComparer.Instance)
+				: _items.OrderBy(item => selector(item), DataTableObjectComparer.Instance);
+		}
+	}
+
+	private bool AllItemsSelected =>
+		_items.Count > 0 && _items.All(IsSelected);
+
+	private bool IsSelected(TItem item) => _selected.Contains(item);
+
+	private bool IsSorted(DataTableColumn<TItem> column) =>
+		_sort is not null &&
+		string.Equals(GetSortKey(column), _sort.ColumnKey, StringComparison.Ordinal);
+
+	private static string GetSortKey(DataTableColumn<TItem> column) =>
+		column.SortKey ?? column.Header;
+
+	private async Task ToggleSort(DataTableColumn<TItem> column)
+	{
+		var key = GetSortKey(column);
+		var direction = _sort is not null &&
+			string.Equals(_sort.ColumnKey, key, StringComparison.Ordinal) &&
+			_sort.Direction == DataTableSortDirection.Ascending
+				? DataTableSortDirection.Descending
+				: DataTableSortDirection.Ascending;
+		_sort = new DataTableSortState(key, direction);
+		await SortChanged.InvokeAsync(_sort);
+	}
+
+	private static string GetAriaSort(DataTableSortDirection direction) =>
+		direction switch
+		{
+			DataTableSortDirection.Ascending => "ascending",
+			DataTableSortDirection.Descending => "descending",
+			_ => "none"
+		};
+
+	private static string? GetColumnStyle(DataTableColumn<TItem> column) =>
+		string.IsNullOrWhiteSpace(column.Width) ? null : $"width: {column.Width};";
+
+	private async Task ToggleSelection(TItem item, ChangeEventArgs args)
+	{
+		if (SelectionMode == DataTableSelectionMode.Single)
+		{
+			_selected.Clear();
+			if (args.Value is true)
+				_selected.Add(item);
+		}
+		else
+		{
+			if (args.Value is true)
+				_selected.Add(item);
+			else
+				_selected.Remove(item);
+		}
+		await SelectedItemsChanged.InvokeAsync(_selected.ToArray());
+	}
+
+	private async Task ToggleAllSelection(ChangeEventArgs args)
+	{
+		_selected.Clear();
+		if (args.Value is true)
+		{
+			foreach (var item in _items)
+				_selected.Add(item);
+		}
+		await SelectedItemsChanged.InvokeAsync(_selected.ToArray());
+	}
+
+	private static string GetRowSelectionLabel(TItem item) =>
+		item?.ToString() is { Length: > 0 } text
+			? $"Select {text}"
+			: "Select row";
+
+	private sealed class DataTableObjectComparer : IComparer<object?>
+	{
+		internal static readonly DataTableObjectComparer Instance = new();
+
+		public int Compare(object? x, object? y)
+		{
+			if (ReferenceEquals(x, y))
+				return 0;
+			if (x is null)
+				return -1;
+			if (y is null)
+				return 1;
+			if (x is IComparable xComparable)
+				return xComparable.CompareTo(y);
+			return StringComparer.OrdinalIgnoreCase.Compare(x.ToString(), y.ToString());
+		}
+	}
+}

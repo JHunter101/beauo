@@ -2,20 +2,20 @@
 
 input[type="text"] {
     padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    color: #111827;
-    background-color: #fff;
-    border: 1px solid #d1d5db;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
     border-radius: 4px;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:focus {
-        border-color: #111827;
-        box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.1);
+        border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
     }
 
     &:disabled {
-        background-color: #f3f4f6;
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
         cursor: not-allowed;
     }
 }

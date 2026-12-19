@@ -1,6 +1,6 @@
-namespace Beauo.State;
+namespace Beauo.Services.State;
 
-public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier
+public abstract class ObservableStore<TState>(TState initialState) : IStateNotifier, IActionSource
     where TState : notnull
 {
     private readonly Stack<TState> _undo = new();
@@ -12,6 +12,8 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
 
     public event Action? Changed;
 
+    public event Action<LogEntry>? ActionReported;
+
     public bool Undo()
     {
         if (_undo.Count == 0)
@@ -20,8 +22,9 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
         }
 
         State = _undo.Pop();
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, "Undo", "Reverted last action.", IsUndo: true);
+        _log.Add(entry);
+        NotifyAction(entry);
         return true;
     }
 
@@ -53,8 +56,9 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
 
         _undo.Push(previous);
         State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, action, summary);
+        _log.Add(entry);
+        NotifyAction(entry);
     }
 
     protected void Reset(TState next, string action, string summary, bool clearLog = true)
@@ -66,7 +70,20 @@ public abstract class ObservableStore<TState>(TState initialState) : IStateNotif
         }
 
         State = next;
-        _log.Add(new LogEntry(DateTimeOffset.UtcNow, action, summary));
-        Changed?.Invoke();
+        var entry = new LogEntry(DateTimeOffset.UtcNow, action, summary);
+        _log.Add(entry);
+        NotifyAction(entry);
+    }
+
+    private void NotifyAction(LogEntry entry)
+    {
+        try
+        {
+            ActionReported?.Invoke(entry);
+        }
+        finally
+        {
+            Changed?.Invoke();
+        }
     }
 }

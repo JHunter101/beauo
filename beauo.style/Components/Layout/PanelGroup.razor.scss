@@ -1,0 +1,9 @@
+@use "../../Styles/tokens" as tokens;
+
+.panel-group.bordered {
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+}
+
+    .panel-group.bordered > ::deep .panel + .panel {
+        border-top: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    }

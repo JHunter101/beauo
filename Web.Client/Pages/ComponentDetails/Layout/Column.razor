@@ -1,0 +1,26 @@
+@page "/components/layout/column"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Column"
+				   Description="Use Column to arrange related content vertically with consistent spacing.">
+	<ComponentExample Id="column-flow"
+					 Title="Vertical flow"
+					 Description="Column stacks its child content and accepts Beauo spacing and alignment options."
+					 Code="@ColumnCode">
+		<Column Gap="GapClass.Small">
+			<span class="layout-swatch">Account details</span>
+			<span class="layout-swatch">Notification preferences</span>
+			<span class="layout-swatch">Privacy settings</span>
+		</Column>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string ColumnCode = """
+		<Column Gap="GapClass.Small">
+			<span>Account details</span>
+			<span>Notification preferences</span>
+			<span>Privacy settings</span>
+		</Column>
+		""";
+}

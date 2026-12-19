@@ -1,11 +1,11 @@
 using Beauo.Types.Style.Base;
 
-namespace Beauo.Types.Style;
+namespace Beauo.Types.Style.Builders;
 
 public sealed class CssClassBuilder
 {
     private readonly List<string> _classes = [];
-    private readonly HashSet<string> _uniqueClasses = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _uniqueClasses = [with(StringComparer.Ordinal)];
 
     public CssClassBuilder Add(CssClass? cssClass)
     {
@@ -14,7 +14,7 @@ public sealed class CssClassBuilder
             return this;
         }
 
-        var className = cssClass.DisplayText;
+        string className = cssClass.DisplayText;
         if (_uniqueClasses.Add(className))
         {
             _classes.Add(className);

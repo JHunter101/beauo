@@ -5,11 +5,13 @@
 $colors: tokens.$colors;
 
 $semantic-light: ();
+
 @each $name, $color in tokens.$semantic-light {
     $semantic-light: map.set($semantic-light, $name, map.get($colors, $color));
 }
 
 $semantic-dark: ();
+
 @each $name, $color in tokens.$semantic-dark {
     $semantic-dark: map.set($semantic-dark, $name, map.get($colors, $color));
 }
@@ -32,6 +34,7 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "BgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
+
     .#{$class} {
         background-color: rgb(var(#{$variable}));
     }
@@ -39,6 +42,7 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "FgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "FgColorVar"), $member);
+
     .#{$class} {
         color: rgb(var(#{$variable}));
     }

@@ -1,3 +1,22 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@using Beauo.Components.Feedback
 
-@Body
+<div class="docs-layout">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="docs-header">
+        <a class="docs-brand" href="./" aria-label="beauo documentation home">
+            <span class="docs-brand-mark">b</span>
+            <span>beauo</span>
+        </a>
+        <span class="docs-header-label">Documentation</span>
+    </header>
+
+    <Sidebar />
+
+    <main class="docs-main" id="main-content" tabindex="-1">
+        @Body
+    </main>
+</div>
+
+<ToastHost />

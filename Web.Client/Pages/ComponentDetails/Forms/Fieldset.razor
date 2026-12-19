@@ -1,0 +1,37 @@
+@page "/components/forms/fieldset"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Fieldset"
+				   Description="Use Fieldset to group related form controls under a shared legend.">
+	<ComponentExample Id="fieldset-preferences"
+					 Title="Grouped preferences"
+					 Description="The legend names the group, while each checkbox keeps its own accessible label."
+					 Code="@FieldsetCode">
+		<div class="docs-form-controls">
+			<Fieldset Label="Contact preferences">
+				<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+				<Checkbox @bind-Value="_productNews" Label="Product announcements" />
+			</Fieldset>
+			<Button Text="Reset preferences" OnClick="ResetPreferences" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _productNews;
+
+	private const string FieldsetCode = """
+		<Fieldset Label="Contact preferences">
+			<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
+			<Checkbox @bind-Value="productNews" Label="Product announcements" />
+		</Fieldset>
+		""";
+
+	private void ResetPreferences(MouseEventArgs _)
+	{
+		_emailUpdates = true;
+		_productNews = false;
+	}
+}

@@ -1,0 +1,39 @@
+@page "/components/feedback/toast-host"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@inject ToastService Toasts
+
+<DocumentationPage Title="ToastHost"
+				   Description="Use one shared ToastHost to place, announce, and dismiss notifications across the application.">
+	<ComponentExample Id="toast-host-shared"
+					 Title="Shared notification host"
+					 Description="The documentation shell renders one shared host in MainLayout. These controls send notifications to it; this page does not create a second host."
+					 Code="@ToastHostCode">
+		<h3>Show a notification in the shared host</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show timed notification" OnClick="ShowTimed" />
+			<Button Text="Clear notifications" OnClick="ClearToasts" />
+		</div>
+		<p role="status">@_status</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _status = "No notifications are active.";
+
+	private const string ToastHostCode = """
+		<ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+		""";
+
+	private void ShowTimed(MouseEventArgs _)
+	{
+		Toasts.Show("Your changes were saved.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+		_status = "Timed success notification sent to the shared host.";
+	}
+
+	private void ClearToasts(MouseEventArgs _)
+	{
+		Toasts.Clear();
+		_status = "Notifications cleared.";
+	}
+}

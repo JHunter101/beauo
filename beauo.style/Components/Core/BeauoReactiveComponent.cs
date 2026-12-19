@@ -1,7 +1,7 @@
-using Beauo.State;
+using Beauo.Services.State;
 using Microsoft.AspNetCore.Components;
 
-namespace Beauo.Components;
+namespace Beauo.Components.Core;
 
 public abstract class BeauoReactiveComponent : ComponentBase, IDisposable
 {
