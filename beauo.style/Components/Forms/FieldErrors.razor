@@ -1,0 +1,19 @@
+@namespace Beauo.Components.Forms
+@using Beauo.Components.Feedback
+
+@if (Messages.Any())
+{
+	<div id="@Id">
+		<Alert Severity="ToastSeverity.Error">
+			@foreach (var message in Messages)
+			{
+				<div>@message</div>
+			}
+		</Alert>
+	</div>
+}
+
+@code {
+	[Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IEnumerable<string> Messages { get; set; } = [];
+}

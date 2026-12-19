@@ -1,0 +1,78 @@
+@page "/components/data/data-table"
+@using Beauo.Components.Data
+@using Microsoft.AspNetCore.Components.Web
+
+<DocumentationPage Title="DataTable"
+				   Description="Use DataTable for typed rows, sortable columns, search, custom cells, selection, and empty states.">
+	<ComponentExample Id="data-table-basic"
+					 Title="Property columns"
+					 Description="Rows are striped by default. Property columns infer their headers and item type; enable sorting when needed.">
+		<DataTable Items="_people">
+			<DataTableColumn Property="@(person => person.Name)" Sortable="true" />
+			<DataTableColumn Property="@(person => person.Role)" />
+			<DataTableColumn Property="@(person => person.Status)" />
+		</DataTable>
+	</ComponentExample>
+	<ComponentExample Id="data-table-team"
+					 Title="Team directory"
+					 Description="Open a column filter to choose values; search narrows the available choices and filters from different columns combine. Selecting no values leaves that column unfiltered. Select all rows affects visible rows while preserving hidden selections. Custom cells can supply SearchSelector; otherwise Field, Property, or SortSelector provides the filter value.">
+		<DataTable TItem="Person"
+				   Items="_people"
+				   SelectionMode="DataTableSelectionMode.Multiple"
+				   SelectedItems="_selected"
+				   SelectedItemsChanged="OnSelectedChanged"
+				   Sort="_sort"
+				   SortChanged="OnSortChanged">
+			<Columns>
+				<DataTableColumn TItem="Person"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(person => person.Name)"
+								 Sortable="true"
+								 Searchable="true" />
+				<DataTableColumn TItem="Person"
+								 Header="Role"
+								 SortSelector="@(person => person.Role)"
+								 Searchable="true">
+					<CellTemplate Context="person">
+						<strong>@person.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+				<DataTableColumn TItem="Person"
+								 Header="Status"
+								 SortSelector="@(person => person.Status)"
+								 Sortable="true"
+								 Searchable="true">
+					<CellTemplate Context="person">
+						<span>@person.Status</span>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+			<EmptyContent>
+				<span>No team members found.</span>
+			</EmptyContent>
+		</DataTable>
+		<p role="status">Selected: @_selected.Count</p>
+		<Button Text="Clear selection" OnClick="ClearSelection" />
+	</ComponentExample>
+	<p>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. SearchLabel on a column overrides its search input label.</p>
+</DocumentationPage>
+
+@code {
+	private readonly Person[] _people =
+	[
+		new("Ada Lovelace", "Engineer", "Active"),
+		new("Grace Hopper", "Technical lead", "Away"),
+		new("Katherine Johnson", "Analyst", "Active")
+	];
+
+	private IReadOnlyCollection<Person> _selected = Array.Empty<Person>();
+	private DataTableSortState? _sort;
+
+
+	private void OnSelectedChanged(IReadOnlyCollection<Person> selected) => _selected = selected;
+	private void OnSortChanged(DataTableSortState? sort) => _sort = sort;
+	private void ClearSelection(MouseEventArgs _) => _selected = Array.Empty<Person>();
+
+	private sealed record Person(string Name, string Role, string Status);
+}

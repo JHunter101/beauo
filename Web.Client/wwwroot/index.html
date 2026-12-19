@@ -17,11 +17,31 @@
             }
         }(window.location))
     </script>
-    <base href="./" />
+    <script>
+        (function (location) {
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var segments = location.pathname.split("/").filter(Boolean);
+            var routeIndex = segments.findIndex(function (segment) {
+                return routeRoots.includes(segment);
+            });
+
+            if (routeIndex < 0) {
+                routeIndex = location.pathname.endsWith("/")
+                    ? segments.length
+                    : Math.max(segments.length - 1, 0);
+            }
+
+            var baseSegments = segments.slice(0, routeIndex);
+            var basePath = "/" + baseSegments.join("/") + (baseSegments.length ? "/" : "");
+            var base = document.createElement("base");
+            base.href = basePath;
+            document.head.append(base);
+        }(window.location));
+    </script>
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
     <link href="Web.Client.styles.css" rel="stylesheet" />
-    <link href="_content/beauo/css/load.css" rel="stylesheet" />
+    <link href="_content/beauo.style/css/load.css" rel="stylesheet" />
     <link href="manifest.webmanifest" rel="manifest" />
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />

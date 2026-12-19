@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Beauo.Primitives;
+using Beauo.Types.Primitives;
 
-namespace Beauo.Serialization;
+namespace Beauo.Services.Serialization;
 
 public sealed class SmartEnumJsonConverterFactory : JsonConverterFactory
 {

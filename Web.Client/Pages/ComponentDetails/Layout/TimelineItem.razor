@@ -1,0 +1,22 @@
+@page "/components/layout/timeline-item"
+
+<DocumentationPage Title="TimelineItem"
+				   Description="Use TimelineItem for a dated entry inside a parent Timeline.">
+	<ComponentExample Id="timeline-item-example"
+					 Title="Dated component entry"
+					 Description="TimelineItem requires Date and Title fragments. Subtitle, Extras, and ExpandedContent are optional.">
+		<Timeline Title="Component milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
+				<Title>Component families</Title>
+				<Subtitle>Actions, forms, and layout</Subtitle>
+				<ExpandedContent>
+					<p>Each component has its own reference page and stable direct route.</p>
+				</ExpandedContent>
+			</TimelineItem>
+		</Timeline>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

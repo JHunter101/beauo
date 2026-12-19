@@ -1,0 +1,18 @@
+@page "/components/layout/accordion"
+
+<DocumentationPage Title="Accordion"
+                   Description="Reveal related content on demand while keeping its state mounted.">
+    <ComponentExample Id="accordion-example" Title="Expandable section"
+                      Description="Sections start closed. Bind IsExpanded to observe or change the state.">
+        <Beauo.Components.Accordion @bind-IsExpanded="_expanded">
+            <Header>Account details</Header>
+            <ChildContent><p>Manage your account preferences here.</p></ChildContent>
+        </Beauo.Components.Accordion>
+        <p>Expanded: @_expanded</p>
+    </ComponentExample>
+    <p>Use a PanelGroup to stack accordions. Do not place interactive controls inside the header button. Set IsDisabled to prevent user activation.</p>
+</DocumentationPage>
+
+@code {
+    private bool _expanded;
+}

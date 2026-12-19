@@ -1,0 +1,108 @@
+@namespace Beauo.Components
+
+<nav class="breadcrumb" aria-label="@Label">
+	<ol class="breadcrumb-list">
+		@if (!IsCollapsed)
+		{
+			@for (var index = 0; index < Items.Count; index++)
+			{
+				<li>
+					@if (index > 0)
+					{
+						<span class="breadcrumb-separator" aria-hidden="true">/</span>
+					}
+					@if (index == Items.Count - 1)
+					{
+						<span aria-current="page">@Items[index].Label</span>
+					}
+					else
+					{
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					}
+				</li>
+			}
+		}
+		else
+		{
+			<li><a href="@Items[0].Href">@Items[0].Label</a></li>
+			<li>
+				<span class="breadcrumb-separator" aria-hidden="true">/</span>
+				<button type="button"
+						aria-label="@ToggleLabel"
+						title="@ToggleLabel"
+						aria-expanded="@(_expanded ? "true" : "false")"
+						@onclick="ToggleExpanded">
+					@if (_expanded)
+					{
+						<svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+							<path d="M3 5l3 3-3 3M13 5l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					}
+					else
+					{
+						<span aria-hidden="true">…</span>
+					}
+				</button>
+			</li>
+			@for (var index = 1; index < Items.Count - VisibleTailCount; index++)
+			{
+				<li class="breadcrumb-ancestor @(_expanded ? "expanded" : null)" inert="@(!_expanded)" aria-hidden="@(!_expanded ? "true" : null)">
+					<div>
+						<span class="breadcrumb-separator" aria-hidden="true">/</span>
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					</div>
+				</li>
+			}
+			@for (var index = Items.Count - VisibleTailCount; index < Items.Count; index++)
+			{
+				<li>
+					<span class="breadcrumb-separator" aria-hidden="true">/</span>
+					@if (index == Items.Count - 1)
+					{
+						<span aria-current="page">@Items[index].Label</span>
+					}
+					else
+					{
+						<a href="@Items[index].Href">@Items[index].Label</a>
+					}
+				</li>
+			}
+		}
+	</ol>
+</nav>
+
+@code {
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IReadOnlyList<BreadcrumbItem> Items { get; set; } = Array.Empty<BreadcrumbItem>();
+	[Parameter] public int MaxVisibleItems { get; set; } = 4;
+
+	private BreadcrumbItem[] _previousItems = [];
+	private bool _expanded;
+
+	private bool IsCollapsed => Items.Count > MaxVisibleItems;
+	private int VisibleTailCount => Math.Max(1, MaxVisibleItems - 2);
+	private string ToggleLabel => _expanded
+		? $"Hide {HiddenItemCount} breadcrumb items"
+		: $"Show {HiddenItemCount} hidden breadcrumb items";
+	private int HiddenItemCount => Items.Count - VisibleTailCount - 1;
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+		ArgumentNullException.ThrowIfNull(Items);
+		if (Items.Count == 0)
+			throw new ArgumentException("At least one breadcrumb item is required.", nameof(Items));
+		if (MaxVisibleItems < 3)
+			throw new ArgumentOutOfRangeException(nameof(MaxVisibleItems), "MaxVisibleItems must be at least 3.");
+		if (Items.Any(item => item is null || string.IsNullOrWhiteSpace(item.Label) || string.IsNullOrWhiteSpace(item.Href)))
+			throw new ArgumentException("Each breadcrumb item must have a label and href.", nameof(Items));
+
+		if (!_previousItems.SequenceEqual(Items))
+		{
+			_expanded = false;
+			_previousItems = Items.ToArray();
+		}
+	}
+
+	private void ToggleExpanded() => _expanded = !_expanded;
+}

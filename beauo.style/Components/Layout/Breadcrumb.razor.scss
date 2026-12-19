@@ -1,0 +1,98 @@
+@use "../../Styles/tokens" as tokens;
+
+.breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(#{tokens.variable("SizeVar", "Size4")});
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .breadcrumb-separator {
+        margin-right: var(#{tokens.variable("SizeVar", "Size4")});
+        padding-left: var(#{tokens.variable("SizeVar", "Size4")});
+        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    }
+
+    a,
+    span[aria-current="page"] {
+        overflow-wrap: anywhere;
+    }
+
+    a {
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+    span[aria-current="page"] {
+        font-weight: 700;
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2em;
+        padding: 0 var(#{tokens.variable("SizeVar", "Size4")});
+        border: 0;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: transparent;
+        cursor: pointer;
+    }
+
+    button svg {
+        width: 1em;
+        height: 1em;
+        vertical-align: middle;
+    }
+
+    .breadcrumb-ancestor {
+        display: grid;
+        grid-template-columns: minmax(0, 0fr);
+        opacity: 0;
+        transition: grid-template-columns 180ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease;
+
+        > div {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            overflow: hidden;
+            transition: white-space 0s 240ms allow-discrete;
+        }
+
+        &:not(.expanded) > div {
+            white-space: nowrap;
+            transition: none;
+        }
+
+        &.expanded {
+            grid-template-columns: minmax(0, 1fr);
+            opacity: 1;
+            transition-duration: 240ms;
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .breadcrumb-ancestor,
+        .breadcrumb-ancestor > div {
+            transition: none;
+        }
+    }
+
+        button:hover {
+            text-decoration: underline;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: 2px;
+        }
+}

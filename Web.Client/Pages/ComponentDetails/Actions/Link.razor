@@ -1,0 +1,18 @@
+@page "/components/actions/link"
+
+<DocumentationPage Title="Link"
+				   Description="Use Link for navigation. Use AsButton when a navigation link should receive button styling without losing link semantics.">
+	<ComponentExample Id="link-variants"
+					  Title="Link variants"
+					  Description="The examples navigate within the documentation site. Disabled links remain unavailable for interaction.">
+		<h3>Navigation variants</h3>
+		<div class="demo-variant-set">
+			<Link Href="/getting-started" Text="Read getting started" />
+			<Link Href="/components/actions" Text="Browse actions" AsButton="true" />
+			<Link Href="/getting-started" Text="Unavailable link" IsDisabled="true" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

@@ -1,0 +1,17 @@
+@namespace Beauo.Components.Settings
+@inherits FormValueBase<bool>
+
+<label class="switch">
+	<input type="checkbox" role="switch" checked="@Value" disabled="@IsDisabled" @onchange="ChangeValue"
+		   aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)" />
+	<span class="track" aria-hidden="true"><span class="thumb"></span></span>
+	<span>@ChildContent</span>
+</label>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
+
+@code {
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+	private Task ChangeValue(ChangeEventArgs args) => SetValueAsync(args.Value is true);
+}

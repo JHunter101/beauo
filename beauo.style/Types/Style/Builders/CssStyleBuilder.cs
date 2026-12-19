@@ -1,10 +1,10 @@
 using Beauo.Types.Style.Base;
 
-namespace Beauo.Types.Style;
+namespace Beauo.Types.Style.Builders;
 
 public sealed class CssStyleBuilder
 {
-    private readonly Dictionary<string, string> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _styles = [with(StringComparer.Ordinal)];
 
     public CssStyleBuilder AddStyle(CssProperty property, CssValue? value)
     {

@@ -1,4 +1,4 @@
-﻿@namespace Beauo.Components
+@namespace Beauo.Components
 
 @if (Level == 1)
 {
@@ -43,4 +43,10 @@ else
     [Parameter] public TextSizeClass Size { get; set; } = TextSizeClass.Large;
 	[Parameter] public FgColorVar? Color { get; set; }
 	[Parameter] public TextAlignClass Align { get; set; } = TextAlignClass.Left;
+
+	protected override void OnParametersSet()
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(Level, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(Level, 6);
+	}
 }

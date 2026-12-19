@@ -32,6 +32,10 @@ Use `SvgIcon` to render an SVG file served by your app or by a static-asset pack
 
 Set `Alt` to an empty string for a decorative icon.
 
+## Stylesheet builds
+
+Stylesheets are authored as SCSS. All project builds remove `.css` files (including `.min.css`) and `.css.map` files from the scoped-style folders and `wwwroot/css`, plus root-level scoped CSS. Do not put handwritten CSS in these generated-output locations, even in projects without a Sass compiler: those files will be deleted and cannot be regenerated. Projects using Sass regenerate outputs for existing SCSS sources; minified files are only regenerated if the compiler is configured to create them. Design-time builds and builds with `SassCompilerEnableBuildTask=false` skip cleanup.
+
 ## Design tokens
 
 [`beauo.style/DesignTokens/tokens.json`](beauo.style/DesignTokens/tokens.json) is the source of truth for CSS classes, properties, variables, and palette data. The library build validates it and generates typed C# token catalogs and Sass maps under `obj`; edit the manifest rather than generated files.

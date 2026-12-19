@@ -5,5 +5,7 @@ div {
     align-items: center;
     justify-content: center;
     padding: var(#{tokens.variable("SizeVar", "Size2")}) var(#{tokens.variable("SizeVar", "Size8")});
+    border: 2px solid var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black));
+    color: var(--shape-foreground);
     font-weight: 500;
 }

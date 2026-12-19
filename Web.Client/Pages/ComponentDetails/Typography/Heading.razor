@@ -1,0 +1,16 @@
+@page "/components/typography/heading"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Heading"
+				   Description="Use Heading for semantic section headings, choosing the level from document structure rather than appearance.">
+	<ComponentExample Id="heading-levels"
+					 Title="Semantic levels"
+					 Description="Heading supports levels 1 through 6. Keep the level aligned with the page hierarchy and adjust Size independently.">
+		<Heading Level="3">Section heading</Heading>
+		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
+		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

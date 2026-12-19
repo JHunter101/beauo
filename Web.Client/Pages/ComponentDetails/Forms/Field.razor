@@ -1,0 +1,15 @@
+@page "/components/forms/field"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Field"
+				   Description="Field pairs a visible label with the control in its child content.">
+	<ComponentExample Id="field-label"
+					 Title="Label and control"
+					 Description="Checkbox uses Field to associate its label with the control using its ID.">
+		<Checkbox Id="updates-example" Label="Receive updates" @bind-Value="_receiveUpdates" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _receiveUpdates;
+}

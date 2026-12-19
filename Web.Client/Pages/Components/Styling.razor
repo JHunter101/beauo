@@ -1,0 +1,65 @@
+@page "/components/styling"
+@using Beauo.Types.Style
+@using Beauo.Types.Style.Base
+@using Beauo.Types.Style.Classes
+@using Beauo.Types.Style.Builders
+@using Beauo.Types.Style.Variables
+
+<DocumentationPage Title="Styling and design tokens"
+                   Description="Compose library classes and inline CSS from typed utilities, variables, and generated design tokens.">
+    <section class="docs-content-section">
+        <h2>Token families</h2>
+        <ul>
+            <li>Spacing variables run from <code>SizeVar.Size2</code> through <code>SizeVar.Size128</code>; generated spacing utilities use the same scale.</li>
+            <li>Text sizes range from <code>TextSizeClass.Tiny</code> to <code>TextSizeClass.Billboard</code>, with separate alignment classes.</li>
+            <li>Foreground and background colors include semantic main/contrast pairs, neutral colors, and light, base, and dark hue variants.</li>
+            <li>Layout classes cover gaps, alignment, justification, text alignment, and system states such as active and exiting.</li>
+        </ul>
+        <p><code>BgColorVar</code> exposes its paired foreground token through <code>Accent</code>. Use it when text sits on the matching background color.</p>
+    </section>
+
+    <ComponentExample Id="css-class-builder"
+                      Title="CssClassBuilder"
+                      Description="Build class strings from typed CSS classes. AddIf includes a class only when its condition is true, and duplicate class names are kept once.">
+        <div class="style-utility-sample @UtilityClasses">
+            <span>Blue token background</span>
+            <span>Composed layout classes</span>
+        </div>
+        <p>Generated class string: <code>@UtilityClasses</code></p>
+    </ComponentExample>
+
+    <ComponentExample Id="css-style-builder"
+                      Title="CssStyleBuilder and CSS values"
+                      Description="Build an inline declaration string with known CSS properties and token-backed values. CssValue.FromExpression rejects declaration separators and control characters.">
+        <div class="style-token-row">
+            <span class="style-token-swatch" style="@TokenStyle">Token-backed sample</span>
+            <code>@TokenStyle</code>
+        </div>
+    </ComponentExample>
+
+    <section class="docs-content-section">
+        <h2>Available style properties</h2>
+        <p>The current <code>CssProperty</code> tokens cover grid-template-columns, width, height, background-color, and color. Spacing utility prefixes cover margin and padding directions, height, and gap.</p>
+    </section>
+</DocumentationPage>
+
+@code {
+    private bool _isActive = true;
+
+    private string UtilityClasses => new CssClassBuilder()
+        .Add(SystemCssClass.Row)
+        .Add(GapClass.Small)
+        .Add(BgColorVar.Blue.AsClass)
+        .Add(BgColorVar.Blue.Accent.AsClass)
+        .AddIf(_isActive, SystemCssClass.Active)
+        .ToString();
+
+    private string TokenStyle => new CssStyleBuilder()
+        .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
+        .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
+        .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
+        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
+        .ToString();
+
+
+}

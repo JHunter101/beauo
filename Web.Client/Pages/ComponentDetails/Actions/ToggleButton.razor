@@ -1,0 +1,15 @@
+@page "/components/actions/toggle-button"
+
+<DocumentationPage Title="ToggleButton" Description="Use a toggle button for an independent pressed or unpressed action.">
+	<ComponentExample Id="toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state.">
+		<div class="demo-variant-set">
+			<ToggleButton Text="Bold" @bind-Value="_bold" />
+			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
+		</div>
+		<p role="status">Bold: @(_bold ? "on" : "off")</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _bold;
+}

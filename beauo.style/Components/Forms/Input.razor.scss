@@ -1,21 +1,6 @@
-@use "../../Styles/tokens" as tokens;
+@use "control";
 
 input[type="text"] {
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    color: #111827;
-    background-color: #fff;
-    border: 1px solid #d1d5db;
-    border-radius: 4px;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-    &:focus {
-        border-color: #111827;
-        box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.1);
-    }
-
-    &:disabled {
-        background-color: #f3f4f6;
-        cursor: not-allowed;
-    }
+    @include control.control;
+    padding-inline: 8px;
 }

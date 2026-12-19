@@ -1,0 +1,21 @@
+@page "/components/layout/tab"
+
+<DocumentationPage Title="Tab"
+				   Description="Tab defines one panel in a Tabs group and must be composed inside its parent Tabs component.">
+	<ComponentExample Id="tab-composition"
+					 Title="Tab inside Tabs"
+					 Description="Each Tab needs a stable unique ID and a visible label. Tabs owns selection and keyboard interaction.">
+		<h3>Workspace views</h3>
+		<Tabs Label="Workspace views">
+			<Tab Id="overview" Label="Overview">
+				<p>Summary of the current workspace.</p>
+			</Tab>
+			<Tab Id="details" Label="Details">
+				<p>Configuration and activity details.</p>
+			</Tab>
+		</Tabs>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

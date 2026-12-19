@@ -1,7 +1,5 @@
 @use "tokens" as tokens;
 
-@import url('https://fonts.cdnfonts.com/css/sf-pro-display');
-
 :root {
     interpolate-size: allow-keywords;
 }
@@ -20,7 +18,7 @@ html {
 
 body {
     background: rgba(var(#{tokens.variable("BgColorVar", "Main")}), 1);
-    font-family: 'SF Pro Display', sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     line-height: 1.5;
     color: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 1);
 }

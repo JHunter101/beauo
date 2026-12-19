@@ -1,0 +1,27 @@
+@page "/components/layout/timeline"
+
+<DocumentationPage Title="Timeline"
+				   Description="Use Timeline as the parent for a titled sequence of TimelineItem entries.">
+	<ComponentExample Id="timeline-milestones"
+					 Title="Release milestones"
+					 Description="Timeline provides the sequence heading. Each entry supplies its own date and title, with optional supporting content.">
+		<Timeline Title="Release milestones">
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 1, 15))" /></Date>
+				<Title>First preview</Title>
+				<Subtitle>Initial component set</Subtitle>
+				<ExpandedContent>
+					<p>The preview introduces reusable actions, forms, and layout primitives.</p>
+				</ExpandedContent>
+			</TimelineItem>
+			<TimelineItem>
+				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
+				<Title>Component references</Title>
+				<Subtitle>One direct page per component</Subtitle>
+			</TimelineItem>
+		</Timeline>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

@@ -1,0 +1,23 @@
+@using System.Linq
+
+<DocumentationPage Title="@Title" Description="@Description">
+	<section class="docs-content-section">
+		<ul class="docs-link-list">
+			@foreach (var component in ComponentNavigation.Examples(Group))
+			{
+				<li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
+			}
+			@AdditionalLinks
+		</ul>
+	</section>
+</DocumentationPage>
+
+@code {
+	[Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string FamilyHref { get; set; } = string.Empty;
+	[Parameter] public RenderFragment? AdditionalLinks { get; set; }
+
+	private ComponentNavigationGroup Group => ComponentNavigation.Groups.Single(
+		group => string.Equals(group.Href, FamilyHref, StringComparison.Ordinal));
+}

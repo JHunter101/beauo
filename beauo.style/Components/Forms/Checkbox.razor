@@ -1,18 +1,75 @@
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
+@using Microsoft.JSInterop
+@inherits FormValueBase<bool>
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
-<Field Label="@ChildContent" InputFirst>
+<Field For="@ControlId" InputFirst>
+	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
 		<input type="checkbox"
-			   @bind="@Value"
-			   @bind:after="@(() => ValueChanged.InvokeAsync(Value))"
+			   @ref="_input"
+			   id="@ControlId"
+			   checked="@Value"
+			   @onchange="OnChange"
+			   aria-checked="@(IsIndeterminate ? "mixed" : null)"
+			   aria-invalid="@(HasErrors ? "true" : null)"
+			   aria-describedby="@(HasErrors ? ErrorId : null)"
 			   disabled="@IsDisabled" />
+	</ChildContent>
 </Field>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 
 @code {
-	[Parameter, EditorRequired]	public bool Value { get; set; }
-	[Parameter, EditorRequired]	public EventCallback<bool> ValueChanged { get; set; }
-
 	[Parameter] public bool IsDisabled { get; set; }
-
+	[Parameter] public bool IsIndeterminate { get; set; }
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 	[Parameter] public RenderFragment? ChildContent { get; set; }
+	private readonly string _id = Guid.NewGuid().ToString("N");
+	private ElementReference _input;
+	private Task<IJSObjectReference>? _moduleTask;
+	private bool _disposed;
+	private string ControlId => Id ?? _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value is true);
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (IsIndeterminate || _moduleTask is not null)
+		{
+			try
+			{
+				_moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/checkbox.js").AsTask();
+				var module = await _moduleTask;
+				if (!_disposed)
+					await module.InvokeVoidAsync("setIndeterminate", _input, IsIndeterminate);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the checkbox mixed state.", exception);
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		Dispose();
+		if (_moduleTask is not null)
+		{
+			try
+			{
+				var module = await _moduleTask;
+				await module.DisposeAsync();
+			}
+			catch (JSDisconnectedException)
+			{
+			}
+		}
+	}
 }

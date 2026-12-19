@@ -1,0 +1,44 @@
+@page "/components/core/page-transition-page"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Core.TransitionPage
+
+<DocumentationPage Title="PageTransitionPage"
+				   Description="Use each keyed panel as a child of a matching PageTransition component.">
+	<ComponentExample Id="transition-page-composition"
+					  Title="A keyed transition panel"
+					  Description="PageTransitionPage requires a parent PageTransition with the same enum key type. Give each panel a unique Key; HideExiting removes outgoing content immediately.">
+		<h3>Panel controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show first panel" OnClick="ShowFirst" />
+			<Button Text="Show second panel" OnClick="ShowSecond" />
+		</div>
+		<PageTransition ActiveKey="@_activePanel">
+			<PageTransitionPage Key="@Panel.First">
+				<div class="demo-transition-panel">
+					<h2>First keyed panel</h2>
+					<p>Only the selected panel is active.</p>
+				</div>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@Panel.Second" HideExiting="true">
+				<div class="demo-transition-panel">
+					<h2>Second keyed panel</h2>
+					<p>This panel hides its outgoing content immediately.</p>
+				</div>
+			</PageTransitionPage>
+		</PageTransition>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private Panel _activePanel = Panel.First;
+
+
+	private void ShowFirst(MouseEventArgs _) => _activePanel = Panel.First;
+	private void ShowSecond(MouseEventArgs _) => _activePanel = Panel.Second;
+
+	private enum Panel
+	{
+		First,
+		Second
+	}
+}

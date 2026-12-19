@@ -1,0 +1,63 @@
+@page "/components/forms/checkbox"
+@page "/components/forms/checkbox-group"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Checkbox and CheckboxGroup"
+				   Description="Use Checkbox for an individual setting and CheckboxGroup for multiple choices from a labeled set.">
+	<ComponentExample Id="checkbox-states"
+					 Title="Checkbox states"
+					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state.">
+		<Column Gap="GapClass.Small">
+			<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true" Label="Required setting" />
+			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		</Column>
+		<p role="status">Email updates: @(_emailUpdates ? "on" : "off")</p>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-nested"
+					 Title="Nested selection"
+					 Description="Select all notification types or choose them individually. A dash indicates a partial selection.">
+		<fieldset class="checkbox-tree">
+			<legend>Notification types</legend>
+			<Checkbox Label="All notifications" Value="@(_productUpdates && _securityAlerts)"
+					  ValueChanged="SetAllNotifications" IsIndeterminate="@(_productUpdates != _securityAlerts)" />
+			<ul class="checkbox-tree-children">
+				<li class="checkbox-tree-branch"><Checkbox Label="Product updates" @bind-Value="_productUpdates" /></li>
+				<li class="checkbox-tree-branch"><Checkbox Label="Security alerts" @bind-Value="_securityAlerts" /></li>
+			</ul>
+		</fieldset>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-group-options"
+					 Title="Topic selection"
+					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default.">
+		<Column Gap="GapClass.Small">
+			<CheckboxGroup TValue="string"
+						   @bind-Values="_selectedTopics"
+						   Label="Topics"
+						   Options="_topicOptions" />
+			<Button Text="Reset topics" OnClick="ResetTopics" />
+		</Column>
+		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _termsAccepted = true;
+	private bool _productUpdates = true;
+	private bool _securityAlerts;
+	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
+	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
+
+	private void SetAllNotifications(bool selected)
+	{
+		_productUpdates = selected;
+		_securityAlerts = selected;
+	}
+
+	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
+
+	private void ResetTopics(MouseEventArgs _) =>
+		_selectedTopics = new HashSet<string>(StringComparer.Ordinal) { "Forms" };
+}

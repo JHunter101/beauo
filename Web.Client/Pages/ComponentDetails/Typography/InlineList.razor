@@ -1,0 +1,30 @@
+@page "/components/typography/inline-list"
+
+<DocumentationPage Title="InlineList"
+				   Description="Use InlineList to render short related values as a semantic list.">
+	<ComponentExample Id="inline-list-items"
+					 Title="Related components"
+					 Description="InlineList provides the list container; each child item should be an InlineListItem.">
+		<InlineList>
+			<InlineListItem>Buttons</InlineListItem>
+			<InlineListItem>Forms</InlineListItem>
+			<InlineListItem>Layout</InlineListItem>
+		</InlineList>
+	</ComponentExample>
+	<ComponentExample Id="nested-inline-lists"
+					 Title="Nested lists"
+					 Description="Set Marker on each list to choose Disc, Circle, Square, or None. Omit it to keep the browser's default marker.">
+		<InlineList Marker="ListMarkerClass.Disc">
+			<InlineListItem>
+				Components
+				<InlineList Marker="ListMarkerClass.Square">
+					<InlineListItem>Buttons</InlineListItem>
+					<InlineListItem>Forms</InlineListItem>
+				</InlineList>
+			</InlineListItem>
+		</InlineList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

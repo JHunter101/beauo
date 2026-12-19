@@ -1,0 +1,18 @@
+@page "/components/layout/grid"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Grid"
+				   Description="Use Grid to arrange content into a defined number of responsive columns.">
+	<ComponentExample Id="grid-columns"
+					 Title="Three-column layout"
+					 Description="Set the column count and use Beauo spacing and alignment classes to control the grid.">
+		<Grid Columns="3" Gap="GapClass.Small" Align="AlignItemsClass.Stretch">
+			<span class="layout-swatch">Overview</span>
+			<span class="layout-swatch">Activity</span>
+			<span class="layout-swatch">Settings</span>
+		</Grid>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

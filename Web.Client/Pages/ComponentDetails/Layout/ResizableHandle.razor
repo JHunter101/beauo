@@ -1,0 +1,22 @@
+@page "/components/layout/resizable-handle"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizableHandle"
+				   Description="Use ResizableHandle between adjacent panels to expose their shared boundary and accessible name.">
+	<ComponentExample Id="resizable-handle-divider"
+					 Title="Named panel boundary"
+					 Description="A handle belongs inside a group between two panels. Its label describes which panels the boundary separates.">
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="50">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="50">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

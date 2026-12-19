@@ -1,4 +1,11 @@
-label {
+.field-row {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.field {
     &:has(:disabled) {
         cursor: not-allowed;
         opacity: 0.6;

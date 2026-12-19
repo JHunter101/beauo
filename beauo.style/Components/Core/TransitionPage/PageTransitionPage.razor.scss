@@ -59,23 +59,30 @@
 }
 
 .#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Forward")} {
-    animation: slideOutUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideOutUp 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Forward")} {
-    animation: slideInUp 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideInUp 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
 }
 
 .#{tokens.class-name("SystemCssClass", "Exiting")}.#{tokens.class-name("SystemCssClass", "Backward")} {
-    animation: slideOutDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideOutDown 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     pointer-events: none;
     z-index: 2;
 }
 
 .#{tokens.class-name("SystemCssClass", "Active")}.#{tokens.class-name("SystemCssClass", "Backward")} {
-    animation: slideInDown 2s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: slideInDown 400ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
     z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .#{tokens.class-name("SystemCssClass", "PageTransitionPanel")}.#{tokens.class-name("SystemCssClass", "Exiting")},
+    .#{tokens.class-name("SystemCssClass", "PageTransitionPanel")}.#{tokens.class-name("SystemCssClass", "Active")} {
+        animation-duration: 1ms;
+    }
 }

@@ -1,0 +1,15 @@
+@page "/components/forms/form-label"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="FormLabel"
+					   Description="Associate a visible label with the form control whose id matches the For parameter; FormLabel provides consistent spacing to the control.">
+	<ComponentExample Id="form-label-example"
+					  Title="Label a project field"
+					  Description="Input renders a FormLabel associated with its id, so activating the label focuses the input.">
+		<Input Id="project-name" Label="Project name" @bind-Value="_projectName" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _projectName = "Beauo docs";
+}

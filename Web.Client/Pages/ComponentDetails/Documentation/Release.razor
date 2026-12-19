@@ -1,0 +1,25 @@
+@page "/components/documentation/release"
+@using Beauo.Components.Documentation
+
+<DocumentationPage Title="Release"
+				   Description="Describe one release with a version, date, summary, and only the change sections that apply.">
+	<ComponentExample Id="release-component-example"
+					  Title="The initial release"
+					  Description="Release records can be shown inside a ReleaseNotesTimeline. The version, date, and overview match the recorded release history.">
+		<ReleaseNotesTimeline>
+			<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
+				<Overview>
+					Initial beta release of beauo with the first collection of reusable Blazor UI components,
+					layout primitives, styling utilities, and documentation components.
+				</Overview>
+				<New>
+					<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
+				</New>
+			</Release>
+		</ReleaseNotesTimeline>
+	</ComponentExample>
+	<p>See the <NavLink href="releases">full release history</NavLink> for the complete recorded change list.</p>
+</DocumentationPage>
+
+@code {
+}

@@ -11,6 +11,7 @@
 }
 
 $sizes: ();
+
 @each $name, $property in tokens.$spacing-properties {
     $sizes: map.set($sizes, $name, var(#{$property}));
 }
@@ -63,7 +64,7 @@ $sizes: ();
 @each $type, $members in tokens.$class-declarations {
     @each $member, $declaration in $members {
         .#{tokens.class-name($type, $member)} {
-            #{list.nth($declaration, 1)}: list.nth($declaration, 2);
+            #{list.nth($declaration, 1)}: #{list.nth($declaration, 2)};
         }
     }
 }

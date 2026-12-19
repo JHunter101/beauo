@@ -1,0 +1,20 @@
+@page "/components/feedback/progress-indicator"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="ProgressIndicator"
+                   Description="Show a known percentage as a bar or indicate unknown-duration work with a circle.">
+    <ComponentExample Id="progress-linear"
+                      Title="Known progress"
+                      Description="Provide a label and a finite percentage from 0 to 100. The bar updates when the value changes.">
+        <ProgressIndicator Label="Uploading report" Value="42" />
+    </ComponentExample>
+    <ComponentExample Id="progress-circular"
+                      Title="Indeterminate loading"
+                      Description="Use the circular variant when the duration is unknown. Do not supply a value. Animation stops when reduced motion is requested.">
+        <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+
+}

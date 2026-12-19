@@ -1,9 +1,14 @@
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Linq.Expressions
 
 @typeparam TValue where TValue : notnull
+@inherits FormValueBase<HashSet<TValue>>
 
-<Fieldset Label="@Label" IsDisabled="@IsDisabled">
-	<Column>
+<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
+	<Column Gap="@GapClass.Small">
+		<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
 		@foreach (var option in Options)
 		{
 			var currentOption = option;
@@ -21,24 +26,35 @@
 				}
 			</Checkbox>
 		}
+		</CascadingValue>
 	</Column>
 </Fieldset>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; }
 	[Parameter, EditorRequired] public EventCallback<HashSet<TValue>> ValuesChanged { get; set; }
+	[Parameter] public Expression<Func<HashSet<TValue>>>? ValuesExpression { get; set; }
 
 	[Parameter, EditorRequired] public string Label { get; set; }
-	[Parameter, EditorRequired] public HashSet<TValue> Options { get; set; }
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
 
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public Func<TValue, bool>? IsOptionDisabled { get; set; }
 
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
+	protected override void OnParametersSet()
+	{
+		Value = Values;
+		ValueChanged = ValuesChanged;
+		ValueExpression = ValuesExpression;
+		base.OnParametersSet();
+	}
+
 	private async Task ToggleOption(TValue option, bool selected)
 	{
-		var newValues = new HashSet<TValue>(Values);
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
 
 		if (selected)
 		{
@@ -49,6 +65,6 @@
 			newValues.Remove(option);
 		}
 
-		await ValuesChanged.InvokeAsync(newValues);
+		await SetValueAsync(newValues);
 	}
 }

@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace Beauo.Primitives;
+namespace Beauo.Types.Primitives;
 
 public interface ICodeDisplayable
 {

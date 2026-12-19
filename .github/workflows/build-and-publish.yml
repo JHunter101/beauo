@@ -126,6 +126,8 @@ jobs:
         run: |
           dotnet pack beauo/beauo.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
           dotnet pack beauo.style/beauo.style.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
+          dotnet pack beauo.style.FluentValidation/beauo.style.FluentValidation.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
+          dotnet pack tests/TestSupport/beauo.TestSupport/beauo.TestSupport.csproj -c Release -o nupkg /p:Version=${{ steps.version.outputs.version }}
 
       - name: NuGet Login
         uses: NuGet/login@v1

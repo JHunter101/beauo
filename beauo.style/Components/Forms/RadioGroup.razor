@@ -1,17 +1,21 @@
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
 @typeparam TValue
+@inherits FormValueBase<TValue>
 
-<Fieldset Label="@Label" IsDisabled="@IsDisabled">
-	<Column>
+<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
+	<Column Gap="@GapClass.Small">
+		@{ var optionIndex = 0; }
 		@foreach (var option in Options)
 		{
-			<Field InputFirst>
+			var optionId = $"{_name}-{optionIndex++}";
+			<Field For="@optionId" InputFirst>
 				<ChildContent>
-					<input type="radio"
-						   disabled="@IsOptionDisabled(option)"
+					<input type="radio" id="@optionId" name="@_name"
+						   disabled="@(IsDisabled || IsOptionDisabled(option))"
 						   checked="@(EqualityComparer<TValue>.Default.Equals(Value, option))"
-						   @onchange="() => ValueChanged.InvokeAsync(option)" />
+						   @onchange="() => SetValueAsync(option)" />
 				</ChildContent>
 				<Label>
 					@if (ChildContent != null)
@@ -27,16 +31,16 @@
 		}
 	</Column>
 </Fieldset>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 	@code {
-	[Parameter, EditorRequired] public TValue Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
-
 	[Parameter, EditorRequired] public string Label { get; set; }
-	[Parameter, EditorRequired] public HashSet<TValue> Options { get; set; } = [];
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
 
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public Func<TValue, bool> IsOptionDisabled { get; set; } = _ => false;
 
 	[Parameter]	public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private readonly string _name = $"radio-group-{Guid.NewGuid():N}";
 }

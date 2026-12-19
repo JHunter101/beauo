@@ -1,22 +1,29 @@
-﻿@namespace Beauo.Components.Settings
+@namespace Beauo.Components.Settings
 
-@using Beauo.Components.Internal
+@inherits FormValueBase<string>
 
-<Field Label="@ChildContent">
+<Field For="@ControlId">
+	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
 	<input type="text"
-		   id="@_id"
-		   @bind="@Value"
-		   @bind:after="@(() => ValueChanged.InvokeAsync(Value))"
+		   id="@ControlId"
+		   value="@Value"
+		   @onchange="OnChange"
+		   aria-invalid="@(HasErrors ? "true" : null)"
+		   aria-describedby="@(HasErrors ? ErrorId : null)"
 		disabled="@IsDisabled" />
+	</ChildContent>
 </Field>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
-	[Parameter, EditorRequired] public string Value { get; set; }
-	[Parameter, EditorRequired] public EventCallback<string> ValueChanged { get; set; }
-
 	[Parameter] public bool IsDisabled { get; set; }
-
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
 	[Parameter] public RenderFragment? ChildContent { get; set; }
 	
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value?.ToString() ?? string.Empty);
 }

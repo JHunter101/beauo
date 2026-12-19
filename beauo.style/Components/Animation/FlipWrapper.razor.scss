@@ -25,7 +25,7 @@ div {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .#{tokens.class-name("SystemCssClass", "Active")} {
+    div.#{tokens.class-name("SystemCssClass", "Active")} {
         animation: none;
     }
 }

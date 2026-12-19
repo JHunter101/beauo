@@ -1,0 +1,7 @@
+@use "../../Styles/tokens" as tokens;
+
+@each $member, $marker in ("Disc": disc, "Circle": circle, "Square": square, "None": none) {
+    .#{tokens.class-name("ListMarkerClass", $member)} {
+        list-style-type: $marker;
+    }
+}

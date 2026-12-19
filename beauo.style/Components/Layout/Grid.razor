@@ -23,7 +23,9 @@
 		.ToString();
 
 	private string GridStyle => new CssStyleBuilder()
-		.AddStyle(CssProperty.GridTemplateColumns, CssValue.FromExpression($"repeat({Columns}, 1fr)"))
+		.AddStyle(CssProperty.GridTemplateColumns, CssValue.FromExpression(ColumnMaxWidth != null
+			? $"repeat({Columns}, minmax(min(100%, {ColumnMaxWidth.AsValue}), 1fr))"
+			: $"repeat({Columns}, minmax(0, 1fr))"))
 		.AddStyle(CssProperty.Width, ColumnMaxWidth != null
 			? CssValue.FromExpression($"min(100%, calc({Columns} * {ColumnMaxWidth.AsValue}))")
 			: null)

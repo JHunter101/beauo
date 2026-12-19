@@ -1,0 +1,31 @@
+@page "/components/feedback/loader"
+@using Microsoft.AspNetCore.Components.Web
+
+<DocumentationPage Title="Loader"
+				   Description="Use Loader to render a loading fragment until its required value is available.">
+	<ComponentExample Id="loader-states"
+					 Title="Loading and ready states"
+					 Description="The initial value is null, so LoadingContent renders. Load a sample report to render ChildContent, or reset to the loading state.">
+		<h3>Loader states</h3>
+		<div class="demo-variant-set">
+			<Button Text="Load sample report" OnClick="LoadReport" />
+			<Button Text="Reset loader" OnClick="ResetLoader" />
+		</div>
+		<Loader T="string" Value="@_report">
+			<LoadingContent>
+				<p role="status">Waiting for a report.</p>
+			</LoadingContent>
+			<ChildContent Context="report">
+				<p role="status">Loaded report: @report</p>
+			</ChildContent>
+		</Loader>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string? _report;
+
+
+	private void LoadReport(MouseEventArgs _) => _report = "Today's service is available.";
+	private void ResetLoader(MouseEventArgs _) => _report = null;
+}

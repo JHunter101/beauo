@@ -3,8 +3,8 @@
 @using Beauo.Types.Contents
 @using Beauo.Types.Style
 
-<div class="@ClassNames">
-	<Text Size="Size" Color="Content.Color.Accent">
+<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)">
+	<Text Size="Size">
 		@Content.Text
 	</Text>
 </div>

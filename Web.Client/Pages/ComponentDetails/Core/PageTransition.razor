@@ -1,0 +1,44 @@
+@page "/components/core/page-transition"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Core.TransitionPage
+
+<DocumentationPage Title="PageTransition"
+				   Description="Keep keyed pages mounted during navigation so the outgoing page can complete its exit transition.">
+	<ComponentExample Id="transition-panels"
+					  Title="PageTransition and PageTransitionPage"
+					  Description="Choose the active enum key. PageTransitionPage components must be nested inside the matching PageTransition; the outgoing panel remains for its exit animation.">
+		<h3>Transition controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Show overview" OnClick="ShowOverview" />
+			<Button Text="Show details" OnClick="ShowDetails" />
+		</div>
+		<PageTransition ActiveKey="@_activePanel">
+			<PageTransitionPage Key="@TransitionPanel.Overview">
+				<div class="demo-transition-panel">
+					<h2>Overview panel</h2>
+					<p>This panel is active first.</p>
+				</div>
+			</PageTransitionPage>
+			<PageTransitionPage Key="@TransitionPanel.Details">
+				<div class="demo-transition-panel">
+					<h2>Details panel</h2>
+					<p>This panel becomes active when selected.</p>
+				</div>
+			</PageTransitionPage>
+		</PageTransition>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private TransitionPanel _activePanel = TransitionPanel.Overview;
+
+
+	private void ShowOverview(MouseEventArgs _) => _activePanel = TransitionPanel.Overview;
+	private void ShowDetails(MouseEventArgs _) => _activePanel = TransitionPanel.Details;
+
+	private enum TransitionPanel
+	{
+		Overview,
+		Details
+	}
+}

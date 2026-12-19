@@ -1,0 +1,38 @@
+@page "/components/feedback/action-log"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Feedback
+@using Beauo.Services.State
+@implements IDisposable
+
+<DocumentationPage Title="ActionLog"
+				   Description="Use ActionLog to display recent events collected from connected action sources.">
+	<ComponentExample Id="action-log-events"
+					 Title="Connected action history"
+					 Description="Connect a SessionActionLog to an IActionSource. This example connects on initialization, records only user-triggered actions, and disposes the log with the page.">
+		<h3>History controls</h3>
+		<div class="demo-variant-set">
+			<Button Text="Record player action" OnClick="RecordAttack" />
+			<Button Text="Record system event" OnClick="RecordWeather" />
+			<Button Text="Clear action history" OnClick="ClearHistory" />
+		</div>
+		<ActionLog Log="_history" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly SessionActionLog _history = new();
+	private readonly ActionReporter _actions = new();
+
+
+	protected override void OnInitialized() => _history.Connect(_actions);
+
+	private void RecordAttack(MouseEventArgs _)
+		=> _actions.Report("Attack", "The player attacked the goblin.");
+
+	private void RecordWeather(MouseEventArgs _)
+		=> _actions.Report("Weather", "Rain started.");
+
+	private void ClearHistory(MouseEventArgs _) => _history.Clear();
+
+	public void Dispose() => _history.Dispose();
+}

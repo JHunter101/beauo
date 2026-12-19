@@ -1,0 +1,18 @@
+@page "/components/layout/row"
+@using Beauo.Types.Style.Classes
+
+<DocumentationPage Title="Row"
+				   Description="Use Row to arrange related content horizontally with consistent spacing.">
+	<ComponentExample Id="row-flow"
+					 Title="Wrapping items"
+					 Description="Row provides horizontal flow. Set Wrap when content should continue on another line when space is limited.">
+		<Row Gap="GapClass.Small" Wrap="true">
+			<span class="layout-swatch">Overview</span>
+			<span class="layout-swatch">Activity</span>
+			<span class="layout-swatch">Settings</span>
+		</Row>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}
