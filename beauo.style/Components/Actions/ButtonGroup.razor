@@ -1,0 +1,40 @@
+@namespace Beauo.Components
+@typeparam TValue
+
+<fieldset disabled="@IsDisabled">
+	<legend>@Label</legend>
+	<div class="button-group">
+		@foreach (var option in Options)
+		{
+			<label>
+				<input type="radio" name="@_name" checked="@IsSelected(option)"
+					   disabled="@(IsDisabled || IsOptionDisabled(option))"
+					   @onchange="() => Select(option)" />
+				<span>
+					@if (ChildContent is not null)
+					{
+						@ChildContent(option)
+					}
+					else
+					{
+						@(option?.ToString() ?? "null")
+					}
+				</span>
+			</label>
+		}
+	</div>
+</fieldset>
+
+@code {
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+	[Parameter, EditorRequired] public EventCallback<TValue> ValueChanged { get; set; }
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public Func<TValue, bool> IsOptionDisabled { get; set; } = _ => false;
+	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private readonly string _name = $"button-group-{Guid.NewGuid():N}";
+	private bool IsSelected(TValue option) => EqualityComparer<TValue>.Default.Equals(Value, option);
+	private Task Select(TValue option) => ValueChanged.InvokeAsync(option);
+}

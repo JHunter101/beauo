@@ -1,0 +1,24 @@
+@page "/components/visuals/svg-icon"
+
+<DocumentationPage Title="SvgIcon"
+				   Description="Render local SVG assets at a consistent square size with meaningful or decorative alternative text.">
+	<ComponentExample Id="svg-icon-sizes"
+					  Title="Icon size and alternative text"
+					  Description="Use concise alternative text when the icon adds information. Use an empty Alt value when nearby text already conveys its meaning."
+					  Code="@SvgIconCode">
+		<h3>Size and alternative text</h3>
+		<div class="demo-variant-set">
+			<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
+			<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
+			<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string SvgIconCode = """
+		<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
+		<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
+		<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
+		""";
+}

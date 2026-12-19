@@ -1,0 +1,43 @@
+@page "/components/layout/separator"
+
+<DocumentationPage Title="Separator"
+				   Description="Use Separator to separate related sections with the library's horizontal rule.">
+	<ComponentExample Id="horizontal-rule"
+					 Title="Section divider"
+					 Description="Place Separator between content groups that need a clear visual boundary."
+					 Code="@SeparatorCode">
+		<section>
+			<h3>Primary contact</h3>
+			<p>reader@example.test</p>
+		</section>
+		<Separator />
+		<section>
+			<h3>Additional details</h3>
+			<p>Optional information for this example.</p>
+		</section>
+	</ComponentExample>
+	<ComponentExample Id="separator-with-text"
+					 Title="Separator with text"
+					 Description="Set Text to display a label between the lines."
+					 Code="@SeparatorWithTextCode">
+		<Separator Text="Or continue with" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string SeparatorWithTextCode = """
+		<Separator Text="Or continue with" />
+		""";
+
+	private const string SeparatorCode = """
+		<section>
+			<h3>Primary contact</h3>
+			<p>reader@example.test</p>
+		</section>
+		<Separator />
+		<section>
+			<h3>Additional details</h3>
+			<p>Optional information for this example.</p>
+		</section>
+		""";
+}

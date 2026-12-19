@@ -1,0 +1,53 @@
+@use "../../Styles/tokens" as tokens;
+
+.breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .breadcrumb-separator {
+        margin-right: var(#{tokens.variable("SizeVar", "Size4")});
+        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    }
+
+    a,
+    span[aria-current="page"] {
+        overflow-wrap: anywhere;
+    }
+
+    a {
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+    span[aria-current="page"] {
+        font-weight: 700;
+    }
+
+    button {
+        padding: 0 var(#{tokens.variable("SizeVar", "Size4")});
+        border: 0;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: transparent;
+        cursor: pointer;
+    }
+
+        button:hover {
+            text-decoration: underline;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: 2px;
+        }
+}

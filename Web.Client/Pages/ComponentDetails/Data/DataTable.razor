@@ -1,0 +1,83 @@
+@page "/components/data/data-table"
+@using Beauo.Components.Data
+@using Microsoft.AspNetCore.Components.Web
+
+<DocumentationPage Title="DataTable"
+				   Description="Use DataTable for typed rows, sortable columns, custom cells, selection, and empty states.">
+	<ComponentExample Id="data-table-team"
+					 Title="Team directory"
+					 Description="Sort the Name column, select rows, or reset the selection. Pagination and filtering can be composed outside the table."
+					 Code="@DataTableCode">
+		<DataTable TItem="Person"
+				   Items="_people"
+				   SelectionMode="DataTableSelectionMode.Multiple"
+				   SelectedItems="_selected"
+				   SelectedItemsChanged="OnSelectedChanged"
+				   Sort="_sort"
+				   SortChanged="OnSortChanged">
+			<Columns>
+				<DataTableColumn TItem="Person"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(person => person.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="Person"
+								 Header="Role"
+								 SortSelector="@(person => person.Role)">
+					<CellTemplate Context="person">
+						<strong>@person.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+				<DataTableColumn TItem="Person"
+								 Header="Status"
+								 SortSelector="@(person => person.Status)"
+								 Sortable="true">
+					<CellTemplate Context="person">
+						<span>@person.Status</span>
+					</CellTemplate>
+				</DataTableColumn>
+			</Columns>
+			<EmptyContent>
+				<span>No team members found.</span>
+			</EmptyContent>
+		</DataTable>
+		<p role="status">Selected: @_selected.Count</p>
+		<Button Text="Clear selection" OnClick="ClearSelection" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly Person[] _people =
+	[
+		new("Ada Lovelace", "Engineer", "Active"),
+		new("Grace Hopper", "Technical lead", "Away"),
+		new("Katherine Johnson", "Analyst", "Active")
+	];
+
+	private IReadOnlyCollection<Person> _selected = Array.Empty<Person>();
+	private DataTableSortState? _sort;
+
+	private const string DataTableCode = """
+		<DataTable TItem="Person"
+				   Items="people"
+				   SelectionMode="DataTableSelectionMode.Multiple"
+				   SelectedItems="selected"
+				   SelectedItemsChanged="OnSelectedChanged"
+				   Sort="sort"
+				   SortChanged="OnSortChanged">
+			<Columns>
+				<DataTableColumn TItem="Person"
+								 Header="Name"
+								 SortKey="name"
+								 SortSelector="@(person => person.Name)"
+								 Sortable="true" />
+			</Columns>
+		</DataTable>
+		""";
+
+	private void OnSelectedChanged(IReadOnlyCollection<Person> selected) => _selected = selected;
+	private void OnSortChanged(DataTableSortState? sort) => _sort = sort;
+	private void ClearSelection(MouseEventArgs _) => _selected = Array.Empty<Person>();
+
+	private sealed record Person(string Name, string Role, string Status);
+}

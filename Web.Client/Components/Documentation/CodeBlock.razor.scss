@@ -1,0 +1,16 @@
+.component-example-code {
+    margin-top: 0.75rem;
+}
+
+    .component-example-code summary {
+        color: var(--docs-accent);
+        cursor: pointer;
+        font-size: 0.925rem;
+        font-weight: 600;
+        padding: 0.45rem 0;
+        width: fit-content;
+    }
+
+    .component-example-code pre {
+        margin-top: 0.5rem;
+    }

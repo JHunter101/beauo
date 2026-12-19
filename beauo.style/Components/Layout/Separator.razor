@@ -1,0 +1,16 @@
+﻿@namespace Beauo.Components
+
+@if (string.IsNullOrWhiteSpace(Text))
+{
+    <hr />
+}
+else
+{
+    <div class="separator-with-text" role="separator" aria-label="@Text">
+        <span>@Text</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}

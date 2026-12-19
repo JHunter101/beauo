@@ -1,0 +1,116 @@
+.drawer {
+    height: auto;
+    max-height: calc(100dvh - 2rem);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(var(--rgb-grey));
+    color: rgb(var(--rgb-main-fg));
+    background: rgb(var(--rgb-main-bg));
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+    .drawer::backdrop {
+        background: rgba(0, 0, 0, 0.52);
+    }
+
+    .drawer.right,
+    .drawer.left {
+        width: min(24rem, calc(100vw - 2rem));
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+
+    .drawer.right {
+        inset: 0 0 0 auto;
+    }
+
+    .drawer.left {
+        inset: 0 auto 0 0;
+    }
+
+    .drawer.top,
+    .drawer.bottom {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: min(32rem, calc(100dvh - 2rem));
+    }
+
+    .drawer.top {
+        inset: 0 0 auto 0;
+        border-top: 0;
+        border-left: 0;
+        border-right: 0;
+    }
+
+    .drawer.bottom {
+        inset: auto 0 0 0;
+        border-bottom: 0;
+        border-left: 0;
+        border-right: 0;
+    }
+
+.drawer-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.25rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    border-bottom: 1px solid rgba(var(--rgb-grey), 0.65);
+}
+
+    .drawer-header h2 {
+        flex: 1;
+        margin: 0;
+        font-size: 1.25rem;
+    }
+
+.drawer-body {
+    height: calc(100dvh - 8.5rem);
+    max-height: calc(100dvh - 8.5rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.drawer.top .drawer-body,
+.drawer.bottom .drawer-body {
+    height: auto;
+    max-height: 24rem;
+}
+
+.drawer-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.drawer .dialog-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0.375rem;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+    .drawer .dialog-close:hover {
+        background: rgba(var(--rgb-main-fg), 0.1);
+    }
+
+    .drawer .dialog-close:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .drawer .dialog-close svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }

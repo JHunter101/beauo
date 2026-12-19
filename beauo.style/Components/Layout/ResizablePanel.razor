@@ -1,0 +1,39 @@
+@namespace Beauo.Components
+@using System.Globalization
+@implements IDisposable
+
+<div id="@ElementId"
+     data-resizable-panel="@ElementId"
+     class="resizable-panel"
+     style="@PanelStyle">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] internal ResizablePanelGroup? Group { get; set; }
+    [Parameter] public double? InitialSize { get; set; }
+    [Parameter] public double MinSize { get; set; }
+    [Parameter] public double MaxSize { get; set; } = 100;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    internal string ElementId { get; } = $"beauo-resizable-panel-{Guid.NewGuid():N}";
+
+    private string PanelStyle
+    {
+        get
+        {
+            var size = Group?.GetPanelSize(this) ?? InitialSize ?? 0;
+            return $"--resizable-panel-size: {size.ToString(CultureInfo.InvariantCulture)}%;";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (Group is null)
+            throw new InvalidOperationException("ResizablePanel must be a child of ResizablePanelGroup.");
+        Group.Register(this);
+    }
+
+    public void Dispose() => Group?.Unregister(this);
+}

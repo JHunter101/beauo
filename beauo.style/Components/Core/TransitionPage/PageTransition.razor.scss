@@ -1,0 +1,7 @@
+@use "../../../Styles/tokens" as tokens;
+
+.#{tokens.class-name("SystemCssClass", "PageTransitionViewport")} {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}

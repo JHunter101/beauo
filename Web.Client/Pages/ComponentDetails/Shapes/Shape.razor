@@ -1,0 +1,34 @@
+@page "/components/visuals/shape"
+@using Beauo.Types.Contents
+@using Beauo.Types.Style.Classes
+@using Beauo.Types.Style.Variables
+
+<DocumentationPage Title="Shape"
+				   Description="Use Shape to render short labels with a shape style and paired background and text color tokens.">
+	<ComponentExample Id="shape-tag-variants"
+					  Title="Tag color variants"
+					  Description="Pass ShapeContent with a named background token. The matching accent color keeps each label legible."
+					  Code="@ShapeCode">
+		<h3>Color tokens</h3>
+		<div class="demo-variant-set">
+			<Shape Type="ShapeClass.Tag" Content="@_newTag" />
+			<Shape Type="ShapeClass.Tag" Content="@_technicalTag" />
+			<Shape Type="ShapeClass.Tag" Content="@_patchTag" />
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private static readonly ShapeContent _newTag = new(BgColorVar.Green, "New");
+	private static readonly ShapeContent _technicalTag = new(BgColorVar.Blue, "Technical");
+	private static readonly ShapeContent _patchTag = new(BgColorVar.Orange, "Patch");
+
+	private const string ShapeCode = """
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Green, "New"))" />
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Blue, "Technical"))" />
+		<Shape Type="ShapeClass.Tag"
+			   Content="@(new ShapeContent(BgColorVar.Orange, "Patch"))" />
+		""";
+}

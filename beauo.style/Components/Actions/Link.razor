@@ -1,0 +1,45 @@
+@namespace Beauo.Components
+
+@inject NavigationManager NavigationManager
+
+@if (AsButton)
+{
+    <Button Text="@Text"
+            IconLeft="@(!IconRight)"
+            Icon="@Icon"
+            IsDisabled="@IsDisabled"
+            OnClick="() => NavigationManager.NavigateTo(Href)" />
+}
+else
+{
+    <a href="@(IsDisabled ? null : Href)"
+       target="@Target"
+       rel="@Rel"
+       aria-disabled="@AriaDisabled"
+       tabindex="@TabIndex">
+        <Row Align="@AlignItemsClass.Center" Gap="GapClass.Tiny" Reverse="@IconRight">
+            @if (Icon is not null)
+            {
+                @Icon
+            }
+            <Text Size="TextSizeClass.Inherit" >
+                @Text
+            </Text>
+        </Row>
+    </a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; }
+    [Parameter, EditorRequired] public string Text { get; set; }
+    [Parameter] public bool IconRight { get; set; } = false;
+    [Parameter] public bool AsButton { get; set; }
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public string? Rel { get; set; }
+
+    private string? AriaDisabled => IsDisabled ? "true" : null;
+    private int? TabIndex => IsDisabled ? -1 : null;
+
+    [Parameter] public RenderFragment? Icon { get; set; }
+}

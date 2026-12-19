@@ -1,0 +1,15 @@
+.resizable-panel-group {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+    .resizable-panel-group.horizontal {
+        flex-direction: row;
+    }
+
+    .resizable-panel-group.vertical {
+        flex-direction: column;
+    }

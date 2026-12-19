@@ -1,0 +1,18 @@
+@use "../../Styles/tokens" as tokens;
+
+fieldset {
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
+    border-radius: 8px;
+    padding: var(#{tokens.variable("SizeVar", "Size12")}) var(#{tokens.variable("SizeVar", "Size16")});
+    margin: 0;
+
+    legend {
+        font-weight: 500;
+        padding: 0 0.5rem;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}

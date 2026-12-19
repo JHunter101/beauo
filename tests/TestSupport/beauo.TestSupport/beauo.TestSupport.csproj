@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<AssemblyName>beauo.TestSupport</AssemblyName>
+	<RootNamespace>Test.Shared</RootNamespace>
+	<PackageId>beauo.TestSupport</PackageId>
+	<Version>1.0.0</Version>
+	<Authors>JHunter101</Authors>
+	<RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
+	<PackageLicenseExpression>MIT</PackageLicenseExpression>
+	<Description>Shared test support utilities for Beauo projects.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Shouldly" Version="4.3.0" />
+	<ProjectReference Include="..\..\..\beauo\beauo.csproj" />
+  </ItemGroup>
+</Project>

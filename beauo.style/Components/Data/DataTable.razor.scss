@@ -1,0 +1,67 @@
+@use "../../Styles/tokens" as tokens;
+
+.data-table {
+    width: 100%;
+    overflow-x: auto;
+}
+
+    .data-table table {
+        width: 100%;
+        border-collapse: collapse;
+        background: transparent;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size12")});
+        border-bottom: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .data-table th {
+        font-weight: 700;
+    }
+
+    .data-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .data-table tbody tr.selected {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Blue")}), 0.08);
+    }
+
+    .data-table th button {
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .data-table th button:focus-visible,
+        .data-table input[type="checkbox"]:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: 2px;
+        }
+
+    .data-table .selection-column {
+        width: 2.75rem;
+        text-align: center;
+    }
+
+    .data-table input[type="checkbox"] {
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        cursor: pointer;
+    }
+
+    .data-table .empty-cell {
+        padding-block: var(#{tokens.variable("SizeVar", "Size24")});
+        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        text-align: center;
+    }

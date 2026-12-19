@@ -1,0 +1,20 @@
+@page "/components/forms/form-label"
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="FormLabel"
+				   Description="Associate a visible label with the form control whose id matches the For parameter.">
+	<ComponentExample Id="form-label-example"
+					  Title="Label a project field"
+					  Description="Keep the label text visible and point For at the control's id so activating the label focuses its input."
+					  Code="@FormLabelCode">
+		<FormLabel For="project-name">Project name</FormLabel>
+		<input id="project-name" type="text" value="Beauo docs" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string FormLabelCode = """
+		<FormLabel For="project-name">Project name</FormLabel>
+		<input id="project-name" type="text" value="Beauo docs" />
+		""";
+}

@@ -1,0 +1,31 @@
+@page "/components/forms/checkbox"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+
+<DocumentationPage Title="Checkbox"
+				   Description="Use Checkbox for a single independently selectable setting.">
+	<ComponentExample Id="checkbox-states"
+					 Title="Checkbox states"
+					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state."
+					 Code="@CheckboxCode">
+		<div class="docs-form-controls">
+			<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true" Label="Required setting" />
+			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		</div>
+		<p role="status">Email updates: @(_emailUpdates ? "on" : "off")</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _termsAccepted = true;
+
+	private const string CheckboxCode = """
+		<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
+		<Checkbox @bind-Value="termsAccepted" IsDisabled="true" Label="Required setting" />
+		<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		""";
+
+	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
+}

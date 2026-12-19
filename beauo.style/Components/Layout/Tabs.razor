@@ -1,0 +1,203 @@
+@namespace Beauo.Components
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="tabs">
+    <div @ref="_tabList" class="tab-list" role="tablist" aria-label="@Label">
+        @foreach (var tab in _tabs)
+        {
+            <button type="button"
+                    id="@tab.TabElementId"
+                    role="tab"
+                    aria-controls="@tab.PanelElementId"
+                    aria-selected="@(IsSelected(tab.Id) ? "true" : "false")"
+                    tabindex="@(IsSelected(tab.Id) ? 0 : -1)"
+                    disabled="@tab.IsDisabled"
+                    @onclick="() => SelectAsync(tab.Id)">
+                @tab.Label
+            </button>
+        }
+    </div>
+    <div @ref="_panelHost" data-order-version="@_orderVersion">
+        <CascadingValue Value="this" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string?> SelectedIdChanged { get; set; }
+
+    private readonly List<Tab> _tabs = [];
+    private string? _selectedId;
+    private string? _lastParameter;
+    private bool _initialized;
+    private bool _validateSelection;
+    private bool _selectionNeedsReconciliation;
+    private bool _resetToFirst;
+    private int _orderVersion;
+    private ElementReference _tabList;
+    private ElementReference _panelHost;
+    private readonly string _groupId = $"beauo-tabs-{Guid.NewGuid():N}";
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private DotNetObjectReference<Tabs>? _self;
+    private Task? _initialization;
+    private bool _disposed;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        if (!_initialized || SelectedId != _lastParameter)
+        {
+            _resetToFirst = _initialized && SelectedId is null;
+            if (_resetToFirst)
+                _orderVersion++;
+            _selectedId = SelectedId ?? _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+            _lastParameter = SelectedId;
+            _initialized = true;
+            _validateSelection = SelectedId is not null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_validateSelection)
+        {
+            _validateSelection = false;
+            if (!_tabs.Any(tab => tab.Id == _selectedId && !tab.IsDisabled))
+                throw new InvalidOperationException($"Selected tab '{_selectedId}' does not exist or is disabled.");
+        }
+        if (firstRender)
+        {
+            _initialization = InitializeAsync();
+            await _initialization;
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/tabs.js");
+            if (!_disposed)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _tabList, _panelHost, _groupId, _self);
+            }
+        }
+        catch (JSDisconnectedException) when (_disposed)
+        {
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Failed to initialize the tabs interaction module.", exception);
+        }
+    }
+
+    internal bool IsSelected(string id) => _selectedId == id;
+    internal string GroupId => _groupId;
+
+    [JSInvokable]
+    public async Task SynchronizeOrder(string[] panelIds)
+    {
+        if (_disposed || panelIds.Length != _tabs.Count)
+            return;
+        var ordered = panelIds.Select(id => _tabs.Find(tab => tab.PanelElementId == id)).ToArray();
+        if (ordered.Any(tab => tab is null) || ordered.Distinct().Count() != _tabs.Count)
+            return;
+        var changed = false;
+        if (!_tabs.SequenceEqual(ordered))
+        {
+            _tabs.Clear();
+            _tabs.AddRange(ordered.OfType<Tab>());
+            changed = true;
+        }
+        if (_resetToFirst)
+        {
+            _resetToFirst = false;
+            var firstId = _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+            if (_selectedId != firstId)
+            {
+                _selectedId = firstId;
+                changed = true;
+            }
+        }
+        if (_selectionNeedsReconciliation)
+        {
+            _selectionNeedsReconciliation = false;
+            if (_selectedId is not null && !_tabs.Any(tab => tab.Id == _selectedId && !tab.IsDisabled))
+            {
+                _selectedId = _tabs.FirstOrDefault(tab => !tab.IsDisabled)?.Id;
+                await SelectedIdChanged.InvokeAsync(_selectedId);
+                changed = true;
+            }
+        }
+        if (changed && !_disposed)
+            StateHasChanged();
+    }
+
+    internal void Register(Tab tab, bool changed, string? previousId)
+    {
+        if (_tabs.Any(existing => existing != tab && existing.Id == tab.Id))
+            throw new InvalidOperationException($"A tab with ID '{tab.Id}' already exists in this group.");
+        if (!_tabs.Contains(tab))
+        {
+            _tabs.Add(tab);
+            changed = true;
+        }
+        if (changed && !_validateSelection &&
+            ((tab.IsDisabled && IsSelected(tab.Id)) || (previousId is not null && previousId != tab.Id && previousId == _selectedId)))
+            _selectionNeedsReconciliation = true;
+        if (_selectedId is null && !tab.IsDisabled)
+            _selectedId = tab.Id;
+        if (changed)
+            _ = InvokeAsync(StateHasChanged);
+    }
+
+    internal void Unregister(Tab tab)
+    {
+        if (_tabs.Remove(tab))
+        {
+            if (!_validateSelection && IsSelected(tab.Id))
+                _selectionNeedsReconciliation = true;
+            if (!_disposed)
+                _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SelectAsync(string id)
+    {
+        _resetToFirst = false;
+        if (_selectedId == id)
+            return;
+        _selectedId = id;
+        await SelectedIdChanged.InvokeAsync(id);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_initialization is not null)
+            await _initialization;
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+}

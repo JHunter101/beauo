@@ -1,0 +1,11 @@
+@forward "../obj/DesignTokens/_generated-tokens";
+@use "sass:map";
+@use "../obj/DesignTokens/_generated-tokens" as generated;
+
+@function class-name($type, $member) {
+    @return map.get(map.get(generated.$classes, $type), $member);
+}
+
+@function variable($type, $member) {
+    @return map.get(map.get(generated.$variables, $type), $member);
+}

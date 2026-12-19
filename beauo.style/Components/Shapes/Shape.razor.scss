@@ -1,0 +1,9 @@
+@use "../../Styles/tokens" as tokens;
+
+div {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(#{tokens.variable("SizeVar", "Size2")}) var(#{tokens.variable("SizeVar", "Size8")});
+    font-weight: 500;
+}

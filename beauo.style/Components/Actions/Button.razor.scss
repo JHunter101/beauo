@@ -1,0 +1,108 @@
+@use "../../Styles/tokens" as tokens;
+
+button {
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+    font-weight: 500;
+    color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+    background-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+
+    &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
+        padding-block: var(#{tokens.variable("SizeVar", "Size8")})
+    }
+
+    &:hover {
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}), 0.85);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+
+    &:active {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+        box-shadow: none;
+    }
+
+    ::deep svg {
+        height: 1lh;
+    }
+}
+
+.split-button {
+    display: inline-flex;
+    position: relative;
+    vertical-align: middle;
+
+    > button:first-child {
+        border-radius: 8px 0 0 8px;
+    }
+
+    > .action-toggle {
+        border-left: 1px solid rgba(var(#{tokens.variable("FgColorVar", "AltMain")}), 0.3);
+        border-radius: 0 8px 8px 0;
+        display: inline-flex;
+        align-items: center;
+    }
+
+        > .action-toggle[aria-expanded="true"] {
+            position: relative;
+            z-index: 2;
+        }
+}
+
+.action-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+}
+
+.action-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 2;
+    min-width: 100%;
+    max-width: 90vw;
+    padding: var(#{tokens.variable("SizeVar", "Size4")});
+    border-radius: 8px;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
+    ::deep button {
+        display: block;
+        width: 100%;
+        padding: var(#{tokens.variable("SizeVar", "Size8")});
+        border: 0;
+        border-radius: 4px;
+        color: inherit;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        ::deep button:hover:not(:disabled) {
+            background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        }
+
+        ::deep button:focus-visible {
+            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            outline-offset: -2px;
+        }
+
+        ::deep button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+}

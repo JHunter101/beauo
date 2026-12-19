@@ -1,0 +1,42 @@
+@namespace Beauo.Components.Feedback
+@using System.Globalization
+
+@if (Variant == ProgressIndicatorVariant.Linear)
+{
+	<div class="progress-indicator-linear" role="progressbar" aria-label="@Label"
+		 aria-valuemin="0" aria-valuemax="100" aria-valuenow="@FormattedValue">
+		<div class="progress-indicator-fill" aria-hidden="true" style="@($"width: {FormattedValue}%")"></div>
+	</div>
+}
+else
+{
+	<span class="progress-indicator-circular" role="progressbar" aria-label="@Label">
+		<span class="progress-indicator-spinner" aria-hidden="true"></span>
+	</span>
+}
+
+@code {
+	[Parameter] public ProgressIndicatorVariant Variant { get; set; } = ProgressIndicatorVariant.Linear;
+	[Parameter] public double? Value { get; set; }
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+	private string FormattedValue => Value!.Value.ToString(CultureInfo.InvariantCulture);
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+
+		if (!Enum.IsDefined(Variant))
+			throw new ArgumentOutOfRangeException(nameof(Variant), Variant, "Unknown progress indicator variant.");
+
+		if (Variant == ProgressIndicatorVariant.Linear)
+		{
+			if (Value is not double value || !double.IsFinite(value) || value < 0 || value > 100)
+				throw new ArgumentOutOfRangeException(nameof(Value), Value, "Linear progress requires a finite percentage between 0 and 100.");
+		}
+		else if (Value is not null)
+		{
+			throw new ArgumentException("Circular progress is indeterminate and cannot have a value.", nameof(Value));
+		}
+	}
+}

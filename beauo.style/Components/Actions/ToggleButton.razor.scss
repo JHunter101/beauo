@@ -1,0 +1,34 @@
+@use "../../Styles/tokens" as tokens;
+
+button {
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+    border: 2px solid currentColor;
+    border-radius: 8px;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    font-weight: 500;
+    cursor: pointer;
+
+    &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
+        padding-block: var(#{tokens.variable("SizeVar", "Size8")});
+    }
+
+    &[aria-pressed="true"] {
+        color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+    ::deep svg {
+        height: 1lh;
+    }
+}

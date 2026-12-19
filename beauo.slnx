@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".github/workflows/build-and-publish.yml" />
+    <File Path=".github/workflows/pyragify.yml" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="beauo/beauo.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="tests/beauo.style.Tests/beauo.style.Tests.csproj" />
+    <Project Path="tests/beauo.Tests/beauo.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tests/TestSupport/">
+    <Project Path="tests/TestSupport/beauo.TestSupport.Tests/beauo.TestSupport.Tests.csproj" />
+    <Project Path="tests/TestSupport/beauo.TestSupport/beauo.TestSupport.csproj" />
+  </Folder>
+  <Project Path="beauo.style/beauo.style.csproj" />
+  <Project Path="beauo.style.fluentvalidation/beauo.style.fluentvalidation.csproj" />
+  <Project Path="Web.Client/Web.Client.csproj" />
+</Solution>

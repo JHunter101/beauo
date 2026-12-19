@@ -1,0 +1,31 @@
+@namespace Beauo.Components.Settings
+@inherits FormValueBase<bool>
+
+<Field For="@ControlId" InputFirst>
+	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
+		<input type="checkbox"
+			   id="@ControlId"
+			   checked="@Value"
+			   @onchange="OnChange"
+			   aria-invalid="@(HasErrors ? "true" : null)"
+			   aria-describedby="@(HasErrors ? ErrorId : null)"
+			   disabled="@IsDisabled" />
+	</ChildContent>
+</Field>
+@if (HasErrors)
+{
+	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
+}
+
+
+@code {
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? Id { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? LabelContent { get; set; }
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => Id ?? _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value is true);
+}

@@ -1,0 +1,15 @@
+@use "../../Styles/tokens" as tokens;
+
+.#{tokens.class-name("SystemCssClass", "Row")} {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+
+    &.#{tokens.class-name("SystemCssClass", "Wrap")} {
+        flex-wrap: wrap;
+    }
+
+    &.#{tokens.class-name("SystemCssClass", "Reverse")} {
+        flex-direction: row-reverse;
+    }
+}

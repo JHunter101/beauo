@@ -1,0 +1,8 @@
+@namespace Beauo.Components.Settings
+
+<label for="@For">@ChildContent</label>
+
+@code {
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

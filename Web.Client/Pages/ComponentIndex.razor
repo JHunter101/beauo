@@ -1,0 +1,23 @@
+@page "/components"
+
+<DocumentationPage Title="Component guide"
+                   Description="Browse Beauo components by family, then open a focused reference with a live example and usage code.">
+    @foreach (var group in ComponentNavigation.Groups)
+    {
+        <section class="docs-content-section">
+            <h2><NavLink href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink></h2>
+            <ul class="docs-link-list">
+                @foreach (var component in group.Components)
+                {
+                    <li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="docs-content-section">
+        <h2>Styling and tokens</h2>
+        <p>Typed CSS helpers, variables, classes, and generated design tokens.</p>
+        <p><NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Open the styling guide</NavLink></p>
+    </section>
+</DocumentationPage>

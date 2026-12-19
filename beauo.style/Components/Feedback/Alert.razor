@@ -1,0 +1,82 @@
+@namespace Beauo.Components.Feedback
+
+@if (!_dismissed)
+{
+    @if (Severity == ToastSeverity.Error)
+    {
+        <div class="alert @SeverityClass" role="alert" aria-live="assertive" aria-atomic="true" data-alert>
+            @AlertContent
+        </div>
+    }
+    else
+    {
+        <div class="alert @SeverityClass" role="status" aria-live="polite" aria-atomic="true" data-alert>
+            @AlertContent
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public ToastSeverity Severity { get; set; } = ToastSeverity.Information;
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Dismissible { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _dismissed;
+
+    private string SeverityClass => Severity switch
+    {
+        ToastSeverity.Information => "information",
+        ToastSeverity.Success => "success",
+        ToastSeverity.Warning => "warning",
+        ToastSeverity.Error => "error",
+        _ => throw new ArgumentOutOfRangeException(nameof(Severity))
+    };
+
+    private RenderFragment AlertContent => @<text>
+        <div class="alert-marker" aria-hidden="true">
+            @if (Severity == ToastSeverity.Success)
+            {
+                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+            }
+            else if (Severity == ToastSeverity.Error)
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+            }
+            else if (Severity == ToastSeverity.Warning)
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17v.01M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+            }
+        </div>
+        <div class="alert-body">
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <div class="alert-title">@Title</div>
+            }
+            <div class="alert-content">@ChildContent</div>
+        </div>
+        @if (Dismissible)
+        {
+            <button type="button" class="alert-close" aria-label="Dismiss alert" @onclick="Dismiss">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        }
+    </text>;
+
+    protected override void OnParametersSet()
+    {
+        if (!Enum.IsDefined(Severity))
+            throw new ArgumentOutOfRangeException(nameof(Severity));
+    }
+
+    private async Task Dismiss()
+    {
+        _dismissed = true;
+        await OnDismiss.InvokeAsync();
+    }
+}

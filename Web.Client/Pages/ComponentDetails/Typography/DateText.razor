@@ -1,0 +1,25 @@
+@page "/components/typography/date-text"
+
+<DocumentationPage Title="DateText"
+				   Description="Use DateText to format DateOnly, DateTime, and DateTimeOffset values consistently.">
+	<ComponentExample Id="date-text-example"
+					 Title="Fixed date formats"
+					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones."
+					 Code="@DateTextCode">
+		<div class="type-date-samples">
+			<p><DateText Value="@(new DateOnly(2026, 7, 19))" /> <span>date</span></p>
+			<p><DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" /> <span>date and time</span></p>
+			<p><DateText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" /> <span>date with offset</span></p>
+		</div>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string DateTextCode = """
+		<DateText Value="@(new DateOnly(2026, 7, 19))" />
+		<DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))"
+				  Format="yyyy-MM-dd HH:mm" />
+		<DateText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))"
+				  Format="yyyy-MM-dd zzz" />
+		""";
+}

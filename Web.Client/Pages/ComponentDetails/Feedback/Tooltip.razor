@@ -1,0 +1,26 @@
+@page "/components/feedback/tooltip"
+@using Beauo.Components.Feedback
+
+<DocumentationPage Title="Tooltip"
+				   Description="Add a brief contextual hint to an interactive element without replacing its visible label.">
+	<ComponentExample Id="tooltip-example"
+					  Title="A focusable tooltip trigger"
+					  Description="The tooltip appears when its child receives focus or pointer hover. Connect the trigger to the generated tooltip id with aria-describedby."
+					  Code="@TooltipCode">
+		<Tooltip Text="Copies a link to this project">
+			<ChildContent Context="tooltipId">
+				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
+			</ChildContent>
+		</Tooltip>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string TooltipCode = """
+		<Tooltip Text="Copies a link to this project">
+			<ChildContent Context="tooltipId">
+				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
+			</ChildContent>
+		</Tooltip>
+		""";
+}

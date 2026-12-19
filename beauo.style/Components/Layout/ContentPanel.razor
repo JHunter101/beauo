@@ -1,0 +1,21 @@
+@namespace Beauo.Components
+@inherits PanelItemBase
+
+<section class="@PanelClass" data-beauo-panel="@ItemId" data-beauo-panel-owner="@Group?.GroupId">
+    <div class="panel-header">@Header</div>
+    <div class="panel-content">
+        <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        base.OnParametersSet();
+    }
+}

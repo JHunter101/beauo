@@ -1,0 +1,63 @@
+// This file contains rules to color document tabs by regular expressions. Each line contains a regular expression that will be tested against a file's full path. All files matching a regular expression will share a color.
+// You can customize the color assigned to any group of files by right-clicking the tab and choosing "Set Tab Color."
+// Regular expressions will be matched in the order they appear in this file. See https://docs.microsoft.com/en-us/dotnet/standard/base-types/regular-expressions for syntax.
+// Regular expressions are matched as case-insensitive by default. You can override this behavior using capture group options like "(?-i:expression)".
+// Edit this file and save your changes to see changes immediately applied. Any errors encountered during parsing or evaluating expressions will appear in the Output Window in a pane named "Color by Regular Expression."
+
+// --- Reqnroll / Cucumber / SBE ---
+// Auto-generated feature code-behind (must precede test rules and .cs)
+^.*\.feature\.cs$
+// Gherkin / SBE feature specs
+^.*\.feature$
+// Step definitions (by folder or filename suffix)
+^.*(?:[\\/](?:StepDefinitions|Steps)[\\/].*|(?:StepDefinitions?|Steps))\.cs$
+// Hooks, drivers, support, and bindings (ignores WebHook/WebHooks outside these folders)
+^.*(?:[\\/](?:Hooks|Drivers|Support|Bindings)[\\/].*|(?<!web)Hooks?)\.cs$
+// Reqnroll / Cucumber / SpecFlow configuration files
+^(?:.*[\\/])?(?:reqnroll|cucumber|specflow)(?:\.[^\\/]+)?\.(?:json|ya?ml|[cm]?js)$
+
+// --- Unit, Integration & bUnit Tests ---
+// bUnit / Razor test components and their code-behind
+^.*(?:(?-i:Tests?|Specs?)|[\\/._-](?:tests?|specs?))\d*\.razor(?:\.cs)?$
+// C# unit/integration tests (*Tests.cs, *Test.cs, UnitTest1.cs, *Specs.cs)
+^.*(?:(?-i:Tests?|Specs?)|[\\/._-](?:tests?|specs?))\d*\.cs$
+// Remaining .cs/.razor files inside test, spec, or bUnit projects (helpers, fixtures, mocks, builders)
+^.*[\\/][^\\/]*(?:(?-i:Tests?|Specs?|[bB]Unit)\b|\b(?:tests?|specs?|bunit)\b)[^\\/]*[\\/].*\.(?:cs|razor)$
+
+// --- Blazor & Razor Pages ---
+// Scoped styles and JS/TS isolation (must precede generic .scss, .css, and .js/.ts)
+^.*\.razor\.scss$
+^.*\.razor\.css$
+^.*\.razor\.(?:[cm]?js|tsx?)$
+// Blazor code-behind and components/pages
+^.*\.razor\.cs$
+^.*\.razor$
+// Host pages / MVC Razor views and PageModels
+^.*\.cshtml(?:\.cs)?$
+
+// --- SCSS / CSS / Web ---
+// SCSS/Sass partials (e.g., _variables.scss, _mixins.scss)
+^.*[\\/]_[^\\/]+\.s[ac]ss$
+// SCSS/Sass stylesheets
+^.*\.s[ac]ss$
+// Minified assets
+^.*\.min\.(?:css|[cm]?js)$
+// Plain or compiled CSS
+^.*\.css$
+// JavaScript and TypeScript
+^.*\.(?:[cm]?js|tsx?)$
+// HTML
+^.*\.html?$
+
+// --- Projects, Config & Docs ---
+^.*\.(?:csproj|fsproj|vbproj|sln|slnx|props|targets)$
+^.*[\\/]appsettings(?:\.[^\\/]+)?\.json$
+^.*\.(?:json|ya?ml|xml)$
+^.*\.md$
+
+// --- General Languages (original rules, kept last as catch-alls) ---
+^.*\.cs$
+^.*\.fs$
+^.*\.vb$
+^.*\.cp?p?$
+^.*\.hp?p?$

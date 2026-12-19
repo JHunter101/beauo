@@ -1,0 +1,38 @@
+@use "../../Styles/tokens" as tokens;
+
+.multi-select-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(#{tokens.variable("SizeVar", "Size4")});
+
+    input[type="search"] {
+        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+        font-size: 1rem;
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+        border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        border-radius: 4px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus {
+            border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+            box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
+        }
+
+        &:disabled {
+            background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
+            cursor: not-allowed;
+        }
+    }
+}
+
+.multi-select-options {
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+.no-matches {
+    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    font-size: 0.875rem;
+}

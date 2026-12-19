@@ -1,0 +1,78 @@
+@page "/components/forms/input"
+@using Microsoft.AspNetCore.Components.Web
+@using Beauo.Components.Settings
+@using Beauo
+@using FluentValidation
+
+<DocumentationPage Title="Input"
+				   Description="Use Input for a labeled text value controlled by the parent page.">
+	<ComponentExample Id="input-display-name"
+					 Title="Controlled text input"
+					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default."
+					 Code="@InputCode">
+		<div class="docs-form-controls">
+			<Input @bind-Value="_displayName" Label="Display name" />
+			<Button Text="Reset input" OnClick="ResetInput" />
+		</div>
+		<p role="status">Current value: @_displayName</p>
+	</ComponentExample>
+	<ComponentExample Id="input-validation"
+					 Title="FluentValidation"
+					 Description="Submit an empty name to see a validation error, then enter a name to save."
+					 Code="@ValidationCode">
+		<EditForm Model="_model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+			<FluentValidationValidator TModel="NameModel" Validator="_validator" />
+			<ValidationSummary />
+			<Input @bind-Value="_model.Name" Label="Name" />
+			<button type="submit">Save name</button>
+		</EditForm>
+		<p role="status">@_validationStatus</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _displayName = "Ada Lovelace";
+	private readonly NameModel _model = new();
+	private readonly NameValidator _validator = new();
+	private string _validationStatus = string.Empty;
+
+	private const string InputCode = """
+		<Input @bind-Value="displayName" Label="Display name" />
+		<Button Text="Reset input" OnClick="ResetInput" />
+		""";
+
+	private void ResetInput(MouseEventArgs _) => _displayName = "Ada Lovelace";
+
+	private const string ValidationCode = """
+		<EditForm Model="model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+		    <FluentValidationValidator TModel="NameModel" Validator="validator" />
+		    <ValidationSummary />
+		    <Input @bind-Value="model.Name" Label="Name" />
+		    <button type="submit">Save name</button>
+		</EditForm>
+		""";
+
+	private void Save() => _validationStatus = $"Saved {_model.Name}.";
+	private void Invalid(EditContext context) => _validationStatus = context.IsValidationFaulted()
+		? "Validation could not finish. Please try again."
+		: "Please correct the errors.";
+
+	private sealed class NameModel
+	{
+		public string Name { get; set; } = string.Empty;
+	}
+
+	private sealed class NameValidator : AbstractValidator<NameModel>
+	{
+		public NameValidator()
+		{
+			RuleFor(model => model.Name).NotEmpty().WithMessage("Name is required.")
+				.MustAsync(async (name, token) =>
+				{
+					await Task.Yield();
+					token.ThrowIfCancellationRequested();
+					return !string.Equals(name, "reserved", StringComparison.OrdinalIgnoreCase);
+				}).WithMessage("That name is reserved.");
+		}
+	}
+}

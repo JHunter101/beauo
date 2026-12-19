@@ -1,0 +1,28 @@
+@namespace Beauo.Components
+
+<img class="@ClassNames"
+	 src="@Source"
+	 alt="@Alt"
+	 width="@Size"
+	 height="@Size"
+	 aria-hidden="@AriaHidden" />
+
+@code {
+	[Parameter, EditorRequired] public string Source { get; set; } = string.Empty;
+	[Parameter] public string Alt { get; set; } = string.Empty;
+	[Parameter] public int Size { get; set; } = 24;
+	[Parameter] public CssClass? Class { get; set; }
+
+	private string? AriaHidden => string.IsNullOrWhiteSpace(Alt) ? "true" : null;
+
+	private string ClassNames => new CssClassBuilder()
+		.Add(SystemCssClass.SvgIcon)
+		.Add(Class)
+		.ToString();
+
+	protected override void OnParametersSet()
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(Source);
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Size);
+	}
+}

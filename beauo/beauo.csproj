@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>beauo</AssemblyName>
+    <RootNamespace>Beauo</RootNamespace>
+    <PackageId>beauo</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>JHunter101</Authors>
+    <RepositoryUrl>https://github.com/JHunter101/beauo</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Framework-independent collections, primitives, and services for Beauo backend projects.</Description>
+    <PackageIcon>beauo.core.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../beauo.core.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

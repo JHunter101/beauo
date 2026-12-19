@@ -1,0 +1,253 @@
+using Beauo.Components.Settings;
+using Bunit;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class FormRefactoringTests
+{
+    [TestMethod]
+    public void SelectLabelTargetsOnlyTheSelect()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(x => x.Label, "Fruit")
+            .Add(x => x.Value, "Apple")
+            .Add(x => x.Options, new[] { "Apple" }));
+
+        var label = component.Find("label");
+        var select = component.Find("select");
+        Assert.AreEqual(select.Id, label.GetAttribute("for"));
+        Assert.IsNull(label.QuerySelector("input"));
+        Assert.IsFalse(string.IsNullOrEmpty(select.Id));
+    }
+
+    [TestMethod]
+    public void InputAndCheckboxAcceptStringLabelsAndExplicitIds()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Input> input = context.Render<Input>(parameters => parameters
+            .Add(x => x.Label, "Name").Add(x => x.Id, "person-name"));
+        IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
+            .Add(x => x.Label, "Accept").Add(x => x.Id, "accept"));
+
+        Assert.AreEqual("Name", input.Find("label[for=person-name]").TextContent.Trim());
+        Assert.AreEqual("person-name", input.Find("input").Id);
+        Assert.AreEqual("Accept", checkbox.Find("label[for=accept]").TextContent.Trim());
+        Assert.AreEqual("accept", checkbox.Find("input").Id);
+    }
+
+    [TestMethod]
+    public void RadioOptionsShareANameButSeparateGroupsDoNot()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<RadioGroup<string>> first = context.Render<RadioGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "First")
+            .Add(x => x.Options, new HashSet<string> { "One", "Two" }));
+        IRenderedComponent<RadioGroup<string>> second = context.Render<RadioGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "Second")
+            .Add(x => x.Options, new HashSet<string> { "One" }));
+        var radios = first.FindAll("input[type=radio]");
+        var name = radios[0].GetAttribute("name");
+        Assert.IsFalse(string.IsNullOrEmpty(name));
+        Assert.AreEqual(name, radios[1].GetAttribute("name"));
+        Assert.AreNotEqual(name, second.Find("input").GetAttribute("name"));
+    }
+
+    [TestMethod]
+    public void CheckboxGroupPreservesSelectionComparer()
+    {
+        using var context = new BunitContext();
+        HashSet<string>? updated = null;
+        IRenderedComponent<CheckboxGroup<string>> component = context.Render<CheckboxGroup<string>>(parameters => parameters
+            .Add(x => x.Label, "Options")
+            .Add(x => x.Options, new HashSet<string> { "One", "Two" })
+            .Add(x => x.Values, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "One" })
+            .Add(x => x.ValuesChanged, value => updated = value));
+
+        component.FindAll("input")[1].Change(true);
+
+        Assert.IsNotNull(updated);
+        Assert.IsTrue(updated.Contains("one"));
+        Assert.AreEqual(2, updated.Count);
+    }
+
+    [TestMethod]
+    public void InputNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Input> component = context.Render<Input>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .AddChildContent("Name"));
+
+        component.Find("input").Change("Ada");
+        Assert.AreEqual("Ada", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+
+        messages.Add(field, "Name is invalid.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Name is invalid.");
+    }
+
+    [TestMethod]
+    public void CheckboxNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Accepted);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Checkbox> component = context.Render<Checkbox>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Accepted)
+            .Add(x => x.ValueExpression, () => model.Accepted)
+            .Add(x => x.ValueChanged, value => model.Accepted = value)
+            .AddChildContent("Accept"));
+
+        component.Find("input").Change(true);
+        Assert.IsTrue(model.Accepted);
+        Assert.IsTrue(editContext.IsModified(field));
+        messages.Add(field, "Acceptance required.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Acceptance required.");
+    }
+
+    [TestMethod]
+    public void SelectNotifiesEditContextAndDisplaysFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel { Name = "One" };
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        var messages = new ValidationMessageStore(editContext);
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Choice")
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("select").Change("Two");
+        Assert.AreEqual("Two", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+        messages.Add(field, "Choose another.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("select").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Choose another.");
+    }
+
+    [TestMethod]
+    public void CheckboxGroupNotifiesEditContextForTheSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Items);
+        IRenderedComponent<CheckboxGroup<string>> component = context.Render<CheckboxGroup<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Items")
+            .Add(x => x.Values, model.Items)
+            .Add(x => x.ValuesExpression, () => model.Items)
+            .Add(x => x.ValuesChanged, value => model.Items = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("input").Change(true);
+        Assert.IsTrue(model.Items.Contains("One"));
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose items.");
+        editContext.NotifyValidationStateChanged();
+        StringAssert.Contains(component.Markup, "Choose items.");
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+    }
+
+    [TestMethod]
+    public void MultiSelectNotifiesEditContextForTheSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Items);
+        IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Items")
+            .Add(x => x.Values, model.Items)
+            .Add(x => x.ValuesExpression, () => model.Items)
+            .Add(x => x.ValuesChanged, value => model.Items = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.Find("input[type=checkbox]").Change(true);
+        Assert.IsTrue(model.Items.Contains("One"));
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose items.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Choose items.");
+    }
+
+    [TestMethod]
+    public void RadioGroupNotifiesEditContextForSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel { Name = "One" };
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Name);
+        IRenderedComponent<RadioGroup<string>> component = context.Render<RadioGroup<string>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Label, "Choice")
+            .Add(x => x.Value, model.Name)
+            .Add(x => x.ValueExpression, () => model.Name)
+            .Add(x => x.ValueChanged, value => model.Name = value)
+            .Add(x => x.Options, new[] { "One", "Two" }));
+
+        component.FindAll("input")[1].Change(true);
+        Assert.AreEqual("Two", model.Name);
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Choose another.");
+        editContext.NotifyValidationStateChanged();
+        StringAssert.Contains(component.Markup, "Choose another.");
+        Assert.AreEqual("true", component.Find("fieldset").GetAttribute("aria-invalid"));
+    }
+
+    [TestMethod]
+    public void SwitchNotifiesEditContextForSelection()
+    {
+        using var context = new BunitContext();
+        var model = new FormModel();
+        var editContext = new EditContext(model);
+        var field = FieldIdentifier.Create(() => model.Accepted);
+        IRenderedComponent<Switch> component = context.Render<Switch>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Accepted)
+            .Add(x => x.ValueExpression, () => model.Accepted)
+            .Add(x => x.ValueChanged, value => model.Accepted = value)
+            .AddChildContent("Accept"));
+        component.Find("input").Change(true);
+        Assert.IsTrue(editContext.IsModified(field));
+        var messages = new ValidationMessageStore(editContext);
+        messages.Add(field, "Required.");
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual("true", component.Find("input").GetAttribute("aria-invalid"));
+        StringAssert.Contains(component.Markup, "Required.");
+    }
+
+    private sealed class FormModel
+    {
+        public string Name { get; set; } = "";
+        public bool Accepted { get; set; }
+        public HashSet<string> Items { get; set; } = [];
+    }
+}

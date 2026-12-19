@@ -1,0 +1,34 @@
+@page "/components/layout/resizable-panel"
+@using Beauo.Components
+
+<DocumentationPage Title="ResizablePanel"
+				   Description="Use ResizablePanel as a bounded section within a ResizablePanelGroup.">
+	<ComponentExample Id="resizable-panel-editor"
+					 Title="Bounded editor panel"
+					 Description="Panel sizes are percentages. Set an initial size for every panel in the group, or omit all initial sizes."
+					 Code="@PanelCode">
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private const string PanelCode = """
+		<ResizablePanelGroup Label="Editor workspace">
+			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+				<p>Editor</p>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+				<p>Preview</p>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+		""";
+}

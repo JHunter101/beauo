@@ -1,0 +1,21 @@
+@page "/components/actions/button-group"
+
+<DocumentationPage Title="ButtonGroup" Description="Choose one option from a group of related buttons.">
+	<ComponentExample Id="button-group-example" Title="Single selection" Description="Use the arrow keys or click to select an alignment." Code="@ExampleCode">
+		<ButtonGroup TValue="string" Label="Alignment" Options="_options" @bind-Value="_alignment" />
+		<p role="status">Alignment: @_alignment</p>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _alignment = "Left";
+	private readonly string[] _options = ["Left", "Center", "Right"];
+	private const string ExampleCode = """
+		<ButtonGroup TValue="string" Label="Alignment" Options="options" @bind-Value="alignment" />
+
+		@code {
+			private string alignment = "Left";
+			private readonly string[] options = ["Left", "Center", "Right"];
+		}
+		""";
+}

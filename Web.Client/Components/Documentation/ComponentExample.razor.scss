@@ -1,0 +1,28 @@
+.component-example {
+    border-top: 1px solid var(--docs-line);
+    padding-top: 1.25rem;
+    scroll-margin-top: 1.5rem;
+}
+
+.component-example-header {
+    margin-bottom: 1rem;
+    max-width: 70ch;
+}
+
+    .component-example-header h2 {
+        font-size: 1.45rem;
+        letter-spacing: -0.025em;
+        margin: 0;
+    }
+
+    .component-example-header p {
+        color: var(--docs-muted);
+        margin: 0.35rem 0 0;
+    }
+
+.component-example-demo {
+    background: var(--docs-surface);
+    border-left: 3px solid var(--docs-accent);
+    border-radius: 0.25rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
