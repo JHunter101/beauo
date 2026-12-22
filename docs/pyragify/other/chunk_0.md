@@ -4645,6 +4645,19 @@ Lines: 1-13
 
 ```
 
+<a id="source-5765622e436c69656e742f417373656d626c79496e666f2e6373"></a>
+
+### File: Web.Client/AssemblyInfo.cs
+
+Lines: 1-3
+
+```text
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("beauo.style.Tests")]
+
+```
+
 <a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6465426c6f636b2e72617a6f72"></a>
 
 ### File: Web.Client/Components/Documentation/CodeBlock.razor
@@ -4671,7 +4684,7 @@ Lines: 1-16
 
 ```text
 .component-example-code {
-    margin-top: 0.75rem;
+    margin-top: 0.5rem;
 }
 
     .component-example-code summary {
@@ -4692,7 +4705,7 @@ Lines: 1-16
 
 ### File: Web.Client/Components/Documentation/ComponentExample.razor
 
-Lines: 1-20
+Lines: 1-21
 
 ```text
 <section id="@Id" class="component-example" aria-labelledby="@($"{Id}-heading")">
@@ -4705,15 +4718,16 @@ Lines: 1-20
         @ChildContent
     </div>
 
-    <CodeBlock Code="@Code" />
+    <CodeBlock Code="@DisplayedCode" />
 </section>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private string DisplayedCode => ComponentExampleSource.GetMarkup(Id);
 }
 
 ```
@@ -4722,7 +4736,7 @@ Lines: 1-20
 
 ### File: Web.Client/Components/Documentation/ComponentExample.razor.scss
 
-Lines: 1-28
+Lines: 1-33
 
 ```text
 .component-example {
@@ -4749,10 +4763,306 @@ Lines: 1-28
 
 .component-example-demo {
     background: var(--docs-surface);
-    border-left: 3px solid var(--docs-accent);
-    border-radius: 0.25rem;
-    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid var(--docs-line);
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: clamp(0.75rem, 2vw, 1.25rem);
 }
+```
+
+<a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e744578616d706c65536f757263652e6373"></a>
+
+### File: Web.Client/Components/Documentation/ComponentExampleSource.cs
+
+Lines: 1-281
+
+```text
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Web.Client.Components.Documentation;
+
+internal static class ComponentExampleSource
+{
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> EmbeddedMarkup = new(LoadEmbeddedMarkup);
+    private static readonly Regex IdAttribute = new("(?:^|\\s)Id\\s*=\\s*\"(?<id>[^\"]*)\"", RegexOptions.CultureInvariant);
+
+    internal static string GetMarkup(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        if (!EmbeddedMarkup.Value.TryGetValue(id, out string? markup))
+        {
+            throw new InvalidOperationException($"No component example with Id '{id}' was found in the embedded Razor pages.");
+        }
+
+        return markup;
+    }
+
+    internal static string GetMarkup(IEnumerable<string> pageSources, string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        IReadOnlyDictionary<string, string> examples = CreateMarkupLookup(pageSources);
+        if (!examples.TryGetValue(id, out string? markup))
+        {
+            throw new InvalidOperationException($"No component example with Id '{id}' was found in the supplied Razor pages.");
+        }
+
+        return markup;
+    }
+
+    internal static string ExtractMarkup(string pageSource, string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        string[] matches = ReadExamples(pageSource)
+            .Where(example => string.Equals(example.Id, id, StringComparison.Ordinal))
+            .Select(example => NormalizeMarkup(example.Markup))
+            .ToArray();
+
+        return matches.Length switch
+        {
+            1 => matches[0],
+            0 => throw new InvalidOperationException($"No component example with Id '{id}' was found in the Razor page."),
+            _ => throw new InvalidOperationException($"More than one component example with Id '{id}' was found in the Razor page.")
+        };
+    }
+
+    private static IReadOnlyDictionary<string, string> LoadEmbeddedMarkup()
+    {
+        Assembly assembly = typeof(ComponentExampleSource).Assembly;
+        IEnumerable<string> pageSources = assembly.GetManifestResourceNames()
+            .Where(name => name.Contains(".Pages.", StringComparison.Ordinal)
+                && name.EndsWith(".razor", StringComparison.Ordinal))
+            .Select(name =>
+            {
+                using Stream stream = assembly.GetManifestResourceStream(name)
+                    ?? throw new InvalidOperationException($"Embedded component page '{name}' could not be opened.");
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            });
+
+        return CreateMarkupLookup(pageSources);
+    }
+
+    private static IReadOnlyDictionary<string, string> CreateMarkupLookup(IEnumerable<string> pageSources)
+    {
+        var examples = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string source in pageSources)
+        {
+            foreach ((string id, string markup) in ReadExamples(source)
+                         .Select(example => (example.Id, NormalizeMarkup(example.Markup))))
+            {
+                if (!examples.TryAdd(id, markup))
+                {
+                    throw new InvalidOperationException($"More than one component example with Id '{id}' was found in the Razor pages.");
+                }
+            }
+        }
+
+        return examples;
+    }
+
+    private static IEnumerable<(string Id, string Markup)> ReadExamples(string source)
+    {
+        const string componentTag = "<ComponentExample";
+        const string closingTag = "</ComponentExample>";
+        int position = 0;
+
+        while (TryFindTag(source, componentTag, ref position, out int openingStart, out int openingEnd))
+        {
+            Match idMatch = IdAttribute.Match(source[openingStart..(openingEnd + 1)]);
+            if (!idMatch.Success)
+            {
+                throw new InvalidOperationException("Each component example must declare a literal Id attribute.");
+            }
+
+            string id = idMatch.Groups["id"].Value;
+            if (id.Contains('@') || id.Contains('{') || id.Contains('}'))
+            {
+                throw new InvalidOperationException($"Component example Id '{id}' is dynamic; each ComponentExample must use a literal Id.");
+            }
+
+            int bodyStart = openingEnd + 1;
+            int bodyEnd = FindMatchingClosingTag(source, bodyStart, componentTag, closingTag);
+            if (bodyEnd < 0)
+            {
+                throw new InvalidOperationException($"The component example with Id '{id}' has no closing tag.");
+            }
+
+            yield return (id, source[bodyStart..bodyEnd]);
+            position = bodyEnd + closingTag.Length;
+        }
+    }
+
+    private static int FindMatchingClosingTag(string source, int position, string openingTag, string closingTag)
+    {
+        int depth = 1;
+        while (depth > 0)
+        {
+            int nextOpening = FindTagStart(source, openingTag, position);
+            int nextClosing = FindTagStart(source, closingTag, position);
+            if (nextClosing < 0)
+            {
+                return -1;
+            }
+
+            if (nextOpening >= 0 && nextOpening < nextClosing)
+            {
+                int nestedEnd = FindTagEnd(source, nextOpening);
+                if (nestedEnd < 0)
+                {
+                    return -1;
+                }
+
+                if (source[nestedEnd - 1] != '/')
+                {
+                    depth++;
+                }
+
+                position = nestedEnd + 1;
+                continue;
+            }
+
+            depth--;
+            if (depth == 0)
+            {
+                return nextClosing;
+            }
+
+            int closingEnd = FindTagEnd(source, nextClosing);
+            if (closingEnd < 0)
+            {
+                return -1;
+            }
+
+            position = closingEnd + 1;
+        }
+
+        return -1;
+    }
+
+    private static bool TryFindTag(string source, string tag, ref int position, out int tagStart, out int tagEnd)
+    {
+        tagStart = FindTagStart(source, tag, position);
+        if (tagStart < 0)
+        {
+            tagEnd = -1;
+            return false;
+        }
+
+        tagEnd = FindTagEnd(source, tagStart);
+        if (tagEnd < 0)
+        {
+            throw new InvalidOperationException($"The Razor source contains an unterminated '{tag}' tag.");
+        }
+
+        position = tagEnd + 1;
+        return true;
+    }
+
+    private static int FindTagStart(string source, string tag, int position)
+    {
+        while ((position = source.IndexOf(tag, position, StringComparison.Ordinal)) >= 0)
+        {
+            int nameEnd = position + tag.Length;
+            if (tag.EndsWith('>') || nameEnd == source.Length || char.IsWhiteSpace(source[nameEnd]) || source[nameEnd] is '>' or '/')
+            {
+                return position;
+            }
+
+            position = nameEnd;
+        }
+
+        return -1;
+    }
+
+    private static int FindTagEnd(string source, int tagStart)
+    {
+        char quote = '\0';
+        for (int index = tagStart; index < source.Length; index++)
+        {
+            char current = source[index];
+            if (quote != '\0')
+            {
+                if (current == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (current is '\'' or '"')
+            {
+                quote = current;
+            }
+            else if (current == '>')
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string NormalizeMarkup(string markup)
+    {
+        string[] lines = markup.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
+
+        int first = 0;
+        int last = lines.Length - 1;
+        while (first <= last && string.IsNullOrWhiteSpace(lines[first]))
+        {
+            first++;
+        }
+
+        while (last >= first && string.IsNullOrWhiteSpace(lines[last]))
+        {
+            last--;
+        }
+
+        if (first > last)
+        {
+            return string.Empty;
+        }
+
+        int indentation = lines[first..(last + 1)]
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Min(CountLeadingWhitespace);
+
+        var normalized = new StringBuilder();
+        for (int index = first; index <= last; index++)
+        {
+            if (index > first)
+            {
+                normalized.Append('\n');
+            }
+
+            string line = lines[index];
+            normalized.Append(line.AsSpan(Math.Min(indentation, CountLeadingWhitespace(line))));
+        }
+
+        return normalized.ToString();
+    }
+
+    private static int CountLeadingWhitespace(string line)
+    {
+        int count = 0;
+        while (count < line.Length && char.IsWhiteSpace(line[count]))
+        {
+            count++;
+        }
+
+        return count;
+    }
+}
+
 ```
 
 <a id="source-5765622e436c69656e742f436f6d706f6e656e74732f446f63756d656e746174696f6e2f436f6d706f6e656e7446616d696c79496e6465782e72617a6f72"></a>
@@ -4767,7 +5077,7 @@ Lines: 1-23
 <DocumentationPage Title="@Title" Description="@Description">
 	<section class="docs-content-section">
 		<ul class="docs-link-list">
-			@foreach (var component in Group.Components)
+			@foreach (var component in ComponentNavigation.Examples(Group))
 			{
 				<li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
 			}
@@ -4792,7 +5102,7 @@ Lines: 1-23
 
 ### File: Web.Client/Components/Documentation/ComponentNavigation.cs
 
-Lines: 1-110
+Lines: 1-129
 
 ```text
 namespace Web.Client.Components.Documentation;
@@ -4810,6 +5120,28 @@ public static class ComponentNavigation
 
     public static string ToBaseRelativeHref(string href) => href.TrimStart('/');
 
+    public static IEnumerable<ComponentNavigationItem> Examples(ComponentNavigationGroup group) =>
+        group.Components.Where(component => component.Href is not
+            ("/components/layout/tab" or "/components/layout/timeline-item" or
+             "/components/layout/resizable-panel" or "/components/layout/resizable-handle" or
+             "/components/data/data-table-column" or "/components/typography/inline-list-item" or
+             "/components/core/page-transition-page" or "/components/feedback/toast-item" or
+             "/components/documentation/release"))
+        .Select(component => component.Href switch
+        {
+            "/components/actions/button" => component with { Name = "Button and ButtonGroup" },
+            "/components/forms/checkbox" => component with { Name = "Checkbox and CheckboxGroup" },
+            "/components/core/page-transition" => component with { Name = "PageTransition and pages" },
+            "/components/feedback/toast-host" => component with { Name = "ToastHost and items" },
+            "/components/documentation/release-notes-timeline" => component with { Name = "Release timeline and entries" },
+            "/components/layout/tabs" => component with { Name = "Tabs and Tab" },
+            "/components/layout/timeline" => component with { Name = "Timeline and TimelineItem" },
+            "/components/layout/resizable-panel-group" => component with { Name = "Resizable panels" },
+            "/components/data/data-table" => component with { Name = "DataTable and columns" },
+            "/components/typography/inline-list" => component with { Name = "InlineList and items" },
+            _ => component
+        });
+
     public static IReadOnlyList<ComponentNavigationGroup> Groups { get; } = new[]
     {
         new ComponentNavigationGroup("Core", "/components/core", new[]
@@ -4822,14 +5154,12 @@ public static class ComponentNavigation
         new ComponentNavigationGroup("Actions", "/components/actions", new[]
         {
             new ComponentNavigationItem("Button", "/components/actions/button"),
-            new ComponentNavigationItem("ButtonGroup", "/components/actions/button-group"),
             new ComponentNavigationItem("Link", "/components/actions/link"),
             new ComponentNavigationItem("ToggleButton", "/components/actions/toggle-button")
         }),
         new ComponentNavigationGroup("Forms", "/components/forms", new[]
         {
             new ComponentNavigationItem("Checkbox", "/components/forms/checkbox"),
-            new ComponentNavigationItem("CheckboxGroup", "/components/forms/checkbox-group"),
             new ComponentNavigationItem("Field", "/components/forms/field"),
             new ComponentNavigationItem("Fieldset", "/components/forms/fieldset"),
             new ComponentNavigationItem("FormLabel", "/components/forms/form-label"),
@@ -4843,7 +5173,6 @@ public static class ComponentNavigation
         {
             new ComponentNavigationItem("ActionLog", "/components/feedback/action-log"),
             new ComponentNavigationItem("Alert", "/components/feedback/alert"),
-            new ComponentNavigationItem("AlertDialog", "/components/feedback/alert-dialog"),
             new ComponentNavigationItem("Dialog", "/components/feedback/dialog"),
             new ComponentNavigationItem("Drawer", "/components/feedback/drawer"),
             new ComponentNavigationItem("Loader", "/components/feedback/loader"),
@@ -4948,14 +5277,14 @@ Lines: 1-30
 
 .docs-page-header {
     border-bottom: 1px solid var(--docs-line);
-    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+    margin-bottom: 1.5rem;
     max-width: 70ch;
-    padding-bottom: 1.5rem;
+    padding-bottom: 1rem;
 }
 
     .docs-page-header h1 {
         font-size: clamp(2.25rem, 5vw, 3.75rem);
-        letter-spacing: -0.055em;
+        letter-spacing: -0.035em;
         line-height: 1.08;
         margin: 0;
     }
@@ -4969,7 +5298,7 @@ Lines: 1-30
 
 .docs-page-content {
     display: grid;
-    gap: clamp(2rem, 5vw, 3.5rem);
+    gap: 1.5rem;
 }
 ```
 
@@ -4977,25 +5306,25 @@ Lines: 1-30
 
 ### File: Web.Client/Components/Documentation/Sidebar.razor
 
-Lines: 1-29
+Lines: 1-35
 
 ```text
-<details class="docs-navigation">
-	<summary>Browse documentation</summary>
-	<nav aria-label="Documentation">
+<div class="docs-navigation">
+	<button class="docs-navigation-toggle" type="button" aria-controls="docs-navigation-links" aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleNavigation">Browse documentation</button>
+	<nav id="docs-navigation-links" class="@(_open ? "is-open" : null)" aria-label="Documentation">
 		<div class="docs-nav-group">
 			<NavLink href="./" Match="NavLinkMatch.All">Overview</NavLink>
 			<NavLink href="getting-started">Getting started</NavLink>
-			<NavLink href="components" Match="NavLinkMatch.All">Components</NavLink>
+			<NavLink href="svg-cheat-sheet">SVG icon cheat sheet</NavLink>
 		</div>
 		<div class="docs-nav-group">
 			<span class="docs-nav-heading">Components</span>
 			@foreach (var group in ComponentNavigation.Groups)
 			{
 				<div class="docs-nav-family">
-					<NavLink class="docs-nav-family-heading" href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink>
+					<span class="docs-nav-family-heading">@group.Name</span>
 					<div class="docs-nav-family-items">
-						@foreach (var component in group.Components)
+						@foreach (var component in ComponentNavigation.Examples(group))
 						{
 							<NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink>
 						}
@@ -5008,7 +5337,13 @@ Lines: 1-29
 			<NavLink href="releases">Release history</NavLink>
 		</div>
 	</nav>
-</details>
+</div>
+
+@code {
+	private bool _open;
+
+	private void ToggleNavigation() => _open = !_open;
+}
 
 ```
 
@@ -5016,7 +5351,7 @@ Lines: 1-29
 
 ### File: Web.Client/Components/Documentation/Sidebar.razor.scss
 
-Lines: 1-107
+Lines: 1-111
 
 ```text
 .docs-navigation {
@@ -5025,22 +5360,21 @@ Lines: 1-107
     grid-row: 2;
     height: calc(100vh - 4.5rem);
     overflow-y: auto;
-    padding: 1.25rem 1rem 2rem;
+    padding: 0.75rem 0.75rem 1rem;
     position: sticky;
     top: 0;
+    background: var(--docs-surface);
+    border-right: 1px solid var(--docs-line);
 }
 
-    .docs-navigation > summary {
+    .docs-navigation-toggle {
         display: none;
     }
 
-    .docs-navigation:not([open]) > nav {
-        display: flex;
-    }
-
     .docs-navigation nav {
+        display: flex;
         flex-direction: column;
-        gap: 1.5rem;
+        gap: 1rem;
     }
 
 .docs-nav-group {
@@ -5061,12 +5395,11 @@ Lines: 1-107
     gap: 0.1rem;
 }
 
-.docs-navigation ::deep .docs-nav-family-heading {
+.docs-nav-family-heading {
     color: var(--docs-muted);
     font-size: 0.875rem;
     font-weight: 650;
-    padding-bottom: 0.25rem;
-    padding-top: 0.5rem;
+    padding: 0.5rem 0.75rem 0.25rem;
 }
 
 .docs-navigation ::deep .docs-nav-family-items {
@@ -5076,21 +5409,21 @@ Lines: 1-107
 }
 
 .docs-navigation ::deep a {
-    border-radius: 0.35rem;
+    border-radius: 0;
     color: var(--docs-ink);
     display: block;
     font-size: 0.925rem;
-    padding: 0.48rem 0.75rem;
+    padding: 0.3rem 0.65rem;
     text-decoration: none;
 }
 
     .docs-navigation ::deep a:hover {
-        background: var(--docs-surface);
+        background: var(--docs-hover);
     }
 
     .docs-navigation ::deep a.active {
-        background: rgb(59 130 246 / 12%);
-        box-shadow: inset 3px 0 var(--docs-accent);
+        background: var(--docs-hover);
+        color: var(--docs-accent);
         font-weight: 650;
     }
 
@@ -5098,6 +5431,7 @@ Lines: 1-107
     .docs-navigation {
         background: var(--docs-paper);
         border-bottom: 1px solid var(--docs-line);
+        border-right: 0;
         grid-column: 1;
         grid-row: 2;
         height: auto;
@@ -5107,15 +5441,20 @@ Lines: 1-107
         z-index: 10;
     }
 
-        .docs-navigation > summary {
-            cursor: pointer;
-            display: list-item;
-            font-size: 0.95rem;
-            font-weight: 650;
+        .docs-navigation-toggle {
+            display: block;
+            width: 100%;
             padding: 0.55rem 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 650;
+            text-align: left;
         }
 
-        .docs-navigation:not([open]) > nav {
+        .docs-navigation nav:not(.is-open) {
             display: none;
         }
 
@@ -5132,21 +5471,23 @@ Lines: 1-107
 
 ### File: Web.Client/Layout/MainLayout.razor
 
-Lines: 1-22
+Lines: 1-29
 
 ```text
 @inherits LayoutComponentBase
 @using Beauo.Components.Feedback
 
-<div class="docs-layout">
+<div class="docs-layout" data-theme="@(_darkTheme ? "dark" : null)">
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header class="docs-header">
         <a class="docs-brand" href="./" aria-label="beauo documentation home">
-            <span class="docs-brand-mark">b</span>
+            <img class="docs-brand-mark" src="beauo-transparent.svg" alt="" />
             <span>beauo</span>
         </a>
         <span class="docs-header-label">Documentation</span>
+        <button class="docs-theme-toggle" type="button" aria-label="@(_darkTheme ? "Use light theme" : "Use dark theme")"
+                @onclick="ToggleTheme">@(_darkTheme ? "Light" : "Dark")</button>
     </header>
 
     <Sidebar />
@@ -5154,9 +5495,14 @@ Lines: 1-22
     <main class="docs-main" id="main-content" tabindex="-1">
         @Body
     </main>
+    <ToastHost />
 </div>
 
-<ToastHost />
+@code {
+    private bool _darkTheme;
+
+    private void ToggleTheme() => _darkTheme = !_darkTheme;
+}
 
 ```
 
@@ -5164,14 +5510,16 @@ Lines: 1-22
 
 ### File: Web.Client/Layout/MainLayout.razor.scss
 
-Lines: 1-91
+Lines: 1-103
 
 ```text
 .docs-layout {
     display: grid;
-    grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     min-height: 100vh;
+    background: var(--docs-paper);
+    color: var(--docs-ink);
 }
 
 .docs-header {
@@ -5183,6 +5531,7 @@ Lines: 1-91
     grid-row: 1;
     min-height: 4.5rem;
     padding: 0.75rem 1rem 0.75rem 1.5rem;
+    background: var(--docs-surface);
 }
 
 .docs-brand {
@@ -5197,16 +5546,10 @@ Lines: 1-91
 }
 
 .docs-brand-mark {
-    align-items: center;
-    background: var(--docs-ink);
-    border-radius: 0.55rem 0.55rem 0.55rem 0.15rem;
-    color: var(--docs-paper);
-    display: inline-flex;
-    font-size: 1rem;
-    height: 1.8rem;
-    justify-content: center;
-    letter-spacing: 0;
+    display: block;
     width: 1.8rem;
+    height: 1.8rem;
+    object-fit: contain;
 }
 
 .docs-header-label {
@@ -5216,16 +5559,31 @@ Lines: 1-91
     padding-left: 0.75rem;
 }
 
+.docs-theme-toggle {
+    margin-left: auto;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--docs-line);
+    border-radius: 0;
+    background: var(--docs-paper);
+    color: var(--docs-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.docs-theme-toggle:hover {
+    border-color: var(--docs-accent);
+}
+
 .docs-main {
     grid-column: 2;
     grid-row: 1 / span 2;
     min-width: 0;
-    padding: clamp(1.5rem, 5vw, 4.5rem);
+    padding: clamp(1.25rem, 3vw, 2.5rem);
 }
 
 .skip-link {
     background: var(--docs-ink);
-    border-radius: 0.25rem;
+    border-radius: 0;
     color: var(--docs-paper);
     left: 1rem;
     padding: 0.65rem 0.9rem;
@@ -5264,106 +5622,73 @@ Lines: 1-91
 
 ### File: Web.Client/Pages/ComponentDetails/Actions/Button.razor
 
-Lines: 1-67
+Lines: 1-65
 
 ```text
 @page "/components/actions/button"
+@page "/components/actions/button-group"
 @using Microsoft.AspNetCore.Components.Web
 @using Beauo.Types.Style.Classes
 
-<DocumentationPage Title="Button"
-				   Description="Use Button to trigger an action. Group related states and text-size variants together for comparison.">
+<DocumentationPage Title="Button and ButtonGroup"
+				   Description="Use Button to trigger actions and ButtonGroup when people choose one option from a related set.">
 	<ComponentExample Id="button-variants"
 					  Title="Button variants and sizes"
-					  Description="Standard and thick buttons are active. Disabled and loading examples cannot be activated. The size parameter uses Beauo text-size tokens."
-					  Code="@ButtonCode">
+					  Description="Standard buttons are active. Disabled and loading examples cannot be activated; loading also shows a progress indicator. The size parameter uses Beauo text-size tokens.">
 		<h3>Variants</h3>
-		<div class="demo-variant-set">
+		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Standard" OnClick="RecordButtonClick" />
-			<Button Text="Thick" Thick="true" OnClick="RecordButtonClick" />
+			<Button Text="Destructive" IsDestructive="true" OnClick="RecordButtonClick" />
 			<Button Text="Disabled" IsDisabled="true" OnClick="RecordButtonClick" />
 			<Button Text="Loading" IsLoading="true" OnClick="RecordButtonClick" />
-		</div>
+		</Row>
+		<h3>Icons</h3>
+		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
+			<Button Text="Add item" IconLeft="true" OnClick="RecordButtonClick">
+				<Icon>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+				</Icon>
+			</Button>
+			<Button Text="Continue" OnClick="RecordButtonClick">
+				<Icon>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
+				</Icon>
+			</Button>
+		</Row>
 		<h3>Sizes</h3>
-		<div class="demo-variant-set">
+		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="RecordButtonClick" />
 			<Button Text="Small" Size="TextSizeClass.Small" OnClick="RecordButtonClick" />
 			<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="RecordButtonClick" />
 			<Button Text="Large" Size="TextSizeClass.Large" OnClick="RecordButtonClick" />
 			<Button Text="Huge" Size="TextSizeClass.Huge" OnClick="RecordButtonClick" />
 			<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="RecordButtonClick" />
-		</div>
+		</Row>
 		<p class="demo-status" role="status">@_lastAction</p>
 	</ComponentExample>
 	<ComponentExample Id="button-additional-actions"
 					  Title="Additional actions"
-					  Description="Keep the primary action visible and place related actions in a dropdown."
-					  Code="@AdditionalActionsCode">
+					  Description="Keep the primary action visible and place related actions in a dropdown.">
 		<Button Text="Save" OnClick="@(() => _lastAction = "Saved.")" AdditionalActionsLabel="More save actions">
 			<AdditionalActions>
-				<button type="button" @onclick="@(() => _lastAction = "Saved a copy.")">Save a copy</button>
-				<button type="button" @onclick="@(() => _lastAction = "Saved as draft.")">Save as draft</button>
+				<Button Text="Save a copy" OnClick="@(() => _lastAction = "Saved a copy.")" />
+				<Button Text="Save as draft" OnClick="@(() => _lastAction = "Saved as draft.")" />
 			</AdditionalActions>
 		</Button>
 		<p class="demo-status" role="status">@_lastAction</p>
 	</ComponentExample>
-</DocumentationPage>
-
-@code {
-	private string _lastAction = "No button has been pressed.";
-
-	private const string ButtonCode = """
-		<Button Text="Standard" OnClick="HandleButtonClick" />
-		<Button Text="Thick" Thick="true" OnClick="HandleButtonClick" />
-		<Button Text="Disabled" IsDisabled="true" OnClick="HandleButtonClick" />
-		<Button Text="Loading" IsLoading="true" OnClick="HandleButtonClick" />
-
-		<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="HandleButtonClick" />
-		<Button Text="Medium" Size="TextSizeClass.Medium" OnClick="HandleButtonClick" />
-		<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="HandleButtonClick" />
-		""";
-
-	private const string AdditionalActionsCode = """
-		<Button Text="Save" OnClick="Save" AdditionalActionsLabel="More save actions">
-			<AdditionalActions>
-				<button type="button" @onclick="SaveCopy">Save a copy</button>
-				<button type="button" @onclick="SaveDraft">Save as draft</button>
-			</AdditionalActions>
-		</Button>
-		""";
-
-	private void RecordButtonClick(MouseEventArgs _) => _lastAction = "Button activated.";
-}
-
-```
-
-<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f416374696f6e732f427574746f6e47726f75702e72617a6f72"></a>
-
-### File: Web.Client/Pages/ComponentDetails/Actions/ButtonGroup.razor
-
-Lines: 1-21
-
-```text
-@page "/components/actions/button-group"
-
-<DocumentationPage Title="ButtonGroup" Description="Choose one option from a group of related buttons.">
-	<ComponentExample Id="button-group-example" Title="Single selection" Description="Use the arrow keys or click to select an alignment." Code="@ExampleCode">
-		<ButtonGroup TValue="string" Label="Alignment" Options="_options" @bind-Value="_alignment" />
+	<ComponentExample Id="button-group-example" Title="Single selection" Description="Use the arrow keys or click to select an alignment.">
+		<ButtonGroup TValue="string" Label="Alignment" Options="_alignmentOptions" @bind-Value="_alignment" />
 		<p role="status">Alignment: @_alignment</p>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
+	private string _lastAction = "No button has been pressed.";
 	private string _alignment = "Left";
-	private readonly string[] _options = ["Left", "Center", "Right"];
-	private const string ExampleCode = """
-		<ButtonGroup TValue="string" Label="Alignment" Options="options" @bind-Value="alignment" />
+	private readonly string[] _alignmentOptions = ["Left", "Center", "Right"];
 
-		@code {
-			private string alignment = "Left";
-			private readonly string[] options = ["Left", "Center", "Right"];
-		}
-		""";
+	private void RecordButtonClick(MouseEventArgs _) => _lastAction = "Button activated.";
 }
 
 ```
@@ -5372,7 +5697,7 @@ Lines: 1-21
 
 ### File: Web.Client/Pages/ComponentDetails/Actions/Link.razor
 
-Lines: 1-24
+Lines: 1-18
 
 ```text
 @page "/components/actions/link"
@@ -5381,23 +5706,17 @@ Lines: 1-24
 				   Description="Use Link for navigation. Use AsButton when a navigation link should receive button styling without losing link semantics.">
 	<ComponentExample Id="link-variants"
 					  Title="Link variants"
-					  Description="The examples navigate within the documentation site. Disabled links remain unavailable for interaction."
-					  Code="@LinkCode">
+					  Description="The examples navigate within the documentation site. Disabled links remain unavailable for interaction.">
 		<h3>Navigation variants</h3>
 		<div class="demo-variant-set">
 			<Link Href="/getting-started" Text="Read getting started" />
-			<Link Href="/components" Text="Browse components" AsButton="true" />
+			<Link Href="/components/actions" Text="Browse actions" AsButton="true" />
 			<Link Href="/getting-started" Text="Unavailable link" IsDisabled="true" />
 		</div>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string LinkCode = """
-		<Link Href="/getting-started" Text="Read getting started" />
-		<Link Href="/components" Text="Browse components" AsButton="true" />
-		<Link Href="/getting-started" Text="Unavailable link" IsDisabled="true" />
-		""";
 }
 
 ```
@@ -5406,13 +5725,13 @@ Lines: 1-24
 
 ### File: Web.Client/Pages/ComponentDetails/Actions/ToggleButton.razor
 
-Lines: 1-19
+Lines: 1-15
 
 ```text
 @page "/components/actions/toggle-button"
 
 <DocumentationPage Title="ToggleButton" Description="Use a toggle button for an independent pressed or unpressed action.">
-	<ComponentExample Id="toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state." Code="@ExampleCode">
+	<ComponentExample Id="toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state.">
 		<div class="demo-variant-set">
 			<ToggleButton Text="Bold" @bind-Value="_bold" />
 			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
@@ -5423,10 +5742,6 @@ Lines: 1-19
 
 @code {
 	private bool _bold;
-	private const string ExampleCode = """
-		<ToggleButton Text="Bold" @bind-Value="bold" />
-		<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
-		""";
 }
 
 ```
@@ -5435,7 +5750,7 @@ Lines: 1-19
 
 ### File: Web.Client/Pages/ComponentDetails/Animation/FlipWrapper.razor
 
-Lines: 1-34
+Lines: 1-25
 
 ```text
 @page "/components/animation/flip-wrapper"
@@ -5446,8 +5761,7 @@ Lines: 1-34
 				   Description="Use FlipWrapper to replay a flip animation when its AnimationToken changes.">
 	<ComponentExample Id="flip-wrapper-replay"
 					 Title="Replay on demand"
-					 Description="The initial token does not animate on page load. Activate Replay flip to change the token; the wrapper also honors the reduced-motion preference."
-					 Code="@FlipCode">
+					 Description="The initial token does not animate on page load. Activate Replay flip to change the token; the wrapper also honors the reduced-motion preference.">
 		<div class="demo-animation-row">
 			<FlipWrapper AnimationToken="@_animationToken" Duration="@TimeSpan.FromMilliseconds(500)">
 				<div class="demo-animation-card">Flip example</div>
@@ -5461,14 +5775,6 @@ Lines: 1-34
 @code {
 	private int _animationToken;
 
-	private const string FlipCode = """
-		<FlipWrapper AnimationToken="@animationToken"
-					 Duration="@TimeSpan.FromMilliseconds(500)">
-			<div>Flip example</div>
-		</FlipWrapper>
-
-		<Button Text="Replay flip" OnClick="ReplayFlip" />
-		""";
 
 	private void ReplayFlip(MouseEventArgs _) => _animationToken++;
 }
@@ -5479,7 +5785,7 @@ Lines: 1-34
 
 ### File: Web.Client/Pages/ComponentDetails/Animation/ShakeWrapper.razor
 
-Lines: 1-39
+Lines: 1-28
 
 ```text
 @page "/components/animation/shake-wrapper"
@@ -5490,8 +5796,7 @@ Lines: 1-39
 				   Description="Use ShakeWrapper to replay a shake animation when its AnimationToken changes.">
 	<ComponentExample Id="shake-wrapper-replay"
 					 Title="Replay with stagger"
-					 Description="The initial token does not animate on page load. Change the token to replay the animation; Index and Stagger can offset multiple wrappers."
-					 Code="@ShakeCode">
+					 Description="The initial token does not animate on page load. Change the token to replay the animation; Index and Stagger can offset multiple wrappers.">
 		<div class="demo-animation-row">
 			<ShakeWrapper AnimationToken="@_animationToken"
 						  Duration="@TimeSpan.FromMilliseconds(500)"
@@ -5508,16 +5813,6 @@ Lines: 1-39
 @code {
 	private int _animationToken;
 
-	private const string ShakeCode = """
-		<ShakeWrapper AnimationToken="@animationToken"
-					  Duration="@TimeSpan.FromMilliseconds(500)"
-					  Stagger="@TimeSpan.FromMilliseconds(80)"
-					  Index="1">
-			<div>Shake example</div>
-		</ShakeWrapper>
-
-		<Button Text="Replay shake" OnClick="ReplayShake" />
-		""";
 
 	private void ReplayShake(MouseEventArgs _) => _animationToken++;
 }
@@ -5528,7 +5823,7 @@ Lines: 1-39
 
 ### File: Web.Client/Pages/ComponentDetails/Core/BeauoPage.razor
 
-Lines: 1-41
+Lines: 1-27
 
 ```text
 @page "/components/core/beauo-page"
@@ -5538,8 +5833,7 @@ Lines: 1-41
 				   Description="Wrap page content in Beauo's page container. Set NoScroll when the page itself owns scrolling.">
 	<ComponentExample Id="beauo-page-example"
 					  Title="Page content"
-					  Description="BeauoPage renders its child content inside the library's page container."
-					  Code="@PageCode">
+					  Description="BeauoPage renders its child content inside the library's page container.">
 		<BeauoPage>
 			<h2>Account overview</h2>
 			<p>This content is rendered inside the Beauo page container.</p>
@@ -5548,8 +5842,7 @@ Lines: 1-41
 
 	<ComponentExample Id="beauo-page-no-scroll"
 					  Title="Page-managed scrolling"
-					  Description="Set NoScroll when a page transition viewport or another parent owns scrolling."
-					  Code="@NoScrollCode">
+					  Description="Set NoScroll when a page transition viewport or another parent owns scrolling.">
 		<BeauoPage NoScroll="true">
 			<h2>Transition panel</h2>
 			<p>The containing view manages scrolling.</p>
@@ -5558,19 +5851,7 @@ Lines: 1-41
 </DocumentationPage>
 
 @code {
-	private const string PageCode = """
-		<BeauoPage>
-			<h2>Account overview</h2>
-			<p>Page content</p>
-		</BeauoPage>
-		""";
 
-	private const string NoScrollCode = """
-		<BeauoPage NoScroll="true">
-			<h2>Transition panel</h2>
-			<p>The containing view manages scrolling.</p>
-		</BeauoPage>
-		""";
 }
 
 ```
@@ -5579,7 +5860,7 @@ Lines: 1-41
 
 ### File: Web.Client/Pages/ComponentDetails/Core/BeauoPageNotFound.razor
 
-Lines: 1-20
+Lines: 1-16
 
 ```text
 @page "/components/core/beauo-page-not-found"
@@ -5589,8 +5870,7 @@ Lines: 1-20
 				   Description="Render Beauo's not-found view when an application route cannot be resolved.">
 	<ComponentExample Id="not-found-view"
 					  Title="Not-found view"
-					  Description="The view includes a 404 heading, recovery guidance, and a home link. Use it as the router's not-found content."
-					  Code="@NotFoundCode">
+					  Description="The view includes a 404 heading, recovery guidance, and a home link. Use it as the router's not-found content.">
 		<div class="demo-not-found">
 			<BeauoPageNotFound />
 		</div>
@@ -5598,9 +5878,6 @@ Lines: 1-20
 </DocumentationPage>
 
 @code {
-	private const string NotFoundCode = """
-		<BeauoPageNotFound />
-		""";
 }
 
 ```
@@ -5609,7 +5886,7 @@ Lines: 1-20
 
 ### File: Web.Client/Pages/ComponentDetails/Core/PageTransition.razor
 
-Lines: 1-57
+Lines: 1-44
 
 ```text
 @page "/components/core/page-transition"
@@ -5620,8 +5897,7 @@ Lines: 1-57
 				   Description="Keep keyed pages mounted during navigation so the outgoing page can complete its exit transition.">
 	<ComponentExample Id="transition-panels"
 					  Title="PageTransition and PageTransitionPage"
-					  Description="Choose the active enum key. PageTransitionPage components must be nested inside the matching PageTransition; the outgoing panel remains for its exit animation."
-					  Code="@TransitionCode">
+					  Description="Choose the active enum key. PageTransitionPage components must be nested inside the matching PageTransition; the outgoing panel remains for its exit animation.">
 		<h3>Transition controls</h3>
 		<div class="demo-variant-set">
 			<Button Text="Show overview" OnClick="ShowOverview" />
@@ -5647,18 +5923,6 @@ Lines: 1-57
 @code {
 	private TransitionPanel _activePanel = TransitionPanel.Overview;
 
-	private const string TransitionCode = """
-		<PageTransition ActiveKey="@activePanel">
-			<PageTransitionPage Key="@TransitionPanel.Overview">
-				<h2>Overview panel</h2>
-			</PageTransitionPage>
-			<PageTransitionPage Key="@TransitionPanel.Details">
-				<h2>Details panel</h2>
-			</PageTransitionPage>
-		</PageTransition>
-
-		<Button Text="Show details" OnClick="ShowDetails" />
-		""";
 
 	private void ShowOverview(MouseEventArgs _) => _activePanel = TransitionPanel.Overview;
 	private void ShowDetails(MouseEventArgs _) => _activePanel = TransitionPanel.Details;
@@ -5676,7 +5940,7 @@ Lines: 1-57
 
 ### File: Web.Client/Pages/ComponentDetails/Core/PageTransitionPage.razor
 
-Lines: 1-55
+Lines: 1-44
 
 ```text
 @page "/components/core/page-transition-page"
@@ -5687,8 +5951,7 @@ Lines: 1-55
 				   Description="Use each keyed panel as a child of a matching PageTransition component.">
 	<ComponentExample Id="transition-page-composition"
 					  Title="A keyed transition panel"
-					  Description="PageTransitionPage requires a parent PageTransition with the same enum key type. Give each panel a unique Key; HideExiting removes outgoing content immediately."
-					  Code="@TransitionPageCode">
+					  Description="PageTransitionPage requires a parent PageTransition with the same enum key type. Give each panel a unique Key; HideExiting removes outgoing content immediately.">
 		<h3>Panel controls</h3>
 		<div class="demo-variant-set">
 			<Button Text="Show first panel" OnClick="ShowFirst" />
@@ -5714,16 +5977,6 @@ Lines: 1-55
 @code {
 	private Panel _activePanel = Panel.First;
 
-	private const string TransitionPageCode = """
-		<PageTransition ActiveKey="@activePanel">
-			<PageTransitionPage Key="@Panel.First">
-				<h2>First keyed panel</h2>
-			</PageTransitionPage>
-			<PageTransitionPage Key="@Panel.Second" HideExiting="true">
-				<h2>Second keyed panel</h2>
-			</PageTransitionPage>
-		</PageTransition>
-		""";
 
 	private void ShowFirst(MouseEventArgs _) => _activePanel = Panel.First;
 	private void ShowSecond(MouseEventArgs _) => _activePanel = Panel.Second;
@@ -5741,7 +5994,7 @@ Lines: 1-55
 
 ### File: Web.Client/Pages/ComponentDetails/Data/DataTable.razor
 
-Lines: 1-83
+Lines: 1-78
 
 ```text
 @page "/components/data/data-table"
@@ -5749,11 +6002,19 @@ Lines: 1-83
 @using Microsoft.AspNetCore.Components.Web
 
 <DocumentationPage Title="DataTable"
-				   Description="Use DataTable for typed rows, sortable columns, custom cells, selection, and empty states.">
+				   Description="Use DataTable for typed rows, sortable columns, search, custom cells, selection, and empty states.">
+	<ComponentExample Id="data-table-basic"
+					 Title="Property columns"
+					 Description="Rows are striped by default. Property columns infer their headers and item type; enable sorting when needed.">
+		<DataTable Items="_people">
+			<DataTableColumn Property="@(person => person.Name)" Sortable="true" />
+			<DataTableColumn Property="@(person => person.Role)" />
+			<DataTableColumn Property="@(person => person.Status)" />
+		</DataTable>
+	</ComponentExample>
 	<ComponentExample Id="data-table-team"
 					 Title="Team directory"
-					 Description="Sort the Name column, select rows, or reset the selection. Pagination and filtering can be composed outside the table."
-					 Code="@DataTableCode">
+					 Description="Open a column filter to choose values; search narrows the available choices and filters from different columns combine. Selecting no values leaves that column unfiltered. Select all rows affects visible rows while preserving hidden selections. Custom cells can supply SearchSelector; otherwise Field, Property, or SortSelector provides the filter value.">
 		<DataTable TItem="Person"
 				   Items="_people"
 				   SelectionMode="DataTableSelectionMode.Multiple"
@@ -5766,10 +6027,12 @@ Lines: 1-83
 								 Header="Name"
 								 SortKey="name"
 								 SortSelector="@(person => person.Name)"
-								 Sortable="true" />
+								 Sortable="true"
+								 Searchable="true" />
 				<DataTableColumn TItem="Person"
 								 Header="Role"
-								 SortSelector="@(person => person.Role)">
+								 SortSelector="@(person => person.Role)"
+								 Searchable="true">
 					<CellTemplate Context="person">
 						<strong>@person.Role</strong>
 					</CellTemplate>
@@ -5777,7 +6040,8 @@ Lines: 1-83
 				<DataTableColumn TItem="Person"
 								 Header="Status"
 								 SortSelector="@(person => person.Status)"
-								 Sortable="true">
+								 Sortable="true"
+								 Searchable="true">
 					<CellTemplate Context="person">
 						<span>@person.Status</span>
 					</CellTemplate>
@@ -5790,6 +6054,7 @@ Lines: 1-83
 		<p role="status">Selected: @_selected.Count</p>
 		<Button Text="Clear selection" OnClick="ClearSelection" />
 	</ComponentExample>
+	<p>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. SearchLabel on a column overrides its search input label.</p>
 </DocumentationPage>
 
 @code {
@@ -5803,23 +6068,6 @@ Lines: 1-83
 	private IReadOnlyCollection<Person> _selected = Array.Empty<Person>();
 	private DataTableSortState? _sort;
 
-	private const string DataTableCode = """
-		<DataTable TItem="Person"
-				   Items="people"
-				   SelectionMode="DataTableSelectionMode.Multiple"
-				   SelectedItems="selected"
-				   SelectedItemsChanged="OnSelectedChanged"
-				   Sort="sort"
-				   SortChanged="OnSortChanged">
-			<Columns>
-				<DataTableColumn TItem="Person"
-								 Header="Name"
-								 SortKey="name"
-								 SortSelector="@(person => person.Name)"
-								 Sortable="true" />
-			</Columns>
-		</DataTable>
-		""";
 
 	private void OnSelectedChanged(IReadOnlyCollection<Person> selected) => _selected = selected;
 	private void OnSortChanged(DataTableSortState? sort) => _sort = sort;
@@ -5834,7 +6082,7 @@ Lines: 1-83
 
 ### File: Web.Client/Pages/ComponentDetails/Data/DataTableColumn.razor
 
-Lines: 1-53
+Lines: 1-37
 
 ```text
 @page "/components/data/data-table-column"
@@ -5844,8 +6092,7 @@ Lines: 1-53
 				   Description="Define typed headers, cell values, sorting behavior, and custom cell content for DataTable.">
 	<ComponentExample Id="data-table-column-example"
 					  Title="Typed and sortable columns"
-					  Description="DataTableColumn components belong inside the Columns fragment of DataTable. Use Field for a value or CellTemplate for custom markup."
-					  Code="@ColumnCode">
+					  Description="Use Property to infer a header and display value, Field for a value selector, or CellTemplate for custom markup. Set Header explicitly for calculated expressions. Enable Searchable on a column and use SearchSelector to supply searchable text for a custom cell. SearchLabel can customize its accessible label.">
 		<DataTable TItem="TeamMember" Items="_members">
 			<Columns>
 				<DataTableColumn TItem="TeamMember"
@@ -5872,21 +6119,6 @@ Lines: 1-53
 		new("Grace Hopper", "Technical lead")
 	];
 
-	private const string ColumnCode = """
-		<DataTable TItem="TeamMember" Items="members">
-			<Columns>
-				<DataTableColumn TItem="TeamMember"
-								 Header="Name"
-								 SortSelector="@(member => member.Name)"
-								 Sortable="true" />
-				<DataTableColumn TItem="TeamMember" Header="Role">
-					<CellTemplate Context="member">
-						<strong>@member.Role</strong>
-					</CellTemplate>
-				</DataTableColumn>
-			</Columns>
-		</DataTable>
-		""";
 
 	private sealed record TeamMember(string Name, string Role);
 }
@@ -5897,7 +6129,7 @@ Lines: 1-53
 
 ### File: Web.Client/Pages/ComponentDetails/Documentation/Release.razor
 
-Lines: 1-39
+Lines: 1-25
 
 ```text
 @page "/components/documentation/release"
@@ -5907,8 +6139,7 @@ Lines: 1-39
 				   Description="Describe one release with a version, date, summary, and only the change sections that apply.">
 	<ComponentExample Id="release-component-example"
 					  Title="The initial release"
-					  Description="Release records can be shown inside a ReleaseNotesTimeline. The version, date, and overview match the recorded release history."
-					  Code="@ReleaseCode">
+					  Description="Release records can be shown inside a ReleaseNotesTimeline. The version, date, and overview match the recorded release history.">
 		<ReleaseNotesTimeline>
 			<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
 				<Overview>
@@ -5925,19 +6156,6 @@ Lines: 1-39
 </DocumentationPage>
 
 @code {
-	private const string ReleaseCode = """
-		<Release Major="0" Minor="1" Patch="0"
-				 Date="@(new DateOnly(2026, 7, 19))"
-				 Tags="@([ReleaseTag.Initial])">
-			<Overview>
-				Initial beta release of beauo with the first collection of reusable Blazor UI components,
-				layout primitives, styling utilities, and documentation components.
-			</Overview>
-			<New>
-				<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
-			</New>
-		</Release>
-		""";
 }
 
 ```
@@ -5946,7 +6164,7 @@ Lines: 1-39
 
 ### File: Web.Client/Pages/ComponentDetails/Documentation/ReleaseNotesTimeline.razor
 
-Lines: 1-40
+Lines: 1-24
 
 ```text
 @page "/components/documentation/release-notes-timeline"
@@ -5956,8 +6174,7 @@ Lines: 1-40
 				   Description="Wrap a sequence of Release entries in the titled release-history timeline.">
 	<ComponentExample Id="release-notes-timeline-example"
 					  Title="A release history"
-					  Description="Compose the timeline with one Release for each recorded version. This example uses the initial beauo release."
-					  Code="@TimelineCode">
+					  Description="Compose the timeline with one Release for each recorded version. This example uses the initial beauo release.">
 		<ReleaseNotesTimeline>
 			<Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
 				<Overview>
@@ -5973,21 +6190,6 @@ Lines: 1-40
 </DocumentationPage>
 
 @code {
-	private const string TimelineCode = """
-		<ReleaseNotesTimeline>
-			<Release Major="0" Minor="1" Patch="0"
-					 Date="@(new DateOnly(2026, 7, 19))"
-					 Tags="@([ReleaseTag.Initial])">
-				<Overview>
-					Initial beta release of beauo with the first collection of reusable Blazor UI components,
-					layout primitives, styling utilities, and documentation components.
-				</Overview>
-				<New>
-					<p>Added page, structure, inline, action, settings, documentation, and animation components. Introduced reusable shape components and styling primitives.</p>
-				</New>
-			</Release>
-		</ReleaseNotesTimeline>
-		""";
 }
 
 ```
@@ -5996,7 +6198,7 @@ Lines: 1-40
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/ActionLog.razor
 
-Lines: 1-50
+Lines: 1-38
 
 ```text
 @page "/components/feedback/action-log"
@@ -6009,8 +6211,7 @@ Lines: 1-50
 				   Description="Use ActionLog to display recent events collected from connected action sources.">
 	<ComponentExample Id="action-log-events"
 					 Title="Connected action history"
-					 Description="Connect a SessionActionLog to an IActionSource. This example connects on initialization, records only user-triggered actions, and disposes the log with the page."
-					 Code="@ActionLogCode">
+					 Description="Connect a SessionActionLog to an IActionSource. This example connects on initialization, records only user-triggered actions, and disposes the log with the page.">
 		<h3>History controls</h3>
 		<div class="demo-variant-set">
 			<Button Text="Record player action" OnClick="RecordAttack" />
@@ -6025,17 +6226,6 @@ Lines: 1-50
 	private readonly SessionActionLog _history = new();
 	private readonly ActionReporter _actions = new();
 
-	private const string ActionLogCode = """
-		private readonly SessionActionLog history = new();
-		private readonly ActionReporter actions = new();
-
-		protected override void OnInitialized() => history.Connect(actions);
-
-		private void RecordAction()
-			=> actions.Report("Attack", "The player attacked the goblin.");
-
-		<ActionLog Log="history" />
-		""";
 
 	protected override void OnInitialized() => _history.Connect(_actions);
 
@@ -6056,7 +6246,7 @@ Lines: 1-50
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Alert.razor
 
-Lines: 1-36
+Lines: 1-27
 
 ```text
 @page "/components/feedback/alert"
@@ -6066,8 +6256,7 @@ Lines: 1-36
                    Description="Present persistent feedback in page content with severity, optional title, and optional dismissal.">
     <ComponentExample Id="alert-variants"
                       Title="Severity variants"
-                      Description="Use information for neutral context, success for completed actions, warning for caution, and error for failures."
-                      Code="@AlertCode">
+                      Description="Use information for neutral context, success for completed actions, warning for caution, and error for failures.">
         <div class="demo-variant-set">
             <Alert Severity="ToastSeverity.Information" Title="Information">
                 <p>The maintenance window begins tonight at 10 PM.</p>
@@ -6086,65 +6275,6 @@ Lines: 1-36
 </DocumentationPage>
 
 @code {
-    private const string AlertCode = """
-        <Alert Severity="ToastSeverity.Warning"
-               Title="Review required"
-               Dismissible="true"
-               OnDismiss="HandleDismiss">
-            <p>Complete the remaining fields before publishing.</p>
-        </Alert>
-        """;
-}
-
-```
-
-<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466565646261636b2f416c6572744469616c6f672e72617a6f72"></a>
-
-### File: Web.Client/Pages/ComponentDetails/Feedback/AlertDialog.razor
-
-Lines: 1-41
-
-```text
-@page "/components/feedback/alert-dialog"
-@using Beauo.Components.Feedback
-
-<DocumentationPage Title="AlertDialog"
-				   Description="Ask for explicit confirmation before completing a consequential or destructive action.">
-	<ComponentExample Id="alert-dialog-example"
-					  Title="Confirm a destructive action"
-					  Description="Provide a clear title, consequence, and action labels. IsDestructive marks the confirmation as destructive."
-					  Code="@AlertDialogCode">
-		<Button Text="Delete project" OnClick="OpenDialog" />
-		<AlertDialog Open="_isOpen"
-					 OpenChanged="SetOpen"
-					 Title="Delete project?"
-					 Description="This action cannot be undone."
-					 ConfirmText="Delete"
-					 IsDestructive="true"
-					 OnCancel="CancelDelete"
-					 OnConfirm="ConfirmDelete" />
-		<p class="demo-status" role="status">@_status</p>
-	</ComponentExample>
-</DocumentationPage>
-
-@code {
-	private bool _isOpen;
-	private string _status = "No project action taken.";
-
-	private void OpenDialog(MouseEventArgs _) => _isOpen = true;
-	private void SetOpen(bool open) => _isOpen = open;
-	private void CancelDelete() => _status = "Project deletion canceled.";
-	private void ConfirmDelete() => _status = "Project deletion confirmed.";
-
-	private const string AlertDialogCode = """
-		<AlertDialog Open="_isOpen"
-					 OpenChanged="SetOpen"
-					 Title="Delete project?"
-					 Description="This action cannot be undone."
-					 ConfirmText="Delete"
-					 IsDestructive="true"
-					 OnConfirm="DeleteProject" />
-		""";
 }
 
 ```
@@ -6153,7 +6283,7 @@ Lines: 1-41
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Dialog.razor
 
-Lines: 1-43
+Lines: 1-34
 
 ```text
 @page "/components/feedback/dialog"
@@ -6163,8 +6293,7 @@ Lines: 1-43
                    Description="Present flexible modal content with a title, body, and optional footer.">
     <ComponentExample Id="dialog-example"
                       Title="Edit a profile"
-                      Description="Control the open state from the parent and provide optional footer actions."
-                      Code="@DialogCode">
+                      Description="Control the open state from the parent and provide optional footer actions.">
         <Button Text="Open dialog" OnClick="OpenDialog" />
         <Dialog Open="_dialogOpen"
                 OpenChanged="SetDialogOpen"
@@ -6190,14 +6319,6 @@ Lines: 1-43
     private void CloseDialog(MouseEventArgs _) => _dialogOpen = false;
     private void SetDialogOpen(bool open) => _dialogOpen = open;
 
-    private const string DialogCode = """
-        <Dialog Open="_dialogOpen"
-                OpenChanged="SetDialogOpen"
-                Title="Edit profile"
-                FooterContent="@DialogFooter">
-            <p>Update your display name and notification preferences.</p>
-        </Dialog>
-        """;
 }
 
 ```
@@ -6206,7 +6327,7 @@ Lines: 1-43
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Drawer.razor
 
-Lines: 1-45
+Lines: 1-36
 
 ```text
 @page "/components/feedback/drawer"
@@ -6216,8 +6337,7 @@ Lines: 1-45
 				   Description="Present contextual tools or settings in a panel that enters from a chosen edge of the screen.">
 	<ComponentExample Id="drawer-placement-example"
 					  Title="Choose a drawer placement"
-					  Description="Set Placement to Left, Right, Top, or Bottom. The open state remains controlled by the parent."
-					  Code="@DrawerCode">
+					  Description="Set Placement to Left, Right, Top, or Bottom. The open state remains controlled by the parent.">
 		<h3>Drawer placements</h3>
 		<div class="demo-variant-set">
 			<Button Text="Open left drawer" OnClick="OpenLeftDrawer" />
@@ -6245,14 +6365,6 @@ Lines: 1-45
 	}
 	private void SetOpen(bool open) => _isOpen = open;
 
-	private const string DrawerCode = """
-		<Drawer Open="_isOpen"
-				OpenChanged="SetOpen"
-				Title="Filters"
-				Placement="DrawerPlacement.Left">
-			<p>Choose the filters to apply.</p>
-		</Drawer>
-		""";
 }
 
 ```
@@ -6261,7 +6373,7 @@ Lines: 1-45
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Loader.razor
 
-Lines: 1-42
+Lines: 1-31
 
 ```text
 @page "/components/feedback/loader"
@@ -6271,8 +6383,7 @@ Lines: 1-42
 				   Description="Use Loader to render a loading fragment until its required value is available.">
 	<ComponentExample Id="loader-states"
 					 Title="Loading and ready states"
-					 Description="The initial value is null, so LoadingContent renders. Load a sample report to render ChildContent, or reset to the loading state."
-					 Code="@LoaderCode">
+					 Description="The initial value is null, so LoadingContent renders. Load a sample report to render ChildContent, or reset to the loading state.">
 		<h3>Loader states</h3>
 		<div class="demo-variant-set">
 			<Button Text="Load sample report" OnClick="LoadReport" />
@@ -6292,16 +6403,6 @@ Lines: 1-42
 @code {
 	private string? _report;
 
-	private const string LoaderCode = """
-		<Loader T="string" Value="@report">
-			<LoadingContent>
-				<p>Waiting for a report.</p>
-			</LoadingContent>
-			<ChildContent Context="report">
-				<p>Loaded report: @report</p>
-			</ChildContent>
-		</Loader>
-		""";
 
 	private void LoadReport(MouseEventArgs _) => _report = "Today's service is available.";
 	private void ResetLoader(MouseEventArgs _) => _report = null;
@@ -6313,7 +6414,7 @@ Lines: 1-42
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/ProgressIndicator.razor
 
-Lines: 1-32
+Lines: 1-20
 
 ```text
 @page "/components/feedback/progress-indicator"
@@ -6323,30 +6424,18 @@ Lines: 1-32
                    Description="Show a known percentage as a bar or indicate unknown-duration work with a circle.">
     <ComponentExample Id="progress-linear"
                       Title="Known progress"
-                      Description="Provide a label and a finite percentage from 0 to 100. The bar updates when the value changes."
-                      Code="@LinearCode">
+                      Description="Provide a label and a finite percentage from 0 to 100. The bar updates when the value changes.">
         <ProgressIndicator Label="Uploading report" Value="42" />
     </ComponentExample>
     <ComponentExample Id="progress-circular"
                       Title="Indeterminate loading"
-                      Description="Use the circular variant when the duration is unknown. Do not supply a value. Animation stops when reduced motion is requested."
-                      Code="@CircularCode">
+                      Description="Use the circular variant when the duration is unknown. Do not supply a value. Animation stops when reduced motion is requested.">
         <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
     </ComponentExample>
 </DocumentationPage>
 
 @code {
-    private const string LinearCode = """
-        @using Beauo.Components.Feedback
 
-        <ProgressIndicator Label="Uploading report" Value="42" />
-        """;
-
-    private const string CircularCode = """
-        @using Beauo.Components.Feedback
-
-        <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
-        """;
 }
 
 ```
@@ -6355,7 +6444,7 @@ Lines: 1-32
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/ToastHost.razor
 
-Lines: 1-39
+Lines: 1-42
 
 ```text
 @page "/components/feedback/toast-host"
@@ -6367,13 +6456,13 @@ Lines: 1-39
 				   Description="Use one shared ToastHost to place, announce, and dismiss notifications across the application.">
 	<ComponentExample Id="toast-host-shared"
 					 Title="Shared notification host"
-					 Description="The documentation shell renders one shared host in MainLayout. These controls send notifications to it; this page does not create a second host."
-					 Code="@ToastHostCode">
+					 Description="The documentation shell renders one shared host in MainLayout. These controls send notifications to it; this page does not create a second host.">
 		<h3>Show a notification in the shared host</h3>
-		<div class="demo-variant-set">
+		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Show timed notification" OnClick="ShowTimed" />
+			<Button Text="Show persistent notification" OnClick="ShowPersistent" />
 			<Button Text="Clear notifications" OnClick="ClearToasts" />
-		</div>
+		</Row>
 		<p role="status">@_status</p>
 	</ComponentExample>
 </DocumentationPage>
@@ -6381,9 +6470,12 @@ Lines: 1-39
 @code {
 	private string _status = "No notifications are active.";
 
-	private const string ToastHostCode = """
-		<ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
-		""";
+
+	private void ShowPersistent(MouseEventArgs _)
+	{
+		Toasts.Show("Review this message before continuing.");
+		_status = "Persistent notification sent to the shared host.";
+	}
 
 	private void ShowTimed(MouseEventArgs _)
 	{
@@ -6404,7 +6496,7 @@ Lines: 1-39
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/ToastItem.razor
 
-Lines: 1-39
+Lines: 1-35
 
 ```text
 @page "/components/feedback/toast-item"
@@ -6416,8 +6508,7 @@ Lines: 1-39
 				   Description="ToastItem is created and managed by ToastHost for each visible notification; applications normally publish notifications through ToastService instead of rendering items directly.">
 	<ComponentExample Id="toast-item-through-host"
 					 Title="Create a notification item through the host"
-					 Description="Show a notification to see its ToastItem in the shared host. The host owns placement, dismissal, announcements, and timed behavior."
-					 Code="@ToastItemCode">
+					 Description="Show a notification to see its ToastItem in the shared host. The host owns placement, dismissal, announcements, and timed behavior.">
 		<h3>Notification item behavior</h3>
 		<div class="demo-variant-set">
 			<Button Text="Show persistent item" OnClick="ShowPersistent" />
@@ -6430,9 +6521,6 @@ Lines: 1-39
 @code {
 	private string _status = "No notification is active.";
 
-	private const string ToastItemCode = """
-		Toasts.Show("Review this message before continuing.");
-		""";
 
 	private void ShowPersistent(MouseEventArgs _)
 	{
@@ -6453,7 +6541,7 @@ Lines: 1-39
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Tooltip.razor
 
-Lines: 1-26
+Lines: 1-18
 
 ```text
 @page "/components/feedback/tooltip"
@@ -6463,24 +6551,16 @@ Lines: 1-26
 				   Description="Add a brief contextual hint to an interactive element without replacing its visible label.">
 	<ComponentExample Id="tooltip-example"
 					  Title="A focusable tooltip trigger"
-					  Description="The tooltip appears when its child receives focus or pointer hover. Connect the trigger to the generated tooltip id with aria-describedby."
-					  Code="@TooltipCode">
+					  Description="The tooltip appears when its child receives focus or pointer hover. Connect the trigger to the generated tooltip id with aria-describedby.">
 		<Tooltip Text="Copies a link to this project">
 			<ChildContent Context="tooltipId">
-				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
+				<Button Text="Copy project link" aria-describedby="@tooltipId" />
 			</ChildContent>
 		</Tooltip>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string TooltipCode = """
-		<Tooltip Text="Copies a link to this project">
-			<ChildContent Context="tooltipId">
-				<button type="button" aria-describedby="@tooltipId">Copy project link</button>
-			</ChildContent>
-		</Tooltip>
-		""";
 }
 
 ```
@@ -6489,87 +6569,68 @@ Lines: 1-26
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Checkbox.razor
 
-Lines: 1-31
+Lines: 1-63
 
 ```text
 @page "/components/forms/checkbox"
+@page "/components/forms/checkbox-group"
 @using Microsoft.AspNetCore.Components.Web
 @using Beauo.Components.Settings
 
-<DocumentationPage Title="Checkbox"
-				   Description="Use Checkbox for a single independently selectable setting.">
+<DocumentationPage Title="Checkbox and CheckboxGroup"
+				   Description="Use Checkbox for an individual setting and CheckboxGroup for multiple choices from a labeled set.">
 	<ComponentExample Id="checkbox-states"
 					 Title="Checkbox states"
-					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state."
-					 Code="@CheckboxCode">
-		<div class="docs-form-controls">
+					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state.">
+		<Column Gap="GapClass.Small">
 			<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
 			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true" Label="Required setting" />
 			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
-		</div>
+		</Column>
 		<p role="status">Email updates: @(_emailUpdates ? "on" : "off")</p>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-nested"
+					 Title="Nested selection"
+					 Description="Select all notification types or choose them individually. A dash indicates a partial selection.">
+		<fieldset class="checkbox-tree">
+			<legend>Notification types</legend>
+			<Checkbox Label="All notifications" Value="@(_productUpdates && _securityAlerts)"
+					  ValueChanged="SetAllNotifications" IsIndeterminate="@(_productUpdates != _securityAlerts)" />
+			<ul class="checkbox-tree-children">
+				<li class="checkbox-tree-branch"><Checkbox Label="Product updates" @bind-Value="_productUpdates" /></li>
+				<li class="checkbox-tree-branch"><Checkbox Label="Security alerts" @bind-Value="_securityAlerts" /></li>
+			</ul>
+		</fieldset>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-group-options"
+					 Title="Topic selection"
+					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default.">
+		<Column Gap="GapClass.Small">
+			<CheckboxGroup TValue="string"
+						   @bind-Values="_selectedTopics"
+						   Label="Topics"
+						   Options="_topicOptions" />
+			<Button Text="Reset topics" OnClick="ResetTopics" />
+		</Column>
+		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
 	private bool _emailUpdates = true;
 	private bool _termsAccepted = true;
-
-	private const string CheckboxCode = """
-		<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
-		<Checkbox @bind-Value="termsAccepted" IsDisabled="true" Label="Required setting" />
-		<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
-		""";
-
-	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
-}
-
-```
-
-<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f436865636b626f7847726f75702e72617a6f72"></a>
-
-### File: Web.Client/Pages/ComponentDetails/Forms/CheckboxGroup.razor
-
-Lines: 1-41
-
-```text
-@page "/components/forms/checkbox-group"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
-
-<DocumentationPage Title="CheckboxGroup"
-				   Description="Use CheckboxGroup when people can choose multiple options from a labeled set.">
-	<ComponentExample Id="checkbox-group-options"
-					 Title="Topic selection"
-					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default."
-					 Code="@CheckboxGroupCode">
-		<div class="docs-form-controls">
-			<CheckboxGroup TValue="string"
-						   @bind-Values="_selectedTopics"
-						   Label="Topics"
-						   Options="_topicOptions" />
-			<Button Text="Reset topics" OnClick="ResetTopics" />
-		</div>
-		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
-	</ComponentExample>
-</DocumentationPage>
-
-@code {
+	private bool _productUpdates = true;
+	private bool _securityAlerts;
 	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
 	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
 
-	private const string CheckboxGroupCode = """
-		<CheckboxGroup TValue="string"
-					   @bind-Values="selectedTopics"
-					   Label="Topics"
-					   Options="topicOptions" />
-		<Button Text="Reset topics" OnClick="ResetTopics" />
+	private void SetAllNotifications(bool selected)
+	{
+		_productUpdates = selected;
+		_securityAlerts = selected;
+	}
 
-		@code {
-		    private HashSet<string> selectedTopics = ["Forms"];
-		    private string[] topicOptions = ["Feedback", "Forms", "Layout"];
-		}
-		""";
+	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
 
 	private void ResetTopics(MouseEventArgs _) =>
 		_selectedTopics = new HashSet<string>(StringComparer.Ordinal) { "Forms" };
@@ -6581,7 +6642,7 @@ Lines: 1-41
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Field.razor
 
-Lines: 1-28
+Lines: 1-15
 
 ```text
 @page "/components/forms/field"
@@ -6591,26 +6652,13 @@ Lines: 1-28
 				   Description="Field pairs a visible label with the control in its child content.">
 	<ComponentExample Id="field-label"
 					 Title="Label and control"
-					 Description="Field associates a label with the control using its ID."
-					 Code="@FieldCode">
-		<Field For="email-example" InputFirst="true">
-			<ChildContent>
-				<input id="email-example" type="email" value="reader@example.test" readonly />
-			</ChildContent>
-			<Label>Email address</Label>
-		</Field>
+					 Description="Checkbox uses Field to associate its label with the control using its ID.">
+		<Checkbox Id="updates-example" Label="Receive updates" @bind-Value="_receiveUpdates" />
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string FieldCode = """
-		<Field For="email-example" InputFirst="true">
-			<ChildContent>
-				<input id="email-example" type="email" value="reader@example.test" readonly />
-			</ChildContent>
-			<Label>Email address</Label>
-		</Field>
-		""";
+	private bool _receiveUpdates;
 }
 
 ```
@@ -6619,7 +6667,7 @@ Lines: 1-28
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Fieldset.razor
 
-Lines: 1-37
+Lines: 1-32
 
 ```text
 @page "/components/forms/fieldset"
@@ -6630,15 +6678,16 @@ Lines: 1-37
 				   Description="Use Fieldset to group related form controls under a shared legend.">
 	<ComponentExample Id="fieldset-preferences"
 					 Title="Grouped preferences"
-					 Description="The legend names the group, while each checkbox keeps its own accessible label."
-					 Code="@FieldsetCode">
-		<div class="docs-form-controls">
+					 Description="The legend names the group, while each checkbox keeps its own accessible label.">
+		<Column Gap="GapClass.Small">
 			<Fieldset Label="Contact preferences">
-				<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
-				<Checkbox @bind-Value="_productNews" Label="Product announcements" />
+				<Column Gap="GapClass.Small">
+					<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
+					<Checkbox @bind-Value="_productNews" Label="Product announcements" />
+				</Column>
 			</Fieldset>
 			<Button Text="Reset preferences" OnClick="ResetPreferences" />
-		</div>
+		</Column>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -6646,12 +6695,6 @@ Lines: 1-37
 	private bool _emailUpdates = true;
 	private bool _productNews;
 
-	private const string FieldsetCode = """
-		<Fieldset Label="Contact preferences">
-			<Checkbox @bind-Value="emailUpdates" Label="Email updates" />
-			<Checkbox @bind-Value="productNews" Label="Product announcements" />
-		</Fieldset>
-		""";
 
 	private void ResetPreferences(MouseEventArgs _)
 	{
@@ -6666,28 +6709,37 @@ Lines: 1-37
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/FormLabel.razor
 
-Lines: 1-20
+Lines: 1-15
 
 ```text
 @page "/components/forms/form-label"
 @using Beauo.Components.Settings
 
 <DocumentationPage Title="FormLabel"
-				   Description="Associate a visible label with the form control whose id matches the For parameter.">
+					   Description="Associate a visible label with the form control whose id matches the For parameter; FormLabel provides consistent spacing to the control.">
 	<ComponentExample Id="form-label-example"
 					  Title="Label a project field"
-					  Description="Keep the label text visible and point For at the control's id so activating the label focuses its input."
-					  Code="@FormLabelCode">
-		<FormLabel For="project-name">Project name</FormLabel>
-		<input id="project-name" type="text" value="Beauo docs" />
+					  Description="Input renders a FormLabel associated with its id, so activating the label focuses the input.">
+		<Input Id="project-name" Label="Project name" @bind-Value="_projectName" />
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string FormLabelCode = """
-		<FormLabel For="project-name">Project name</FormLabel>
-		<input id="project-name" type="text" value="Beauo docs" />
-		""";
+	private string _projectName = "Beauo docs";
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f466f726d4c6162656c2e72617a6f722e73637373"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Forms/FormLabel.razor.scss
+
+Lines: 1-4
+
+```text
+.form-label-example {
+    display: flex;
+    align-items: center;
 }
 
 ```
@@ -6696,7 +6748,7 @@ Lines: 1-20
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Input.razor
 
-Lines: 1-78
+Lines: 1-66
 
 ```text
 @page "/components/forms/input"
@@ -6709,23 +6761,23 @@ Lines: 1-78
 				   Description="Use Input for a labeled text value controlled by the parent page.">
 	<ComponentExample Id="input-display-name"
 					 Title="Controlled text input"
-					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default."
-					 Code="@InputCode">
-		<div class="docs-form-controls">
+					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default.">
+		<Column Gap="GapClass.Small">
 			<Input @bind-Value="_displayName" Label="Display name" />
 			<Button Text="Reset input" OnClick="ResetInput" />
-		</div>
+		</Column>
 		<p role="status">Current value: @_displayName</p>
 	</ComponentExample>
 	<ComponentExample Id="input-validation"
 					 Title="FluentValidation"
-					 Description="Submit an empty name to see a validation error, then enter a name to save."
-					 Code="@ValidationCode">
+					 Description="Submit an empty name to see a validation error, then enter a name to save.">
 		<EditForm Model="_model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
 			<FluentValidationValidator TModel="NameModel" Validator="_validator" />
-			<ValidationSummary />
-			<Input @bind-Value="_model.Name" Label="Name" />
-			<button type="submit">Save name</button>
+			<Column Gap="GapClass.Small">
+				<ValidationSummary Model="_model" />
+				<Input @bind-Value="_model.Name" Label="Name" />
+				<Button Type="submit" Text="Save name" />
+			</Column>
 		</EditForm>
 		<p role="status">@_validationStatus</p>
 	</ComponentExample>
@@ -6737,21 +6789,9 @@ Lines: 1-78
 	private readonly NameValidator _validator = new();
 	private string _validationStatus = string.Empty;
 
-	private const string InputCode = """
-		<Input @bind-Value="displayName" Label="Display name" />
-		<Button Text="Reset input" OnClick="ResetInput" />
-		""";
 
 	private void ResetInput(MouseEventArgs _) => _displayName = "Ada Lovelace";
 
-	private const string ValidationCode = """
-		<EditForm Model="model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
-		    <FluentValidationValidator TModel="NameModel" Validator="validator" />
-		    <ValidationSummary />
-		    <Input @bind-Value="model.Name" Label="Name" />
-		    <button type="submit">Save name</button>
-		</EditForm>
-		""";
 
 	private void Save() => _validationStatus = $"Saved {_model.Name}.";
 	private void Invalid(EditContext context) => _validationStatus = context.IsValidationFaulted()
@@ -6784,7 +6824,7 @@ Lines: 1-78
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/MultiSelect.razor
 
-Lines: 1-35
+Lines: 1-30
 
 ```text
 @page "/components/forms/multi-select"
@@ -6795,12 +6835,13 @@ Lines: 1-35
 				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
 	<ComponentExample Id="multi-select-frameworks"
 					 Title="Framework selection"
-					 Description="Blazor and React are selected initially. Search the framework list, change the selection, or reset it to the documented defaults."
-					 Code="@FrameworkSelectionCode">
-		<MultiSelect @bind-Values="_selectedFrameworks"
-					 Label="Frameworks"
-					 Options="_frameworks" />
-		<Button Text="Reset selection" OnClick="ResetSelection" />
+					 Description="Blazor and React are selected initially. Search the dropdown and use Select all to select or clear matching enabled options without changing other selections.">
+		<Column Gap="GapClass.Small">
+			<MultiSelect @bind-Values="_selectedFrameworks"
+						 Label="Frameworks"
+						 Options="_frameworks" />
+			<Button Text="Reset selection" OnClick="ResetSelection" />
+		</Column>
 		<p role="status">Selected frameworks: @SelectedFrameworks</p>
 	</ComponentExample>
 </DocumentationPage>
@@ -6813,64 +6854,8 @@ Lines: 1-35
 		? "None"
 		: string.Join(", ", _selectedFrameworks.Order(StringComparer.Ordinal));
 
-	private const string FrameworkSelectionCode = """
-		<MultiSelect @bind-Values="selectedFrameworks"
-					 Label="Frameworks"
-					 Options="frameworks" />
-		<Button Text="Reset selection" OnClick="ResetSelection" />
-		""";
 
 	private void ResetSelection(MouseEventArgs _) => _selectedFrameworks = ["Blazor", "React"];
-}
-
-```
-
-<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f466f726d732f526164696f47726f75702e72617a6f72"></a>
-
-### File: Web.Client/Pages/ComponentDetails/Forms/RadioGroup.razor
-
-Lines: 1-40
-
-```text
-@page "/components/forms/radio-group"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
-
-<DocumentationPage Title="RadioGroup"
-				   Description="Use RadioGroup when exactly one option should be selected from a labeled set.">
-	<ComponentExample Id="radio-group-options"
-					 Title="Result density"
-					 Description="Choose one density option. The initial selection is Comfortable, and the reset action restores it."
-					 Code="@RadioGroupCode">
-		<div class="docs-form-controls">
-			<RadioGroup TValue="string"
-						@bind-Value="_density"
-						Label="Result density"
-						Options="_densityOptions" />
-			<Button Text="Reset density" OnClick="ResetDensity" />
-		</div>
-		<p role="status">Selected density: @_density</p>
-	</ComponentExample>
-</DocumentationPage>
-
-@code {
-	private string _density = "Comfortable";
-	private readonly string[] _densityOptions = ["Compact", "Comfortable"];
-
-	private const string RadioGroupCode = """
-		<RadioGroup TValue="string"
-					@bind-Value="density"
-					Label="Result density"
-					Options="densityOptions" />
-		<Button Text="Reset density" OnClick="ResetDensity" />
-
-		@code {
-		    private string density = "Comfortable";
-		    private string[] densityOptions = ["Compact", "Comfortable"];
-		}
-		""";
-
-	private void ResetDensity(MouseEventArgs _) => _density = "Comfortable";
 }
 
 ```
@@ -6879,7 +6864,7 @@ Lines: 1-40
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Select.razor
 
-Lines: 1-35
+Lines: 1-27
 
 ```text
 @page "/components/forms/select"
@@ -6890,15 +6875,14 @@ Lines: 1-35
 				   Description="Use Select for a labeled choice from searchable options.">
 	<ComponentExample Id="select-delivery-speed"
 					 Title="Delivery speed"
-					 Description="The select begins with Standard. Search the options or choose another value, then reset to the default."
-					 Code="@SelectCode">
-		<div class="docs-form-controls">
+					 Description="The select begins with Standard. Open it to search or choose another value, then reset to the default.">
+		<Column Gap="GapClass.Small">
 			<Select TValue="string"
 					@bind-Value="_delivery"
 					Label="Delivery speed"
 					Options="_deliveryOptions" />
 			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
-		</div>
+		</Column>
 		<p role="status">Selected speed: @_delivery</p>
 	</ComponentExample>
 </DocumentationPage>
@@ -6907,13 +6891,6 @@ Lines: 1-35
 	private string _delivery = "Standard";
 	private readonly string[] _deliveryOptions = ["Standard", "Express"];
 
-	private const string SelectCode = """
-		<Select TValue="string"
-				@bind-Value="delivery"
-				Label="Delivery speed"
-				Options="deliveryOptions" />
-		<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
-		""";
 
 	private void ResetDeliverySpeed(MouseEventArgs _) => _delivery = "Standard";
 }
@@ -6924,28 +6901,24 @@ Lines: 1-35
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Switch.razor
 
-Lines: 1-20
+Lines: 1-16
 
 ```text
 @page "/components/forms/switch"
 @using Beauo.Components.Settings
 
 <DocumentationPage Title="Switch" Description="Use a switch for an on or off setting.">
-	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting." Code="@ExampleCode">
-		<div class="docs-form-controls">
+	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting.">
+		<Column Gap="GapClass.Small">
 			<Switch @bind-Value="_notifications">Notifications</Switch>
 			<Switch Value="true" IsDisabled="true">Required setting</Switch>
-		</div>
+		</Column>
 		<p role="status">Notifications: @(_notifications ? "on" : "off")</p>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
 	private bool _notifications = true;
-	private const string ExampleCode = """
-		<Switch @bind-Value="notifications">Notifications</Switch>
-		<Switch Value="true" IsDisabled="true">Required setting</Switch>
-		""";
 }
 
 ```
@@ -6954,7 +6927,7 @@ Lines: 1-20
 
 ### File: Web.Client/Pages/ComponentDetails/Graphics/SvgIcon.razor
 
-Lines: 1-24
+Lines: 1-18
 
 ```text
 @page "/components/visuals/svg-icon"
@@ -6963,23 +6936,17 @@ Lines: 1-24
 				   Description="Render local SVG assets at a consistent square size with meaningful or decorative alternative text.">
 	<ComponentExample Id="svg-icon-sizes"
 					  Title="Icon size and alternative text"
-					  Description="Use concise alternative text when the icon adds information. Use an empty Alt value when nearby text already conveys its meaning."
-					  Code="@SvgIconCode">
+					  Description="Use concise alternative text when the icon adds information. Use an empty Alt value when nearby text already conveys its meaning.">
 		<h3>Size and alternative text</h3>
 		<div class="demo-variant-set">
-			<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
-			<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
-			<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
+			<SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="" Size="16" />
+			<SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="Task complete" Size="24" />
+			<SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="" Size="32" />
 		</div>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string SvgIconCode = """
-		<SvgIcon Source="icons/check.svg" Alt="" Size="16" />
-		<SvgIcon Source="icons/check.svg" Alt="Task complete" Size="24" />
-		<SvgIcon Source="icons/check.svg" Alt="" Size="32" />
-		""";
 }
 
 ```
@@ -6988,7 +6955,7 @@ Lines: 1-24
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Accordion.razor
 
-Lines: 1-29
+Lines: 1-18
 
 ```text
 @page "/components/layout/accordion"
@@ -6996,8 +6963,7 @@ Lines: 1-29
 <DocumentationPage Title="Accordion"
                    Description="Reveal related content on demand while keeping its state mounted.">
     <ComponentExample Id="accordion-example" Title="Expandable section"
-                      Description="Sections start closed. Bind IsExpanded to observe or change the state."
-                      Code="@Example">
+                      Description="Sections start closed. Bind IsExpanded to observe or change the state.">
         <Beauo.Components.Accordion @bind-IsExpanded="_expanded">
             <Header>Account details</Header>
             <ChildContent><p>Manage your account preferences here.</p></ChildContent>
@@ -7009,16 +6975,6 @@ Lines: 1-29
 
 @code {
     private bool _expanded;
-    private const string Example = """
-        <Accordion @bind-IsExpanded="expanded">
-            <Header>Account details</Header>
-            <ChildContent><p>Manage your account preferences here.</p></ChildContent>
-        </Accordion>
-
-        @code {
-            private bool expanded;
-        }
-        """;
 }
 
 ```
@@ -7027,7 +6983,7 @@ Lines: 1-29
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Breadcrumb.razor
 
-Lines: 1-39
+Lines: 1-22
 
 ```text
 @page "/components/layout/breadcrumb"
@@ -7036,8 +6992,7 @@ Lines: 1-39
 				   Description="Use Breadcrumb to show a page's location in a hierarchy, with optional collapsing for long paths.">
 	<ComponentExample Id="breadcrumb-path"
 					  Title="Collapsed page path"
-					  Description="Breadcrumb keeps the first and final locations visible. Activate the ellipsis to reveal hidden ancestors inline. The final item is the current page."
-					  Code="@BreadcrumbCode">
+					  Description="Breadcrumb keeps the first and final locations visible. Activate the ellipsis to reveal hidden ancestors inline, then use the collapse control to hide them again. The final item is the current page.">
 		<Breadcrumb Label="Page location" Items="@BreadcrumbPath" MaxVisibleItems="4" />
 	</ComponentExample>
 </DocumentationPage>
@@ -7052,22 +7007,6 @@ Lines: 1-39
 		new("Model Z", "/products/computers/laptops/model-z")
 	];
 
-	private const string BreadcrumbCode = """
-		@using Beauo.Components
-
-		<Breadcrumb Label="Page location" Items="@BreadcrumbPath" MaxVisibleItems="4" />
-
-		@code {
-			private static readonly IReadOnlyList<BreadcrumbItem> BreadcrumbPath =
-			[
-				new("Home", "/"),
-				new("Products", "/products"),
-				new("Computers", "/products/computers"),
-				new("Laptops", "/products/computers/laptops"),
-				new("Model Z", "/products/computers/laptops/model-z")
-			];
-		}
-		""";
 }
 
 ```
@@ -7076,7 +7015,7 @@ Lines: 1-39
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Column.razor
 
-Lines: 1-26
+Lines: 1-18
 
 ```text
 @page "/components/layout/column"
@@ -7086,8 +7025,7 @@ Lines: 1-26
 				   Description="Use Column to arrange related content vertically with consistent spacing.">
 	<ComponentExample Id="column-flow"
 					 Title="Vertical flow"
-					 Description="Column stacks its child content and accepts Beauo spacing and alignment options."
-					 Code="@ColumnCode">
+					 Description="Column stacks its child content and accepts Beauo spacing and alignment options.">
 		<Column Gap="GapClass.Small">
 			<span class="layout-swatch">Account details</span>
 			<span class="layout-swatch">Notification preferences</span>
@@ -7097,13 +7035,6 @@ Lines: 1-26
 </DocumentationPage>
 
 @code {
-	private const string ColumnCode = """
-		<Column Gap="GapClass.Small">
-			<span>Account details</span>
-			<span>Notification preferences</span>
-			<span>Privacy settings</span>
-		</Column>
-		""";
 }
 
 ```
@@ -7112,7 +7043,7 @@ Lines: 1-26
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Container.razor
 
-Lines: 1-29
+Lines: 1-19
 
 ```text
 @page "/components/layout/container"
@@ -7121,8 +7052,7 @@ Lines: 1-29
 				   Description="Use Container to keep a title, optional subtitle, and related content together.">
 	<ComponentExample Id="container-content"
 					 Title="Header and content"
-					 Description="Provide the title and content as named fragments; the subtitle is optional."
-					 Code="@ContainerCode">
+					 Description="Provide the title and content as named fragments; the subtitle is optional.">
 		<Container>
 			<Title>Account details</Title>
 			<Subtitle>Information used for this example</Subtitle>
@@ -7134,15 +7064,6 @@ Lines: 1-29
 </DocumentationPage>
 
 @code {
-	private const string ContainerCode = """
-		<Container>
-			<Title>Account details</Title>
-			<Subtitle>Information used for this example</Subtitle>
-			<ChildContent>
-				<p>Keep related settings together.</p>
-			</ChildContent>
-		</Container>
-		""";
 }
 
 ```
@@ -7151,14 +7072,14 @@ Lines: 1-29
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/ContentPanel.razor
 
-Lines: 1-20
+Lines: 1-14
 
 ```text
 @page "/components/layout/content-panel"
 
 <DocumentationPage Title="ContentPanel" Description="Show a header and content together without a toggle.">
     <ComponentExample Id="content-panel-example" Title="Always-visible content"
-                      Description="Set Bordered to false for an unbordered panel." Code="@Example">
+                      Description="Set Bordered to false for an unbordered panel.">
         <Beauo.Components.ContentPanel Bordered="false">
             <Header>Contact</Header>
             <ChildContent><p>Your contact information is visible here.</p></ChildContent>
@@ -7167,12 +7088,6 @@ Lines: 1-20
 </DocumentationPage>
 
 @code {
-    private const string Example = """
-        <ContentPanel Bordered="false">
-            <Header>Contact</Header>
-            <ChildContent><p>Your contact information is visible here.</p></ChildContent>
-        </ContentPanel>
-        """;
 }
 
 ```
@@ -7181,7 +7096,7 @@ Lines: 1-20
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Grid.razor
 
-Lines: 1-26
+Lines: 1-18
 
 ```text
 @page "/components/layout/grid"
@@ -7191,8 +7106,7 @@ Lines: 1-26
 				   Description="Use Grid to arrange content into a defined number of responsive columns.">
 	<ComponentExample Id="grid-columns"
 					 Title="Three-column layout"
-					 Description="Set the column count and use Beauo spacing and alignment classes to control the grid."
-					 Code="@GridCode">
+					 Description="Set the column count and use Beauo spacing and alignment classes to control the grid.">
 		<Grid Columns="3" Gap="GapClass.Small" Align="AlignItemsClass.Stretch">
 			<span class="layout-swatch">Overview</span>
 			<span class="layout-swatch">Activity</span>
@@ -7202,13 +7116,6 @@ Lines: 1-26
 </DocumentationPage>
 
 @code {
-	private const string GridCode = """
-		<Grid Columns="3" Gap="GapClass.Small" Align="AlignItemsClass.Stretch">
-			<span>Overview</span>
-			<span>Activity</span>
-			<span>Settings</span>
-		</Grid>
-		""";
 }
 
 ```
@@ -7217,22 +7124,19 @@ Lines: 1-26
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/HeaderPanel.razor
 
-Lines: 1-14
+Lines: 1-11
 
 ```text
 @page "/components/layout/header-panel"
 
 <DocumentationPage Title="HeaderPanel" Description="Display a header-only panel without an expansion control.">
     <ComponentExample Id="header-panel-example" Title="Header-only panel"
-                      Description="Use PanelGroup to stack matching header panels." Code="@Example">
+                      Description="Use PanelGroup to stack matching header panels.">
         <Beauo.Components.HeaderPanel><Header>Account settings</Header></Beauo.Components.HeaderPanel>
     </ComponentExample>
 </DocumentationPage>
 
 @code {
-    private const string Example = """
-        <HeaderPanel><Header>Account settings</Header></HeaderPanel>
-        """;
 }
 
 ```
@@ -7241,23 +7145,21 @@ Lines: 1-14
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/PanelGroup.razor
 
-Lines: 1-43
+Lines: 1-25
 
 ```text
 @page "/components/layout/panel-group"
 
 <DocumentationPage Title="PanelGroup" Description="Stack panels of the same kind with a shared border.">
     <ComponentExample Id="panel-group-accordion" Title="Single-open accordion group"
-                      Description="Set AllowMultiple to false to allow at most one open section. By default several sections can be open."
-                      Code="@AccordionExample">
+                      Description="Set AllowMultiple to false to allow at most one open section. By default several sections can be open.">
         <Beauo.Components.PanelGroup AllowMultiple="false">
             <Beauo.Components.Accordion><Header>Profile</Header><ChildContent><p>Profile details.</p></ChildContent></Beauo.Components.Accordion>
             <Beauo.Components.Accordion><Header>Security</Header><ChildContent><p>Security details.</p></ChildContent></Beauo.Components.Accordion>
         </Beauo.Components.PanelGroup>
     </ComponentExample>
     <ComponentExample Id="panel-group-static" Title="Always-visible panels"
-                      Description="All children must be the same panel type. The group controls their shared border."
-                      Code="@StaticExample">
+                      Description="All children must be the same panel type. The group controls their shared border.">
         <Beauo.Components.PanelGroup Bordered="false">
             <Beauo.Components.ContentPanel><Header>Profile</Header><ChildContent><p>Profile details.</p></ChildContent></Beauo.Components.ContentPanel>
             <Beauo.Components.ContentPanel><Header>Security</Header><ChildContent><p>Security details.</p></ChildContent></Beauo.Components.ContentPanel>
@@ -7270,22 +7172,6 @@ Lines: 1-43
 </DocumentationPage>
 
 @code {
-    private const string AccordionExample = """
-        <PanelGroup AllowMultiple="false">
-            <Accordion><Header>Profile</Header><ChildContent>Profile details.</ChildContent></Accordion>
-            <Accordion><Header>Security</Header><ChildContent>Security details.</ChildContent></Accordion>
-        </PanelGroup>
-        """;
-    private const string StaticExample = """
-        <PanelGroup Bordered="false">
-            <ContentPanel><Header>Profile</Header><ChildContent>Profile details.</ChildContent></ContentPanel>
-            <ContentPanel><Header>Security</Header><ChildContent>Security details.</ChildContent></ContentPanel>
-        </PanelGroup>
-        <PanelGroup>
-            <HeaderPanel><Header>First section</Header></HeaderPanel>
-            <HeaderPanel><Header>Second section</Header></HeaderPanel>
-        </PanelGroup>
-        """;
 }
 
 ```
@@ -7294,7 +7180,7 @@ Lines: 1-43
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/ResizableHandle.razor
 
-Lines: 1-34
+Lines: 1-22
 
 ```text
 @page "/components/layout/resizable-handle"
@@ -7304,8 +7190,7 @@ Lines: 1-34
 				   Description="Use ResizableHandle between adjacent panels to expose their shared boundary and accessible name.">
 	<ComponentExample Id="resizable-handle-divider"
 					 Title="Named panel boundary"
-					 Description="A handle belongs inside a group between two panels. Its label describes which panels the boundary separates."
-					 Code="@HandleCode">
+					 Description="A handle belongs inside a group between two panels. Its label describes which panels the boundary separates.">
 		<ResizablePanelGroup Label="Editor workspace">
 			<ResizablePanel InitialSize="50">
 				<p>Editor</p>
@@ -7319,17 +7204,6 @@ Lines: 1-34
 </DocumentationPage>
 
 @code {
-	private const string HandleCode = """
-		<ResizablePanelGroup Label="Editor workspace">
-			<ResizablePanel InitialSize="50">
-				<p>Editor</p>
-			</ResizablePanel>
-			<ResizableHandle Label="Resize editor and preview" />
-			<ResizablePanel InitialSize="50">
-				<p>Preview</p>
-			</ResizablePanel>
-		</ResizablePanelGroup>
-		""";
 }
 
 ```
@@ -7338,7 +7212,7 @@ Lines: 1-34
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/ResizablePanel.razor
 
-Lines: 1-34
+Lines: 1-22
 
 ```text
 @page "/components/layout/resizable-panel"
@@ -7348,8 +7222,7 @@ Lines: 1-34
 				   Description="Use ResizablePanel as a bounded section within a ResizablePanelGroup.">
 	<ComponentExample Id="resizable-panel-editor"
 					 Title="Bounded editor panel"
-					 Description="Panel sizes are percentages. Set an initial size for every panel in the group, or omit all initial sizes."
-					 Code="@PanelCode">
+					 Description="Panel sizes are percentages. Set an initial size for every panel in the group, or omit all initial sizes.">
 		<ResizablePanelGroup Label="Editor workspace">
 			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
 				<p>Editor</p>
@@ -7363,17 +7236,6 @@ Lines: 1-34
 </DocumentationPage>
 
 @code {
-	private const string PanelCode = """
-		<ResizablePanelGroup Label="Editor workspace">
-			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
-				<p>Editor</p>
-			</ResizablePanel>
-			<ResizableHandle Label="Resize editor and preview" />
-			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
-				<p>Preview</p>
-			</ResizablePanel>
-		</ResizablePanelGroup>
-		""";
 }
 
 ```
@@ -7382,7 +7244,7 @@ Lines: 1-34
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/ResizablePanelGroup.razor
 
-Lines: 1-61
+Lines: 1-62
 
 ```text
 @page "/components/layout/resizable-panel-group"
@@ -7392,8 +7254,7 @@ Lines: 1-61
 				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
 	<ComponentExample Id="resizable-panel-group-workspace"
 					 Title="Editor and preview"
-					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100."
-					 Code="@GroupCode">
+					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100.">
 		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
 			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
 				<p>Editor</p>
@@ -7406,45 +7267,47 @@ Lines: 1-61
 	</ComponentExample>
 	<ComponentExample Id="resizable-panel-group-stacked"
 					 Title="Stacked panels"
-					 Description="Set Direction to Vertical to place panels above and below each other."
-					 Code="@VerticalCode">
-		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
-			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
-				<p>Outline</p>
-			</ResizablePanel>
-			<ResizableHandle Label="Resize outline and details" />
-			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
-				<p>Details</p>
-			</ResizablePanel>
-		</ResizablePanelGroup>
+					 Description="Set Direction to Vertical and give the group a container with a definite height.">
+		<div style="height: 20rem;">
+			<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+					<p>Outline</p>
+				</ResizablePanel>
+				<ResizableHandle Label="Resize outline and details" />
+				<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+					<p>Details</p>
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</div>
 	</ComponentExample>
-	<p>Handles are keyboard accessible. Use the arrow keys to resize by one percent, Page Up or Page Down for a larger step, and Home or End to reach a bound.</p>
+	<ComponentExample Id="resizable-panel-group-mixed"
+					 Title="Mixed directions"
+					 Description="Nest a vertical group inside a horizontal panel to resize each section independently.">
+		<div style="height: 20rem;">
+			<ResizablePanelGroup Label="Project workspace" Direction="ResizablePanelDirection.Horizontal">
+				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+					<p>Files</p>
+				</ResizablePanel>
+				<ResizableHandle Label="Resize files and workspace" />
+				<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+					<ResizablePanelGroup Label="Editor and console" Direction="ResizablePanelDirection.Vertical">
+						<ResizablePanel InitialSize="65" MinSize="25" MaxSize="80">
+							<p>Editor</p>
+						</ResizablePanel>
+						<ResizableHandle Label="Resize editor and console" />
+						<ResizablePanel InitialSize="35" MinSize="20" MaxSize="75">
+							<p>Console</p>
+						</ResizablePanel>
+					</ResizablePanelGroup>
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</div>
+	</ComponentExample>
+	<p>Drag the handles to resize panels. Handles are also keyboard accessible: use the arrow keys to resize by one percent, Page Up or Page Down for a larger step, and Home or End to reach a bound.</p>
 </DocumentationPage>
 
 @code {
-	private const string GroupCode = """
-		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
-			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
-				<p>Editor</p>
-			</ResizablePanel>
-			<ResizableHandle Label="Resize editor and preview" />
-			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
-				<p>Preview</p>
-			</ResizablePanel>
-		</ResizablePanelGroup>
-		""";
 
-	private const string VerticalCode = """
-		<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
-			<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
-				<p>Outline</p>
-			</ResizablePanel>
-			<ResizableHandle Label="Resize outline and details" />
-			<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
-				<p>Details</p>
-			</ResizablePanel>
-		</ResizablePanelGroup>
-		""";
 }
 
 ```
@@ -7453,7 +7316,7 @@ Lines: 1-61
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Row.razor
 
-Lines: 1-26
+Lines: 1-18
 
 ```text
 @page "/components/layout/row"
@@ -7463,8 +7326,7 @@ Lines: 1-26
 				   Description="Use Row to arrange related content horizontally with consistent spacing.">
 	<ComponentExample Id="row-flow"
 					 Title="Wrapping items"
-					 Description="Row provides horizontal flow. Set Wrap when content should continue on another line when space is limited."
-					 Code="@RowCode">
+					 Description="Row provides horizontal flow. Set Wrap when content should continue on another line when space is limited.">
 		<Row Gap="GapClass.Small" Wrap="true">
 			<span class="layout-swatch">Overview</span>
 			<span class="layout-swatch">Activity</span>
@@ -7474,13 +7336,6 @@ Lines: 1-26
 </DocumentationPage>
 
 @code {
-	private const string RowCode = """
-		<Row Gap="GapClass.Small" Wrap="true">
-			<span>Overview</span>
-			<span>Activity</span>
-			<span>Settings</span>
-		</Row>
-		""";
 }
 
 ```
@@ -7489,7 +7344,7 @@ Lines: 1-26
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/ScrollArea.razor
 
-Lines: 1-25
+Lines: 1-23
 
 ```text
 @page "/components/layout/scroll-area"
@@ -7498,24 +7353,22 @@ Lines: 1-25
 				   Description="Use ScrollArea to keep overflowing content inside a bounded, scrollable container.">
 	<ComponentExample Id="scroll-area-overflow"
 					  Title="Scrollable content"
-					  Description="Scroll within the area when its content exceeds the default max-height. Set MaxHeight to choose a different limit."
-					  Code="@ScrollAreaCode">
+					  Description="Scroll within the area when its content exceeds the configured max-height. Set MaxHeight to choose a different limit.">
 		<ScrollArea MaxHeight="8rem">
-			<p>Scrollable content stays inside this bounded area instead of making the page longer.</p>
-			<p>Continue adding content as needed; the area provides its own scrollbars when it overflows.</p>
-			<p>The max-height can be customized for the available space.</p>
+			<p>Scrollable content stays inside this bounded area.</p>
+			<p>Scroll down to see the rest of the content.</p>
+			<p>The area uses the available width.</p>
+			<p>Its height is limited to 8rem.</p>
+			<p>Additional content stays inside the area.</p>
+			<p>Use a mouse wheel, touchpad, or touchscreen to scroll.</p>
+			<p>The scrollbar appears when the content overflows.</p>
+			<p>Set MaxHeight to change the limit.</p>
+			<p>You have reached the end of the example.</p>
 		</ScrollArea>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string ScrollAreaCode = """
-		<ScrollArea MaxHeight="8rem">
-			<p>Scrollable content stays inside this bounded area.</p>
-			<p>Continue adding content as needed.</p>
-			<p>The max-height can be customized for the available space.</p>
-		</ScrollArea>
-		""";
 }
 
 ```
@@ -7524,7 +7377,7 @@ Lines: 1-25
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Separator.razor
 
-Lines: 1-43
+Lines: 1-27
 
 ```text
 @page "/components/layout/separator"
@@ -7533,8 +7386,7 @@ Lines: 1-43
 				   Description="Use Separator to separate related sections with the library's horizontal rule.">
 	<ComponentExample Id="horizontal-rule"
 					 Title="Section divider"
-					 Description="Place Separator between content groups that need a clear visual boundary."
-					 Code="@SeparatorCode">
+					 Description="Place Separator between content groups that need a clear visual boundary.">
 		<section>
 			<h3>Primary contact</h3>
 			<p>reader@example.test</p>
@@ -7547,28 +7399,13 @@ Lines: 1-43
 	</ComponentExample>
 	<ComponentExample Id="separator-with-text"
 					 Title="Separator with text"
-					 Description="Set Text to display a label between the lines."
-					 Code="@SeparatorWithTextCode">
+					 Description="Set Text to display a label between the lines.">
 		<Separator Text="Or continue with" />
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string SeparatorWithTextCode = """
-		<Separator Text="Or continue with" />
-		""";
 
-	private const string SeparatorCode = """
-		<section>
-			<h3>Primary contact</h3>
-			<p>reader@example.test</p>
-		</section>
-		<Separator />
-		<section>
-			<h3>Additional details</h3>
-			<p>Optional information for this example.</p>
-		</section>
-		""";
 }
 
 ```
@@ -7577,7 +7414,7 @@ Lines: 1-43
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/StackResponsive.razor
 
-Lines: 1-24
+Lines: 1-17
 
 ```text
 @page "/components/layout/stack-responsive"
@@ -7587,8 +7424,7 @@ Lines: 1-24
 				   Description="Use StackResponsive when content should stack vertically on narrow screens and flow horizontally at the responsive breakpoint.">
 	<ComponentExample Id="responsive-stack"
 					 Title="Responsive direction"
-					 Description="StackResponsive preserves the item order while changing its direction at the responsive breakpoint."
-					 Code="@StackCode">
+					 Description="StackResponsive preserves the item order while changing its direction at the responsive breakpoint.">
 		<StackResponsive Gap="GapClass.Small">
 			<span class="layout-swatch">Profile</span>
 			<span class="layout-swatch">Preferences</span>
@@ -7597,12 +7433,6 @@ Lines: 1-24
 </DocumentationPage>
 
 @code {
-	private const string StackCode = """
-		<StackResponsive Gap="GapClass.Small">
-			<span>Profile</span>
-			<span>Preferences</span>
-		</StackResponsive>
-		""";
 }
 
 ```
@@ -7611,7 +7441,7 @@ Lines: 1-24
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Tab.razor
 
-Lines: 1-33
+Lines: 1-21
 
 ```text
 @page "/components/layout/tab"
@@ -7620,8 +7450,7 @@ Lines: 1-33
 				   Description="Tab defines one panel in a Tabs group and must be composed inside its parent Tabs component.">
 	<ComponentExample Id="tab-composition"
 					 Title="Tab inside Tabs"
-					 Description="Each Tab needs a stable unique ID and a visible label. Tabs owns selection and keyboard interaction."
-					 Code="@TabCode">
+					 Description="Each Tab needs a stable unique ID and a visible label. Tabs owns selection and keyboard interaction.">
 		<h3>Workspace views</h3>
 		<Tabs Label="Workspace views">
 			<Tab Id="overview" Label="Overview">
@@ -7635,17 +7464,6 @@ Lines: 1-33
 </DocumentationPage>
 
 @code {
-	private const string TabCode = """
-		<h3>Workspace views</h3>
-		<Tabs Label="Workspace views">
-			<Tab Id="overview" Label="Overview">
-				<p>Summary of the current workspace.</p>
-			</Tab>
-			<Tab Id="details" Label="Details">
-				<p>Configuration and activity details.</p>
-			</Tab>
-		</Tabs>
-		""";
 }
 
 ```
@@ -7654,7 +7472,7 @@ Lines: 1-33
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Tabs.razor
 
-Lines: 1-33
+Lines: 1-21
 
 ```text
 @page "/components/layout/tabs"
@@ -7663,8 +7481,7 @@ Lines: 1-33
 				   Description="Use Tabs to coordinate a labeled set of Tab panels with accessible selection behavior.">
 	<ComponentExample Id="tabs-composition"
 					 Title="Accessible tab panels"
-					 Description="Tabs provides selection behavior; each child Tab needs a unique ID and a visible label. The first enabled tab is selected initially."
-					 Code="@TabsCode">
+					 Description="Tabs provides selection behavior; each child Tab needs a unique ID and a visible label. The first enabled tab is selected initially.">
 		<h3>Workspace views</h3>
 		<Tabs Label="Workspace views">
 			<Tab Id="overview" Label="Overview">
@@ -7678,17 +7495,6 @@ Lines: 1-33
 </DocumentationPage>
 
 @code {
-	private const string TabsCode = """
-		<h3>Workspace views</h3>
-		<Tabs Label="Workspace views">
-			<Tab Id="overview" Label="Overview">
-				<p>Summary of the current workspace.</p>
-			</Tab>
-			<Tab Id="details" Label="Details">
-				<p>Configuration and activity details.</p>
-			</Tab>
-		</Tabs>
-		""";
 }
 
 ```
@@ -7697,7 +7503,7 @@ Lines: 1-33
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/Timeline.razor
 
-Lines: 1-40
+Lines: 1-27
 
 ```text
 @page "/components/layout/timeline"
@@ -7706,8 +7512,7 @@ Lines: 1-40
 				   Description="Use Timeline as the parent for a titled sequence of TimelineItem entries.">
 	<ComponentExample Id="timeline-milestones"
 					 Title="Release milestones"
-					 Description="Timeline provides the sequence heading. Each entry supplies its own date and title, with optional supporting content."
-					 Code="@TimelineCode">
+					 Description="Timeline provides the sequence heading. Each entry supplies its own date and title, with optional supporting content.">
 		<Timeline Title="Release milestones">
 			<TimelineItem>
 				<Date><DateText Value="@(new DateOnly(2026, 1, 15))" /></Date>
@@ -7727,18 +7532,6 @@ Lines: 1-40
 </DocumentationPage>
 
 @code {
-	private const string TimelineCode = """
-		<Timeline Title="Release milestones">
-			<TimelineItem>
-				<Date><DateText Value="@(new DateOnly(2026, 1, 15))" /></Date>
-				<Title>First preview</Title>
-				<Subtitle>Initial component set</Subtitle>
-				<ExpandedContent>
-					<p>The preview introduces reusable components.</p>
-				</ExpandedContent>
-			</TimelineItem>
-		</Timeline>
-		""";
 }
 
 ```
@@ -7747,7 +7540,7 @@ Lines: 1-40
 
 ### File: Web.Client/Pages/ComponentDetails/Layout/TimelineItem.razor
 
-Lines: 1-35
+Lines: 1-22
 
 ```text
 @page "/components/layout/timeline-item"
@@ -7756,8 +7549,7 @@ Lines: 1-35
 				   Description="Use TimelineItem for a dated entry inside a parent Timeline.">
 	<ComponentExample Id="timeline-item-example"
 					 Title="Dated component entry"
-					 Description="TimelineItem requires Date and Title fragments. Subtitle, Extras, and ExpandedContent are optional."
-					 Code="@TimelineItemCode">
+					 Description="TimelineItem requires Date and Title fragments. Subtitle, Extras, and ExpandedContent are optional.">
 		<Timeline Title="Component milestones">
 			<TimelineItem>
 				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
@@ -7772,18 +7564,6 @@ Lines: 1-35
 </DocumentationPage>
 
 @code {
-	private const string TimelineItemCode = """
-		<Timeline Title="Component milestones">
-			<TimelineItem>
-				<Date><DateText Value="@(new DateOnly(2026, 7, 19))" /></Date>
-				<Title>Component families</Title>
-				<Subtitle>Actions, forms, and layout</Subtitle>
-				<ExpandedContent>
-					<p>Each component has a stable direct route.</p>
-				</ExpandedContent>
-			</TimelineItem>
-		</Timeline>
-		""";
 }
 
 ```
@@ -7792,7 +7572,7 @@ Lines: 1-35
 
 ### File: Web.Client/Pages/ComponentDetails/Shapes/Shape.razor
 
-Lines: 1-34
+Lines: 1-25
 
 ```text
 @page "/components/visuals/shape"
@@ -7804,8 +7584,7 @@ Lines: 1-34
 				   Description="Use Shape to render short labels with a shape style and paired background and text color tokens.">
 	<ComponentExample Id="shape-tag-variants"
 					  Title="Tag color variants"
-					  Description="Pass ShapeContent with a named background token. The matching accent color keeps each label legible."
-					  Code="@ShapeCode">
+					  Description="Pass ShapeContent with a named background token. The matching accent color keeps each label legible.">
 		<h3>Color tokens</h3>
 		<div class="demo-variant-set">
 			<Shape Type="ShapeClass.Tag" Content="@_newTag" />
@@ -7820,14 +7599,6 @@ Lines: 1-34
 	private static readonly ShapeContent _technicalTag = new(BgColorVar.Blue, "Technical");
 	private static readonly ShapeContent _patchTag = new(BgColorVar.Orange, "Patch");
 
-	private const string ShapeCode = """
-		<Shape Type="ShapeClass.Tag"
-			   Content="@(new ShapeContent(BgColorVar.Green, "New"))" />
-		<Shape Type="ShapeClass.Tag"
-			   Content="@(new ShapeContent(BgColorVar.Blue, "Technical"))" />
-		<Shape Type="ShapeClass.Tag"
-			   Content="@(new ShapeContent(BgColorVar.Orange, "Patch"))" />
-		""";
 }
 
 ```
@@ -7836,7 +7607,7 @@ Lines: 1-34
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/DateText.razor
 
-Lines: 1-25
+Lines: 1-17
 
 ```text
 @page "/components/typography/date-text"
@@ -7845,8 +7616,7 @@ Lines: 1-25
 				   Description="Use DateText to format DateOnly, DateTime, and DateTimeOffset values consistently.">
 	<ComponentExample Id="date-text-example"
 					 Title="Fixed date formats"
-					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones."
-					 Code="@DateTextCode">
+					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones.">
 		<div class="type-date-samples">
 			<p><DateText Value="@(new DateOnly(2026, 7, 19))" /> <span>date</span></p>
 			<p><DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" /> <span>date and time</span></p>
@@ -7856,13 +7626,6 @@ Lines: 1-25
 </DocumentationPage>
 
 @code {
-	private const string DateTextCode = """
-		<DateText Value="@(new DateOnly(2026, 7, 19))" />
-		<DateText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))"
-				  Format="yyyy-MM-dd HH:mm" />
-		<DateText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))"
-				  Format="yyyy-MM-dd zzz" />
-		""";
 }
 
 ```
@@ -7871,7 +7634,7 @@ Lines: 1-25
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/Heading.razor
 
-Lines: 1-22
+Lines: 1-16
 
 ```text
 @page "/components/typography/heading"
@@ -7881,8 +7644,7 @@ Lines: 1-22
 				   Description="Use Heading for semantic section headings, choosing the level from document structure rather than appearance.">
 	<ComponentExample Id="heading-levels"
 					 Title="Semantic levels"
-					 Description="Heading supports levels 1 through 6. Keep the level aligned with the page hierarchy and adjust Size independently."
-					 Code="@HeadingCode">
+					 Description="Heading supports levels 1 through 6. Keep the level aligned with the page hierarchy and adjust Size independently.">
 		<Heading Level="3">Section heading</Heading>
 		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
 		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
@@ -7890,11 +7652,6 @@ Lines: 1-22
 </DocumentationPage>
 
 @code {
-	private const string HeadingCode = """
-		<Heading Level="3">Section heading</Heading>
-		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
-		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
-		""";
 }
 
 ```
@@ -7903,7 +7660,7 @@ Lines: 1-22
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/InlineList.razor
 
-Lines: 1-25
+Lines: 1-30
 
 ```text
 @page "/components/typography/inline-list"
@@ -7912,24 +7669,29 @@ Lines: 1-25
 				   Description="Use InlineList to render short related values as a semantic list.">
 	<ComponentExample Id="inline-list-items"
 					 Title="Related components"
-					 Description="InlineList provides the list container; each child item should be an InlineListItem."
-					 Code="@InlineListCode">
+					 Description="InlineList provides the list container; each child item should be an InlineListItem.">
 		<InlineList>
 			<InlineListItem>Buttons</InlineListItem>
 			<InlineListItem>Forms</InlineListItem>
 			<InlineListItem>Layout</InlineListItem>
 		</InlineList>
 	</ComponentExample>
+	<ComponentExample Id="nested-inline-lists"
+					 Title="Nested lists"
+					 Description="Set Marker on each list to choose Disc, Circle, Square, or None. Omit it to keep the browser's default marker.">
+		<InlineList Marker="ListMarkerClass.Disc">
+			<InlineListItem>
+				Components
+				<InlineList Marker="ListMarkerClass.Square">
+					<InlineListItem>Buttons</InlineListItem>
+					<InlineListItem>Forms</InlineListItem>
+				</InlineList>
+			</InlineListItem>
+		</InlineList>
+	</ComponentExample>
 </DocumentationPage>
 
 @code {
-	private const string InlineListCode = """
-		<InlineList>
-			<InlineListItem>Buttons</InlineListItem>
-			<InlineListItem>Forms</InlineListItem>
-			<InlineListItem>Layout</InlineListItem>
-		</InlineList>
-		""";
 }
 
 ```
@@ -7938,7 +7700,7 @@ Lines: 1-25
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/InlineListItem.razor
 
-Lines: 1-27
+Lines: 1-18
 
 ```text
 @page "/components/typography/inline-list-item"
@@ -7947,8 +7709,7 @@ Lines: 1-27
 				   Description="Use InlineListItem for each related value inside a parent InlineList.">
 	<ComponentExample Id="inline-list-item-composition"
 					 Title="Items inside a list"
-					 Description="InlineListItem renders a list item and should be composed inside InlineList."
-					 Code="@InlineListItemCode">
+					 Description="InlineListItem renders a list item and should be composed inside InlineList.">
 		<h3>Supported component families</h3>
 		<InlineList>
 			<InlineListItem>Actions</InlineListItem>
@@ -7959,14 +7720,6 @@ Lines: 1-27
 </DocumentationPage>
 
 @code {
-	private const string InlineListItemCode = """
-		<h3>Supported component families</h3>
-		<InlineList>
-			<InlineListItem>Actions</InlineListItem>
-			<InlineListItem>Forms</InlineListItem>
-			<InlineListItem>Typography</InlineListItem>
-		</InlineList>
-		""";
 }
 
 ```
@@ -7975,7 +7728,7 @@ Lines: 1-27
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/Paragraph.razor
 
-Lines: 1-22
+Lines: 1-16
 
 ```text
 @page "/components/typography/paragraph"
@@ -7985,8 +7738,7 @@ Lines: 1-22
 				   Description="Use Paragraph for block text with the library's typography size, color, and alignment options.">
 	<ComponentExample Id="paragraph-reading"
 					 Title="Readable body copy"
-					 Description="Paragraph preserves semantic block text while accepting typography options."
-					 Code="@ParagraphCode">
+					 Description="Paragraph preserves semantic block text while accepting typography options.">
 		<Paragraph Size="TextSizeClass.Medium">
 			Documentation should explain one idea at a time, using a clear line length and familiar language.
 		</Paragraph>
@@ -7994,11 +7746,6 @@ Lines: 1-22
 </DocumentationPage>
 
 @code {
-	private const string ParagraphCode = """
-		<Paragraph Size="TextSizeClass.Medium">
-			Documentation should explain one idea at a time.
-		</Paragraph>
-		""";
 }
 
 ```
@@ -8007,7 +7754,7 @@ Lines: 1-22
 
 ### File: Web.Client/Pages/ComponentDetails/Typography/Text.razor
 
-Lines: 1-24
+Lines: 1-18
 
 ```text
 @page "/components/typography/text"
@@ -8017,8 +7764,7 @@ Lines: 1-24
 				   Description="Use Text to style inline content without changing its semantic element.">
 	<ComponentExample Id="text-sizes"
 					 Title="Inline text sizes"
-					 Description="Text renders a span and can use Beauo size, color, and alignment tokens."
-					 Code="@TextCode">
+					 Description="Text renders a span and can use Beauo size, color, and alignment tokens.">
 		<div class="type-size-samples">
 			<p><Text Size="TextSizeClass.Small">Small inline text</Text></p>
 			<p><Text Size="TextSizeClass.Medium">Medium inline text</Text></p>
@@ -8028,45 +7774,7 @@ Lines: 1-24
 </DocumentationPage>
 
 @code {
-	private const string TextCode = """
-		<Text Size="TextSizeClass.Small">Small inline text</Text>
-		<Text Size="TextSizeClass.Medium">Medium inline text</Text>
-		<Text Size="TextSizeClass.Large">Large inline text</Text>
-		""";
 }
-
-```
-
-<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e74496e6465782e72617a6f72"></a>
-
-### File: Web.Client/Pages/ComponentIndex.razor
-
-Lines: 1-23
-
-```text
-@page "/components"
-
-<DocumentationPage Title="Component guide"
-                   Description="Browse Beauo components by family, then open a focused reference with a live example and usage code.">
-    @foreach (var group in ComponentNavigation.Groups)
-    {
-        <section class="docs-content-section">
-            <h2><NavLink href="@ComponentNavigation.ToBaseRelativeHref(group.Href)">@group.Name</NavLink></h2>
-            <ul class="docs-link-list">
-                @foreach (var component in group.Components)
-                {
-                    <li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
-                }
-            </ul>
-        </section>
-    }
-
-    <section class="docs-content-section">
-        <h2>Styling and tokens</h2>
-        <p>Typed CSS helpers, variables, classes, and generated design tokens.</p>
-        <p><NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Open the styling guide</NavLink></p>
-    </section>
-</DocumentationPage>
 
 ```
 
@@ -8198,7 +7906,7 @@ Lines: 1-5
 
 ### File: Web.Client/Pages/Components/Styling.razor
 
-Lines: 1-84
+Lines: 1-65
 
 ```text
 @page "/components/styling"
@@ -8223,8 +7931,7 @@ Lines: 1-84
 
     <ComponentExample Id="css-class-builder"
                       Title="CssClassBuilder"
-                      Description="Build class strings from typed CSS classes. AddIf includes a class only when its condition is true, and duplicate class names are kept once."
-                      Code="@ClassBuilderCode">
+                      Description="Build class strings from typed CSS classes. AddIf includes a class only when its condition is true, and duplicate class names are kept once.">
         <div class="style-utility-sample @UtilityClasses">
             <span>Blue token background</span>
             <span>Composed layout classes</span>
@@ -8234,8 +7941,7 @@ Lines: 1-84
 
     <ComponentExample Id="css-style-builder"
                       Title="CssStyleBuilder and CSS values"
-                      Description="Build an inline declaration string with known CSS properties and token-backed values. CssValue.FromExpression rejects declaration separators and control characters."
-                      Code="@StyleBuilderCode">
+                      Description="Build an inline declaration string with known CSS properties and token-backed values. CssValue.FromExpression rejects declaration separators and control characters.">
         <div class="style-token-row">
             <span class="style-token-swatch" style="@TokenStyle">Token-backed sample</span>
             <code>@TokenStyle</code>
@@ -8266,24 +7972,7 @@ Lines: 1-84
         .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
         .ToString();
 
-    private const string ClassBuilderCode = """
-        var classes = new CssClassBuilder()
-            .Add(SystemCssClass.Row)
-            .Add(GapClass.Small)
-            .Add(BgColorVar.Blue.AsClass)
-            .Add(BgColorVar.Blue.Accent.AsClass)
-            .AddIf(isActive, SystemCssClass.Active)
-            .ToString();
-        """;
 
-    private const string StyleBuilderCode = """
-        var style = new CssStyleBuilder()
-            .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
-            .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
-            .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
-            .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
-            .ToString();
-        """;
 }
 
 ```
@@ -8322,7 +8011,7 @@ Lines: 1-5
 
 ### File: Web.Client/Pages/FeedbackDemo.razor
 
-Lines: 1-140
+Lines: 1-101
 
 ```text
 @page "/feedback-demo"
@@ -8336,8 +8025,7 @@ Lines: 1-140
                    Description="Show notifications, keep an action history, and present loading or ready content.">
     <ComponentExample Id="toast-notifications"
                      Title="Toast notifications"
-                     Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost."
-                     Code="@ToastCode">
+                     Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost.">
         <h3>Toast controls</h3>
         <div class="demo-variant-set">
             <Button Text="Show persistent notification" OnClick="ShowPersistent" />
@@ -8349,16 +8037,14 @@ Lines: 1-140
 
     <ComponentExample Id="toast-host"
                      Title="ToastHost and ToastItem"
-                     Description="Register one toast host in the app layout. ToastHost manages placement, visible-item limits, announcements, and dismissal; it creates a ToastItem for each visible notification."
-                     Code="@ToastHostCode">
+                     Description="Register one toast host in the app layout. ToastHost manages placement, announcements, and dismissal; it creates a ToastItem for each notification.">
         <p>Use the controls above to see a toast appear in the shared host at the edge of the page.</p>
         <p>Each item can be dismissed manually. Timed notifications pause while hovered or focused.</p>
     </ComponentExample>
 
     <ComponentExample Id="action-history"
                      Title="ActionLog"
-                     Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared."
-                     Code="@ActionLogCode">
+                     Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared.">
         <h3>Action history controls</h3>
         <div class="demo-variant-set">
             <Button Text="Record player action" OnClick="RecordAttack" />
@@ -8370,8 +8056,7 @@ Lines: 1-140
 
     <ComponentExample Id="loader"
                      Title="Loader"
-                     Description="Render loading content while Value is null, then render the supplied content with the value. The example changes state only when you activate a control."
-                     Code="@LoaderCode">
+                     Description="Render loading content while Value is null, then render the supplied content with the value. The example changes state only when you activate a control.">
         <h3>Loader states</h3>
         <div class="demo-variant-set">
             <Button Text="Load sample report" OnClick="LoadReport" />
@@ -8394,44 +8079,9 @@ Lines: 1-140
     private string? _report;
     private string _toastStatus = "No notifications are active.";
 
-    private const string ToastCode = """
-        @inject ToastService Toasts
 
-        private void Save()
-        {
-            Toasts.Show("Saved successfully.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
-        }
 
-        private void ShowImportantInformation()
-        {
-            Toasts.Show("Review this message before continuing.");
-        }
-        """;
 
-    private const string ToastHostCode = """
-        <ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
-        """;
-
-    private const string ActionLogCode = """
-        private readonly SessionActionLog _history = new();
-        private readonly ActionReporter _actions = new();
-
-        protected override void OnInitialized() => _history.Connect(_actions);
-
-        private void RecordAction()
-            => _actions.Report("Attack", "The player attacked the goblin.");
-
-        <ActionLog Log="_history" />
-        """;
-
-    private const string LoaderCode = """
-        <Loader T="string" Value="@report">
-            <LoadingContent>Waiting for a report.</LoadingContent>
-            <ChildContent Context="value">
-                <p>Loaded report: @value</p>
-            </ChildContent>
-        </Loader>
-        """;
 
     protected override void OnInitialized() => _history.Connect(_actions);
 
@@ -8500,8 +8150,8 @@ Lines: 1-46
     </section>
 
     <section class="docs-content-section">
-        <h2>Browse by component family</h2>
-        <p><NavLink href="components">Open the component index</NavLink> for actions, forms, layout, typography, feedback, and styling examples.</p>
+        <h2>Browse component examples</h2>
+        <p>Use the component families in the sidebar to find actions, forms, layout, typography, feedback, and styling examples.</p>
     </section>
 </DocumentationPage>
 
@@ -8518,7 +8168,7 @@ Lines: 1-46
         @using Beauo.Components.Feedback
 
         @Body
-        <ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+        <ToastHost Placement="ToastPlacement.TopRight" />
         """;
 }
 
@@ -8528,7 +8178,7 @@ Lines: 1-46
 
 ### File: Web.Client/Pages/Home.razor
 
-Lines: 1-22
+Lines: 1-16
 
 ```text
 @page "/"
@@ -8539,12 +8189,6 @@ Lines: 1-22
         <h2>Start with the library</h2>
         <p>Install the package, add the shared services you need, then explore each component in the guide.</p>
         <p><NavLink href="getting-started">Read the getting-started guide</NavLink></p>
-    </section>
-
-    <section class="docs-content-section">
-        <h2>Explore the component guide</h2>
-        <p>Each page groups related components and keeps their variations together with live examples and usage code.</p>
-        <p><NavLink href="components">Browse all components</NavLink></p>
     </section>
 
     <section class="docs-content-section">
@@ -8559,7 +8203,7 @@ Lines: 1-22
 
 ### File: Web.Client/Pages/NotFound.razor
 
-Lines: 1-18
+Lines: 1-14
 
 ```text
 @page "/not-found"
@@ -8567,18 +8211,14 @@ Lines: 1-18
 
 <DocumentationPage Title="Page not found"
                    Description="This page demonstrates the library's not-found view and provides a path back to the component guide.">
-    <ComponentExample Id="not-found-view"
+    <ComponentExample Id="not-found-demo"
                       Title="BeauoPageNotFound"
-                      Description="Use this view when a route cannot be resolved. The shared documentation shell remains available so visitors can continue browsing."
-                      Code="@NotFoundCode">
+                      Description="Use this view when a route cannot be resolved. The shared documentation shell remains available so visitors can continue browsing.">
         <BeauoPageNotFound />
     </ComponentExample>
 </DocumentationPage>
 
 @code {
-    private const string NotFoundCode = """
-        <BeauoPageNotFound />
-        """;
 }
 ```
 
@@ -8586,7 +8226,7 @@ Lines: 1-18
 
 ### File: Web.Client/Pages/ReleaseNotes.razor
 
-Lines: 1-116
+Lines: 1-99
 
 ```text
 @page "/releases"
@@ -8597,8 +8237,7 @@ Lines: 1-116
                    Description="A factual record of Beauo releases, presented through the library's release timeline components.">
     <ComponentExample Id="release-history"
                       Title="ReleaseNotesTimeline and Release"
-                      Description="Each Release adds one dated entry. Expand it to read the overview and grouped changes."
-                      Code="@ReleaseCode">
+                      Description="Each Release adds one dated entry. Expand it to read the overview and grouped changes.">
         <ReleaseNotesTimeline>
             <Release Major="0" Minor="1" Patch="0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
                 <Overview>
@@ -8688,23 +8327,29 @@ Lines: 1-116
 </DocumentationPage>
 
 @code {
-    private const string ReleaseCode = """
-        <ReleaseNotesTimeline>
-            <Release Major="0" Minor="1" Patch="0"
-                     Date="@(new DateOnly(2026, 7, 19))"
-                     Tags="@([ReleaseTag.Initial])">
-                <Overview>
-                    Initial beta release of beauo with reusable Blazor UI components,
-                    layout primitives, styling utilities, and documentation components.
-                </Overview>
-                <New>
-                    <p>Added page, structure, inline, action, settings, documentation,
-                    and animation components.</p>
-                </New>
-            </Release>
-        </ReleaseNotesTimeline>
-        """;
 }
+```
+
+<a id="source-5765622e436c69656e742f50616765732f537667436865617453686565742e72617a6f72"></a>
+
+### File: Web.Client/Pages/SvgCheatSheet.razor
+
+Lines: 1-12
+
+```text
+@page "/svg-cheat-sheet"
+
+<DocumentationPage Title="SVG icon cheat sheet"
+				   Description="Browse the bundled SVG icons. Refer to an icon by name using SvgIcon, such as SvgIcon.Check.">
+	<section id="svg-cheat-sheet-icons" aria-labelledby="svg-cheat-sheet-icons-heading">
+		<h2 id="svg-cheat-sheet-icons-heading">Bundled icons</h2>
+		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
+			<SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="" Size="24" />
+			<span>Check</span>
+		</Row>
+	</section>
+</DocumentationPage>
+
 ```
 
 <a id="source-5765622e436c69656e742f50726f6772616d2e6373"></a>
@@ -8766,20 +8411,37 @@ Lines: 1-25
 
 ### File: Web.Client/Styles/app.scss
 
-Lines: 1-313
+Lines: 1-353
 
 ```text
 :root {
     color-scheme: light;
-    --docs-ink: #1f2937;
-    --docs-paper: #fcfeff;
-    --docs-surface: #f3f4f6;
-    --docs-muted: #6b7280;
-    --docs-line: #c8c8c8;
-    --docs-accent: #1d4ed8;
-    --docs-focus: #3b82f6;
+    --docs-ink: #202d3b;
+    --docs-paper: #ffffff;
+    --docs-surface: #f3f6f7;
+    --docs-muted: #526371;
+    --docs-line: #d7e0e2;
+    --docs-accent: #176266;
+    --docs-hover: #b8d5ea;
+    --docs-focus: #176c72;
     --docs-success: #16a34a;
-    --docs-code: #f3f4f6;
+    --docs-error: #b91c1c;
+    --docs-code: #eef3f3;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --docs-ink: #edf5f5;
+    --docs-paper: #1f2937;
+    --docs-surface: #283748;
+    --docs-muted: #c1d1d6;
+    --docs-line: #536673;
+    --docs-accent: #8ad5d1;
+    --docs-hover: rgba(207, 226, 243, 0.32);
+    --docs-focus: #8ad5d1;
+    --docs-success: #89dbaa;
+    --docs-error: #ffb4ad;
+    --docs-code: #263545;
 }
 
 * {
@@ -8791,13 +8453,19 @@ html {
     scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
 body {
     background: var(--docs-paper);
     color: var(--docs-ink);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     line-height: 1.6;
     margin: 0;
-    min-width: 320px;
+    min-width: 0;
 }
 
 a {
@@ -8838,7 +8506,7 @@ pre {
 
 code {
     background: var(--docs-code);
-    border-radius: 0.2rem;
+    border-radius: 0;
     font-size: 0.9em;
     padding: 0.12em 0.3em;
 }
@@ -8846,7 +8514,7 @@ code {
 pre {
     background: var(--docs-code);
     border: 1px solid var(--docs-line);
-    border-radius: 0.35rem;
+    border-radius: 0;
     line-height: 1.55;
     margin: 0;
     overflow-x: auto;
@@ -8883,14 +8551,14 @@ pre {
 }
 
     .docs-link-list a {
-        border-left: 2px solid var(--docs-line);
+        border-radius: 0;
         display: inline-block;
-        padding: 0.35rem 0 0.35rem 0.8rem;
+        padding: 0.35rem 0.5rem;
     }
 
         .docs-link-list a:hover,
         .docs-link-list a:focus-visible {
-            border-left-color: var(--docs-accent);
+            background: var(--docs-hover);
         }
 
 .demo-variant-set {
@@ -8902,7 +8570,7 @@ pre {
 
 .style-utility-sample {
     align-items: center;
-    border-radius: 0.25rem;
+    border-radius: 0;
     display: flex;
     flex-wrap: wrap;
     padding: 0.75rem;
@@ -8917,7 +8585,7 @@ pre {
 
 .style-token-swatch {
     align-items: center;
-    border-radius: 0.25rem;
+    border-radius: 0;
     display: inline-flex;
     justify-content: center;
 }
@@ -8926,18 +8594,6 @@ pre {
     color: var(--docs-muted);
     margin: 1rem 0 0;
 }
-
-.docs-form-controls {
-    display: grid;
-    gap: 1rem;
-    max-width: 34rem;
-}
-
-    .docs-form-controls fieldset {
-        border: 1px solid var(--docs-line);
-        border-radius: 0.3rem;
-        padding: 1rem;
-    }
 
 [data-form-summary],
 [data-group-summary] {
@@ -8953,7 +8609,7 @@ pre {
 .demo-transition-panel {
     background: var(--docs-paper);
     border: 1px solid var(--docs-line);
-    border-radius: 0.3rem;
+    border-radius: 0;
     margin-top: 1rem;
     max-width: 32rem;
     padding: 1rem;
@@ -8962,7 +8618,7 @@ pre {
 .layout-swatch {
     background: var(--docs-paper);
     border: 1px solid var(--docs-line);
-    border-radius: 0.25rem;
+    border-radius: 0;
     display: inline-block;
     padding: 0.55rem 0.75rem;
 }
@@ -8988,7 +8644,7 @@ pre {
 .demo-animation-card {
     background: var(--docs-paper);
     border: 1px solid var(--docs-line);
-    border-radius: 0.3rem;
+    border-radius: 0;
     min-width: 10rem;
     padding: 1rem;
     text-align: center;
@@ -8999,11 +8655,11 @@ pre {
 }
 
 .invalid {
-    outline: 1px solid #b91c1c;
+    outline: 1px solid var(--docs-error);
 }
 
 .validation-message {
-    color: #b91c1c;
+    color: var(--docs-error);
 }
 
 #blazor-error-ui {
@@ -9082,13 +8738,43 @@ pre {
         transition-duration: 0.01ms !important;
     }
 }
+
+.checkbox-tree-children {
+    list-style: none;
+    margin: 0.25rem 0 0 0.5rem;
+    padding: 0 0 0 0.75rem;
+    position: relative;
+}
+
+    .checkbox-tree-children::before {
+        border-left: 1px solid var(--docs-line);
+        bottom: 0.75rem;
+        content: "";
+        left: 0;
+        position: absolute;
+        top: 0;
+    }
+
+.checkbox-tree-branch {
+    position: relative;
+}
+
+    .checkbox-tree-branch::before {
+        border-top: 1px solid var(--docs-line);
+        content: "";
+        left: -0.75rem;
+        position: absolute;
+        top: 0.75rem;
+        width: 0.75rem;
+    }
+
 ```
 
 <a id="source-5765622e436c69656e742f5765622e436c69656e742e637370726f6a"></a>
 
 ### File: Web.Client/Web.Client.csproj
 
-Lines: 1-23
+Lines: 1-27
 
 ```text
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
@@ -9113,6 +8799,10 @@ Lines: 1-23
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Pages\**\*.razor" />
+  </ItemGroup>
+
 </Project>
 
 ```
@@ -9121,7 +8811,7 @@ Lines: 1-23
 
 ### File: Web.Client/_Imports.razor
 
-Lines: 1-14
+Lines: 1-15
 
 ```text
 @using System.Net.Http
@@ -9137,6 +8827,7 @@ Lines: 1-14
 @using Web.Client.Components.Documentation
 @using Beauo.Components
 @using Beauo.Components.Layout
+@using Beauo.Types.Style.Classes
 @using Beauo
 
 ```
@@ -9424,18 +9115,22 @@ Lines: 1-19
 
 ### File: beauo.style/Components/Actions/Button.razor
 
-Lines: 1-86
+Lines: 1-91
 
 ```text
 @namespace Beauo.Components
 
 @{
-    RenderFragment primaryButton = @<button type="@Type" class="@ClassNames" @onclick="OnClick" disabled="@(IsDisabled || IsLoading)" aria-busy="@AriaBusy">
+    RenderFragment primaryButton = @<button @attributes="AdditionalAttributes" type="@Type" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="OnClick" disabled="@(IsDisabled || IsLoading)" aria-busy="@AriaBusy">
         <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
             <Text Size="Size">
                 @Text
             </Text>
-            @if (Icon is not null)
+            @if (IsLoading)
+            {
+                <span class="button-spinner" aria-hidden="true"></span>
+            }
+            else if (Icon is not null)
             {
                 @Icon
             }
@@ -9452,6 +9147,7 @@ else
     <div class="split-button" @onkeydown="HandleKeyDown">
         @primaryButton
         <button type="button" class="action-toggle @ClassNames" aria-label="@AdditionalActionsLabel"
+                data-destructive="@(IsDestructive ? "true" : null)"
                 aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@(_isOpen ? _actionsId : null)"
                 disabled="@(IsDisabled || IsLoading)" @onclick="ToggleActions" @ref="_toggle">
             <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none">
@@ -9474,14 +9170,15 @@ else
 	[Parameter] public RenderFragment? Icon { get; set; }
 
 	[Parameter] public bool IconLeft { get; set; } = false;
-	[Parameter] public bool Thick { get; set; } = false;
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public bool IsLoading { get; set; }
+	[Parameter] public bool IsDestructive { get; set; }
 	[Parameter] public string Type { get; set; } = "button";
 	[Parameter] public RenderFragment? AdditionalActions { get; set; }
 	[Parameter] public string AdditionalActionsLabel { get; set; } = "More actions";
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-	[Parameter, EditorRequired] public EventCallback<MouseEventArgs> OnClick { get; set; }
+	[Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
 	private readonly string _actionsId = $"button-actions-{Guid.NewGuid():N}";
 	private ElementReference _toggle;
@@ -9510,7 +9207,6 @@ else
 
 	private string ClassNames => new CssClassBuilder()
         .Add(Size)
-        .AddIf(Thick, SystemCssClass.ButtonThick)
         .ToString();
 }
 
@@ -9520,32 +9216,51 @@ else
 
 ### File: beauo.style/Components/Actions/Button.razor.scss
 
-Lines: 1-108
+Lines: 1-150
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 button {
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    font-weight: 500;
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
     color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
     background-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
-    border: none;
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: 0;
     text-decoration: none;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    cursor: pointer;
+    transition: opacity 0.15s ease, box-shadow 0.15s ease;
 
     &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
         padding-block: var(#{tokens.variable("SizeVar", "Size8")})
     }
 
-    &:hover {
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}), 0.85);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    &[data-destructive="true"] {
+        color: rgb(var(#{tokens.variable("FgColorVar", "White")}));
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "RedDark")}));
     }
 
-    &:active {
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    &:hover:not(:disabled) {
+        opacity: 0.85;
+    }
+
+    &:active:not(:disabled) {
+        opacity: 0.7;
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+        box-shadow: none;
     }
 
     &:focus-visible {
@@ -9564,18 +9279,37 @@ button {
     }
 }
 
+.button-spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: button-spin 0.7s linear infinite;
+}
+
+@keyframes button-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button-spinner { animation: none; }
+}
+
 .split-button {
     display: inline-flex;
     position: relative;
     vertical-align: middle;
 
     > button:first-child {
-        border-radius: 8px 0 0 8px;
+        border-radius: 0;
     }
 
     > .action-toggle {
         border-left: 1px solid rgba(var(#{tokens.variable("FgColorVar", "AltMain")}), 0.3);
-        border-radius: 0 8px 8px 0;
+        border-radius: 0;
         display: inline-flex;
         align-items: center;
     }
@@ -9583,6 +9317,10 @@ button {
         > .action-toggle[aria-expanded="true"] {
             position: relative;
             z-index: 2;
+        }
+
+        > .action-toggle[data-destructive="true"] {
+            border-left-color: rgba(var(#{tokens.variable("FgColorVar", "White")}), 0.3);
         }
 }
 
@@ -9600,7 +9338,7 @@ button {
     min-width: 100%;
     max-width: 90vw;
     padding: var(#{tokens.variable("SizeVar", "Size4")});
-    border-radius: 8px;
+    border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -9608,9 +9346,9 @@ button {
     ::deep button {
         display: block;
         width: 100%;
-        padding: var(#{tokens.variable("SizeVar", "Size8")});
+        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size8")});
         border: 0;
-        border-radius: 4px;
+        border-radius: 0;
         color: inherit;
         background: transparent;
         text-align: left;
@@ -9618,7 +9356,7 @@ button {
     }
 
         ::deep button:hover:not(:disabled) {
-            background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+            background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
         }
 
         ::deep button:focus-visible {
@@ -9687,10 +9425,11 @@ Lines: 1-40
 
 ### File: beauo.style/Components/Actions/ButtonGroup.razor.scss
 
-Lines: 1-54
+Lines: 1-66
 
 ```text
 @use "../../Styles/tokens" as tokens;
+@use "../Forms/form-label" as form-label;
 
 fieldset {
     border: 0;
@@ -9700,13 +9439,13 @@ fieldset {
 }
 
 legend {
-    margin-bottom: var(#{tokens.variable("SizeVar", "Size4")});
+    @include form-label.block-end;
 }
 
 .button-group {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    gap: 0;
 }
 
 label {
@@ -9723,16 +9462,27 @@ input {
 
 span {
     display: inline-block;
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    border: 2px solid currentColor;
-    border-radius: 8px;
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.4);
+    border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+label + label span {
+    border-left: 0;
 }
 
 input:checked + span {
     color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+}
+
+label:hover input:not(:checked):not(:disabled) + span {
+    background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
 }
 
 input:focus-visible + span {
@@ -9819,7 +9569,7 @@ a {
     &:focus-visible {
         outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
         outline-offset: 3px;
-        border-radius: 2px;
+        border-radius: 0;
     }
 
     ::deep .#{tokens.class-name("SystemCssClass", "Row")} {
@@ -9838,7 +9588,7 @@ a {
 
 ### File: beauo.style/Components/Actions/ToggleButton.razor
 
-Lines: 1-30
+Lines: 1-28
 
 ```text
 @namespace Beauo.Components
@@ -9860,13 +9610,11 @@ Lines: 1-30
 	[Parameter] public EventCallback<bool> ValueChanged { get; set; }
 	[Parameter] public bool IsDisabled { get; set; }
 	[Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
-	[Parameter] public bool Thick { get; set; }
 	[Parameter] public RenderFragment? Icon { get; set; }
 	[Parameter] public bool IconLeft { get; set; }
 
 	private string ClassNames => new CssClassBuilder()
 		.Add(Size)
-		.AddIf(Thick, SystemCssClass.ButtonThick)
 		.ToString();
 
 	private Task Toggle() => ValueChanged.InvokeAsync(!Value);
@@ -9878,18 +9626,21 @@ Lines: 1-30
 
 ### File: beauo.style/Components/Actions/ToggleButton.razor.scss
 
-Lines: 1-34
+Lines: 1-41
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 button {
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    border: 2px solid currentColor;
-    border-radius: 8px;
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.4);
+    border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
-    font-weight: 500;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
     cursor: pointer;
 
     &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
@@ -9899,6 +9650,10 @@ button {
     &[aria-pressed="true"] {
         color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
         background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    }
+
+    &:hover:not(:disabled):not([aria-pressed="true"]) {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
     }
 
     &:focus-visible {
@@ -10657,17 +10412,28 @@ public enum TransitionDirection
 
 ### File: beauo.style/Components/Data/DataTable.razor
 
-Lines: 1-250
+Lines: 1-377
 
 ```text
 @namespace Beauo.Components.Data
 @typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
 @using System.Collections
+@using Beauo.Components.Settings
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 <div class="data-table">
 	<CascadingValue Value="this" IsFixed="true">
-		@Columns
+		@(Columns ?? ChildContent)
 	</CascadingValue>
+
+	@if (HasSearch)
+	{
+		<div class="table-search-status" role="status">@FilteredItems.Count of @_items.Count rows</div>
+	}
 
 	<table>
 		<thead>
@@ -10678,7 +10444,9 @@ Lines: 1-250
 						@if (SelectionMode == DataTableSelectionMode.Multiple)
 						{
 							<input type="checkbox"
+								   @ref="_selectAllInput"
 								   aria-label="Select all rows"
+								   aria-checked="@(SomeItemsSelected ? "mixed" : null)"
 								   checked="@AllItemsSelected"
 								   @onchange="ToggleAllSelection" />
 						}
@@ -10690,34 +10458,50 @@ Lines: 1-250
 					<th scope="col"
 						style="@GetColumnStyle(column)"
 						aria-sort="@GetAriaSort(sortDirection)">
-						@if (column.Sortable)
-						{
-							<button type="button" @onclick="() => ToggleSort(column)">
-								@if (column.HeaderTemplate is not null)
-								{
-									@* Header templates receive no item and are reserved for future header composition. *@
-									@column.Header
-								}
-								else
-								{
-									@column.Header
-								}
-							</button>
-						}
-						else
-						{
-							@column.Header
-						}
+						<div class="column-heading">
+							@if (column.Sortable)
+							{
+								<button type="button" class="sort-button" @onclick="() => ToggleSort(column)">
+									@column.DisplayHeader
+									<svg class="sort-indicator" data-sort-indicator="@GetAriaSort(sortDirection)" aria-hidden="true" viewBox="0 0 16 16" fill="none">
+										<path class="sort-ascending" d="M4 6l4-4 4 4" />
+										<path class="sort-descending" d="M4 10l4 4 4-4" />
+									</svg>
+								</button>
+							}
+							else
+							{
+								@column.DisplayHeader
+							}
+							@if (IsColumnSearchable(column))
+							{
+								var options = GetColumnOptions(column);
+								<div class="column-search">
+									<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
+										<MultiSelect TValue="ColumnFilterOption" Compact="true" Label="@GetSearchLabel(column)"
+													 Options="options" Values="@GetSelectedOptions(column, options)"
+													 ValuesChanged="@(values => SetColumnValues(column, options, values))"
+													 SearchTextSelector="@(option => option.Label)">
+											@context.Label
+										</MultiSelect>
+									</CascadingValue>
+								</div>
+							}
+						</div>
 					</th>
 				}
 			</tr>
 		</thead>
 		<tbody>
-			@if (_items.Count == 0)
+			@if (FilteredItems.Count == 0)
 			{
 				<tr>
 					<td colspan="@(_columns.Count + (SelectionMode == DataTableSelectionMode.None ? 0 : 1))" class="empty-cell">
-						@if (EmptyContent is not null)
+						@if (_items.Count > 0 && HasSearch)
+						{
+							<span>No matching rows.</span>
+						}
+						else if (EmptyContent is not null)
 						{
 							@EmptyContent
 						}
@@ -10751,7 +10535,7 @@ Lines: 1-250
 									}
 									else
 									{
-										@(column.Field?.Invoke(item) ?? column.SortSelector?.Invoke(item) ?? string.Empty)
+										@(column.Field?.Invoke(item) ?? column.PropertySelector?.Invoke(item) ?? column.SortSelector?.Invoke(item) ?? string.Empty)
 									}
 							</td>
 						}
@@ -10764,8 +10548,11 @@ Lines: 1-250
 
 @code {
 	[Parameter, EditorRequired] public required IEnumerable<TItem> Items { get; set; }
-	[Parameter, EditorRequired] public required RenderFragment Columns { get; set; }
+	[Parameter] public RenderFragment? Columns { get; set; }
+	[Parameter] public RenderFragment? ChildContent { get; set; }
 	[Parameter] public RenderFragment? EmptyContent { get; set; }
+	[Parameter] public bool Searchable { get; set; }
+	[Parameter] public string SearchLabel { get; set; } = "Search rows";
 	[Parameter] public DataTableSelectionMode SelectionMode { get; set; } = DataTableSelectionMode.None;
 	[Parameter] public IReadOnlyCollection<TItem> SelectedItems { get; set; } = Array.Empty<TItem>();
 	[Parameter] public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
@@ -10776,9 +10563,15 @@ Lines: 1-250
 	private readonly HashSet<TItem> _selected = [];
 	private readonly List<TItem> _items = [];
 	private DataTableSortState? _sort;
+	private ElementReference _selectAllInput;
+	private Task<IJSObjectReference>? _checkboxModuleTask;
+	private bool _disposed;
 
 	protected override void OnParametersSet()
 	{
+		if (Columns is not null && ChildContent is not null)
+			throw new InvalidOperationException("Specify either Columns or child content, not both.");
+
 		_items.Clear();
 		if (Items is not null)
 			_items.AddRange(Items);
@@ -10805,26 +10598,74 @@ Lines: 1-250
 			_ = InvokeAsync(StateHasChanged);
 	}
 
+	internal void ColumnSearchChanged() => _ = InvokeAsync(StateHasChanged);
+
+	private bool IsColumnSearchable(DataTableColumn<TItem> column) => column.Searchable ?? Searchable;
+
+	private bool IsColumnFiltered(DataTableColumn<TItem> column) =>
+		IsColumnSearchable(column) && column.ExcludedValues.Count > 0 &&
+		_items.Any(item => !column.ExcludedValues.Contains(GetColumnValue(column, item)));
+
+	private bool HasSearch => _columns.Any(IsColumnFiltered);
+
+	private string GetSearchLabel(DataTableColumn<TItem> column) =>
+		column.SearchLabel ?? (string.IsNullOrWhiteSpace(column.DisplayHeader)
+			? SearchLabel
+			: $"{SearchLabel}: {column.DisplayHeader}");
+
+	private static string? GetColumnValue(DataTableColumn<TItem> column, TItem item) =>
+		(column.SearchSelector ?? column.Field ?? column.PropertySelector ?? column.SortSelector)?.Invoke(item)?.ToString();
+
+	private List<ColumnFilterOption> GetColumnOptions(DataTableColumn<TItem> column) =>
+		_items.Select(item => GetColumnValue(column, item)).Distinct().Select(value => new ColumnFilterOption(value)).ToList();
+
+	private static HashSet<ColumnFilterOption> GetSelectedOptions(DataTableColumn<TItem> column, List<ColumnFilterOption> options) =>
+		options.Where(option => !column.ExcludedValues.Contains(option.Value)).ToHashSet();
+
+	private static void SetColumnValues(DataTableColumn<TItem> column, List<ColumnFilterOption> options, HashSet<ColumnFilterOption> values)
+	{
+		column.ExcludedValues = options.Where(option => !values.Contains(option)).Select(option => option.Value).ToHashSet();
+	}
+
+	private sealed record ColumnFilterOption(string? Value)
+	{
+		public string Label => string.IsNullOrEmpty(Value) ? "(Blank)" : Value;
+	}
+
+	private List<TItem> FilteredItems
+	{
+		get
+		{
+			var filters = _columns.Where(IsColumnFiltered).ToArray();
+			return filters.Length == 0 ? _items : _items.Where(item =>
+				filters.All(column => !column.ExcludedValues.Contains(GetColumnValue(column, item)))).ToList();
+		}
+	}
+
 	private IEnumerable<TItem> SortedItems
 	{
 		get
 		{
+			var items = FilteredItems;
 			if (_sort is null || _sort.Direction == DataTableSortDirection.None)
-				return _items;
+				return items;
 			var column = _columns.FirstOrDefault(candidate =>
 				string.Equals(GetSortKey(candidate), _sort.ColumnKey, StringComparison.Ordinal));
-			var selector = column?.SortSelector ?? column?.Field;
+			var selector = column?.SortSelector ?? column?.Field ?? column?.PropertySelector;
 			if (selector is null)
-				return _items;
+				return items;
 
 			return _sort.Direction == DataTableSortDirection.Descending
-				? _items.OrderByDescending(item => selector(item), DataTableObjectComparer.Instance)
-				: _items.OrderBy(item => selector(item), DataTableObjectComparer.Instance);
+				? items.OrderByDescending(item => selector(item), DataTableObjectComparer.Instance)
+				: items.OrderBy(item => selector(item), DataTableObjectComparer.Instance);
 		}
 	}
 
 	private bool AllItemsSelected =>
-		_items.Count > 0 && _items.All(IsSelected);
+		FilteredItems.Count > 0 && FilteredItems.All(IsSelected);
+
+	private bool SomeItemsSelected =>
+		FilteredItems.Any(IsSelected) && !AllItemsSelected;
 
 	private bool IsSelected(TItem item) => _selected.Contains(item);
 
@@ -10833,7 +10674,44 @@ Lines: 1-250
 		string.Equals(GetSortKey(column), _sort.ColumnKey, StringComparison.Ordinal);
 
 	private static string GetSortKey(DataTableColumn<TItem> column) =>
-		column.SortKey ?? column.Header;
+		column.SortKey ?? column.DisplayHeader;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (SelectionMode == DataTableSelectionMode.Multiple && (SomeItemsSelected || _checkboxModuleTask is not null))
+		{
+			try
+			{
+				_checkboxModuleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/checkbox.js").AsTask();
+				var module = await _checkboxModuleTask;
+				if (!_disposed)
+					await module.InvokeVoidAsync("setIndeterminate", _selectAllInput, SomeItemsSelected);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the table select-all checkbox mixed state.", exception);
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		if (_checkboxModuleTask is not null)
+		{
+			try
+			{
+				var module = await _checkboxModuleTask;
+				await module.DisposeAsync();
+			}
+			catch (JSDisconnectedException)
+			{
+			}
+		}
+	}
 
 	private async Task ToggleSort(DataTableColumn<TItem> column)
 	{
@@ -10878,11 +10756,15 @@ Lines: 1-250
 
 	private async Task ToggleAllSelection(ChangeEventArgs args)
 	{
-		_selected.Clear();
-		if (args.Value is true)
+		if (!HasSearch)
+			_selected.Clear();
+
+		foreach (var item in FilteredItems)
 		{
-			foreach (var item in _items)
+			if (args.Value is true)
 				_selected.Add(item);
+			else
+				_selected.Remove(item);
 		}
 		await SelectedItemsChanged.InvokeAsync(_selected.ToArray());
 	}
@@ -10917,7 +10799,7 @@ Lines: 1-250
 
 ### File: beauo.style/Components/Data/DataTable.razor.scss
 
-Lines: 1-67
+Lines: 1-136
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -10927,6 +10809,56 @@ Lines: 1-67
     overflow-x: auto;
 }
 
+    .data-table .table-search-status {
+        margin-bottom: var(#{tokens.variable("SizeVar", "Size12")});
+    }
+
+    .data-table:has(.column-search button[aria-expanded="true"]) {
+        padding-bottom: 20rem;
+    }
+
+    .data-table .column-heading {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .data-table .column-search {
+        display: flex;
+        position: relative;
+        margin-left: var(#{tokens.variable("SizeVar", "Size4")});
+    }
+
+    .data-table .column-search:has(button[aria-expanded="true"]) {
+        z-index: 1;
+    }
+
+    .data-table th:last-child:not(:first-child) .column-search ::deep .multi-select-panel {
+        right: 0;
+        left: auto;
+    }
+
+    .data-table th.selection-column + th:last-child .column-search ::deep .multi-select-panel {
+        right: auto;
+        left: 0;
+    }
+
+    .data-table .sort-button:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 2px;
+    }
+
+    .data-table .sort-button {
+        display: inline-flex;
+        align-items: center;
+        gap: var(#{tokens.variable("SizeVar", "Size4")});
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+    }
+
     .data-table table {
         width: 100%;
         border-collapse: collapse;
@@ -10935,39 +10867,53 @@ Lines: 1-67
 
     .data-table th,
     .data-table td {
-        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size12")});
-        border-bottom: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
+        border-bottom: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.16);
         text-align: left;
         vertical-align: middle;
     }
 
     .data-table th {
-        font-weight: 700;
+        font-weight: 600;
+        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.04);
     }
 
     .data-table tbody tr:last-child td {
         border-bottom: 0;
     }
 
+    .data-table tbody tr:nth-child(even) {
+        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.04);
+    }
+
     .data-table tbody tr.selected {
-        background: rgba(var(#{tokens.variable("FgColorVar", "Blue")}), 0.08);
+        color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
     }
 
-    .data-table th button {
-        padding: 0;
-        border: 0;
-        color: inherit;
-        background: transparent;
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
+    .data-table .sort-indicator {
+        width: 1rem;
+        height: 1rem;
+        flex: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
-        .data-table th button:focus-visible,
-        .data-table input[type="checkbox"]:focus-visible {
-            outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
-            outline-offset: 2px;
-        }
+    .data-table .sort-indicator path {
+        opacity: 0.4;
+    }
+
+    .data-table .sort-indicator[data-sort-indicator="ascending"] .sort-ascending,
+    .data-table .sort-indicator[data-sort-indicator="descending"] .sort-descending {
+        opacity: 1;
+    }
+
+    .data-table input[type="checkbox"]:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 2px;
+    }
 
     .data-table .selection-column {
         width: 2.75rem;
@@ -10978,13 +10924,18 @@ Lines: 1-67
         width: 1.125rem;
         height: 1.125rem;
         margin: 0;
-        accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        accent-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
         cursor: pointer;
+    }
+
+    .data-table .selection-column input[type="checkbox"] {
+        display: block;
+        margin-inline: auto;
     }
 
     .data-table .empty-cell {
         padding-block: var(#{tokens.variable("SizeVar", "Size24")});
-        color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
         text-align: center;
     }
 ```
@@ -10993,12 +10944,13 @@ Lines: 1-67
 
 ### File: beauo.style/Components/Data/DataTableColumn.razor
 
-Lines: 1-26
+Lines: 1-57
 
 ```text
 @namespace Beauo.Components.Data
 @typeparam TItem
 @implements IDisposable
+@using System.Linq.Expressions
 
 @code {
 	[CascadingParameter] internal DataTable<TItem>? Table { get; set; }
@@ -11007,14 +10959,44 @@ Lines: 1-26
 	[Parameter] public string? SortKey { get; set; }
 	[Parameter] public bool Sortable { get; set; }
 	[Parameter] public Func<TItem, object?>? Field { get; set; }
+	[Parameter] public Expression<Func<TItem, object?>>? Property { get; set; }
 	[Parameter] public Func<TItem, object?>? SortSelector { get; set; }
+	[Parameter] public Func<TItem, object?>? SearchSelector { get; set; }
+	[Parameter] public bool? Searchable { get; set; }
+	[Parameter] public string? SearchLabel { get; set; }
 	[Parameter] public RenderFragment<TItem>? HeaderTemplate { get; set; }
 	[Parameter] public RenderFragment<TItem>? CellTemplate { get; set; }
 	[Parameter] public string? Width { get; set; }
 
+	internal HashSet<string?> ExcludedValues { get; set; } = [];
+	internal Func<TItem, object?>? PropertySelector { get; private set; }
+	internal string DisplayHeader => !string.IsNullOrEmpty(Header) ? Header : GetPropertyName();
+
+	private bool _parametersInitialized;
+	private bool? _previousSearchable;
+	private string? _previousSearchLabel;
+
 	protected override void OnInitialized()
 	{
 		Table?.Register(this);
+	}
+
+	protected override void OnParametersSet()
+	{
+		PropertySelector = Property?.Compile();
+		if (_parametersInitialized && (_previousSearchable != Searchable || _previousSearchLabel != SearchLabel))
+			Table?.ColumnSearchChanged();
+		_parametersInitialized = true;
+		_previousSearchable = Searchable;
+		_previousSearchLabel = SearchLabel;
+	}
+
+	private string GetPropertyName()
+	{
+		var body = Property?.Body;
+		if (body is UnaryExpression { NodeType: ExpressionType.Convert } conversion)
+			body = conversion.Operand;
+		return body is MemberExpression member ? member.Member.Name : string.Empty;
 	}
 
 	public void Dispose()
@@ -11352,7 +11334,7 @@ Lines: 1-45
     max-height: 20rem;
     overflow: auto;
     border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    border-radius: 0.5rem;
+    border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
 
@@ -11396,29 +11378,21 @@ Lines: 1-45
 
 ### File: beauo.style/Components/Feedback/Alert.razor
 
-Lines: 1-82
+Lines: 1-74
 
 ```text
 @namespace Beauo.Components.Feedback
 
 @if (!_dismissed)
 {
-    @if (Severity == ToastSeverity.Error)
-    {
-        <div class="alert @SeverityClass" role="alert" aria-live="assertive" aria-atomic="true" data-alert>
-            @AlertContent
-        </div>
-    }
-    else
-    {
-        <div class="alert @SeverityClass" role="status" aria-live="polite" aria-atomic="true" data-alert>
-            @AlertContent
-        </div>
-    }
+    <div class="alert @SeverityClass" role="@(Announce ? Severity == ToastSeverity.Error ? "alert" : "status" : null)" aria-live="@(Announce ? Severity == ToastSeverity.Error ? "assertive" : "polite" : null)" aria-atomic="@(Announce ? "true" : null)" data-alert>
+        @AlertContent
+    </div>
 }
 
 @code {
     [Parameter] public ToastSeverity Severity { get; set; } = ToastSeverity.Information;
+    [Parameter] public bool Announce { get; set; } = true;
     [Parameter] public string? Title { get; set; }
     [Parameter] public bool Dismissible { get; set; }
     [Parameter] public EventCallback OnDismiss { get; set; }
@@ -11439,19 +11413,19 @@ Lines: 1-82
         <div class="alert-marker" aria-hidden="true">
             @if (Severity == ToastSeverity.Success)
             {
-                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" stroke="white" d="M7 12l3.5 3.5L17 9" /></svg>
             }
             else if (Severity == ToastSeverity.Error)
             {
-                <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+                <svg viewBox="0 0 24 24"><path class="alert-icon-surface" d="M12 2 2 21h20L12 2Z" /><path class="alert-icon-symbol" stroke="white" d="M12 7v6M12 17v.01" /></svg>
             }
             else if (Severity == ToastSeverity.Warning)
             {
-                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17v.01M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" stroke="white" d="M12 9v4M12 17v.01" /></svg>
             }
             else
             {
-                <svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" /></svg>
+                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" stroke="white" d="M12 11v6M12 7v.01" /></svg>
             }
         </div>
         <div class="alert-body">
@@ -11488,55 +11462,67 @@ Lines: 1-82
 
 ### File: beauo.style/Components/Feedback/Alert.razor.scss
 
-Lines: 1-117
+Lines: 1-118
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 .alert {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
     align-items: start;
     gap: 0.75rem;
     width: 100%;
     box-sizing: border-box;
-    padding: 1rem;
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    padding: 0.75rem;
+    border: 1px solid var(--alert-border);
     border-left-width: 0.25rem;
-    border-radius: 0.5rem;
-    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
-    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Dark")}));
+    background: var(--alert-background);
 }
 
     .alert.information {
-        border-left-color: #5b82a5;
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "BlueBorder")}));
+        --alert-icon: color-mix(in srgb, var(--alert-border) 65%, rgb(var(#{tokens.variable("FgColorVar", "BlueDark")})));
     }
 
     .alert.success {
-        border-left-color: #4f8063;
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "GreenBorder")}));
+        --alert-icon: color-mix(in srgb, var(--alert-border) 65%, rgb(var(#{tokens.variable("FgColorVar", "GreenDark")})));
     }
 
     .alert.warning {
-        border-left-color: #b78535;
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "YellowBorder")}));
+        --alert-icon: color-mix(in srgb, var(--alert-border) 65%, rgb(var(#{tokens.variable("FgColorVar", "YellowDark")})));
     }
 
     .alert.error {
-        border-left-color: #b45a5a;
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "RedBorder")}));
+        --alert-icon: color-mix(in srgb, var(--alert-border) 65%, rgb(var(#{tokens.variable("FgColorVar", "RedDark")})));
     }
 
 .alert-marker {
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 1px solid currentColor;
-    border-radius: 50%;
+    width: 1.25rem;
+    height: 1.25rem;
 
     svg {
-        width: 1.125rem;
-        height: 1.125rem;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .alert-icon-surface {
+        fill: var(--alert-icon);
+    }
+
+    .alert-icon-symbol {
         fill: none;
-        stroke: currentColor;
         stroke-width: 2;
         stroke-linecap: round;
         stroke-linejoin: round;
@@ -11575,13 +11561,13 @@ Lines: 1-117
     margin: -0.5rem -0.5rem -0.5rem 0;
     padding: 0.625rem;
     border: 0;
-    border-radius: 0.25rem;
+    border-radius: 0;
     color: inherit;
     background: transparent;
     cursor: pointer;
 
     &:hover {
-        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
     }
 
     &:focus-visible {
@@ -11597,248 +11583,13 @@ Lines: 1-117
         stroke-linecap: round;
     }
 }
-
-@media (max-width: 30rem) {
-    .alert {
-        grid-template-columns: 2rem minmax(0, 1fr);
-    }
-
-    .alert-close {
-        grid-column: 2;
-        justify-self: end;
-    }
-}
-```
-
-<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572744469616c6f672e72617a6f72"></a>
-
-### File: beauo.style/Components/Feedback/AlertDialog.razor
-
-Lines: 1-139
-
-```text
-@namespace Beauo.Components.Feedback
-@using Microsoft.JSInterop
-@implements IAsyncDisposable
-@inject IJSRuntime JS
-
-<dialog class="alert-dialog"
-        @ref="_element"
-        role="alertdialog"
-        open="@Open"
-        aria-labelledby="@_titleId"
-        aria-describedby="@_descriptionId"
-        @oncancel="HandleCancel"
-        @onclose="HandleNativeClose">
-    <header class="dialog-header">
-        <h2 id="@_titleId">@Title</h2>
-    </header>
-    <div class="dialog-body">
-        <p id="@_descriptionId">@Description</p>
-        @ChildContent
-    </div>
-    <footer class="dialog-footer">
-        <button type="button" class="dialog-cancel" @onclick="Cancel">@CancelText</button>
-        <button type="button" class="dialog-confirm @(IsDestructive ? "destructive" : null)" @onclick="Confirm">@ConfirmText</button>
-    </footer>
-</dialog>
-
-@code {
-    [Parameter] public bool Open { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
-    [Parameter] public string Title { get; set; } = "Confirm";
-    [Parameter] public string Description { get; set; } = "Are you sure?";
-    [Parameter] public string CancelText { get; set; } = "Cancel";
-    [Parameter] public string ConfirmText { get; set; } = "Confirm";
-    [Parameter] public bool IsDestructive { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public EventCallback OnCancel { get; set; }
-    [Parameter] public EventCallback OnConfirm { get; set; }
-
-    private readonly string _titleId = $"beauo-alert-{Guid.NewGuid():N}";
-    private readonly string _descriptionId = $"beauo-alert-description-{Guid.NewGuid():N}";
-    private ElementReference _element;
-    private IJSObjectReference? _module;
-    private Task? _initialization;
-    private bool _disposed;
-    private bool _lastOpen;
-
-    protected override void OnParametersSet()
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(Title);
-        ArgumentException.ThrowIfNullOrWhiteSpace(CancelText);
-        ArgumentException.ThrowIfNullOrWhiteSpace(ConfirmText);
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _initialization = InitializeAsync();
-            await _initialization;
-        }
-        if (!_disposed && Open != _lastOpen)
-            await SynchronizeOpenStateAsync();
-    }
-
-    private async Task InitializeAsync()
-    {
-        try
-        {
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/dialog.js");
-            if (!_disposed)
-                await SynchronizeOpenStateAsync();
-        }
-        catch (JSDisconnectedException) when (_disposed)
-        {
-        }
-        catch (JSException exception)
-        {
-            throw new InvalidOperationException("Failed to initialize the alert dialog interaction module.", exception);
-        }
-    }
-
-    private async Task SynchronizeOpenStateAsync()
-    {
-        if (_module is null)
-            return;
-        try
-        {
-            await _module.InvokeVoidAsync("setOpen", _element, Open);
-            _lastOpen = Open;
-        }
-        catch (JSDisconnectedException) when (_disposed)
-        {
-        }
-        catch (JSException exception)
-        {
-            throw new InvalidOperationException("Failed to synchronize the alert dialog open state.", exception);
-        }
-    }
-
-    private async Task Cancel()
-    {
-        await OpenChanged.InvokeAsync(false);
-        await OnCancel.InvokeAsync();
-    }
-
-    private async Task Confirm()
-    {
-        await OpenChanged.InvokeAsync(false);
-        await OnConfirm.InvokeAsync();
-    }
-
-    private async Task HandleCancel(EventArgs _)
-    {
-        await Cancel();
-    }
-
-    private async Task HandleNativeClose()
-    {
-        if (Open)
-            await Cancel();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _disposed = true;
-        if (_initialization is not null)
-            await _initialization;
-        if (_module is not null)
-        {
-            try
-            {
-                await _module.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-        }
-    }
-}
-
-```
-
-<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572744469616c6f672e72617a6f722e73637373"></a>
-
-### File: beauo.style/Components/Feedback/AlertDialog.razor.scss
-
-Lines: 1-66
-
-```text
-.alert-dialog {
-    width: min(28rem, calc(100vw - 2rem));
-    margin: auto;
-    padding: 0;
-    border: 1px solid rgb(var(--rgb-grey));
-    border-radius: 0.75rem;
-    color: rgb(var(--rgb-main-fg));
-    background: rgb(var(--rgb-main-bg));
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
-}
-
-    .alert-dialog::backdrop {
-        background: rgba(0, 0, 0, 0.52);
-    }
-
-    .alert-dialog .dialog-header {
-        padding: 1.25rem;
-        border-bottom: 1px solid rgba(var(--rgb-grey), 0.65);
-    }
-
-        .alert-dialog .dialog-header h2 {
-            margin: 0;
-            font-size: 1.25rem;
-        }
-
-    .alert-dialog .dialog-body {
-        padding: 1.25rem;
-    }
-
-        .alert-dialog .dialog-body p {
-            margin: 0;
-            line-height: 1.6;
-        }
-
-    .alert-dialog .dialog-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        padding: 0.75rem 1.25rem 1.25rem;
-    }
-
-    .alert-dialog button {
-        min-height: 2.75rem;
-        padding: 0.625rem 1rem;
-        border: 1px solid rgb(var(--rgb-grey));
-        border-radius: 0.375rem;
-        color: inherit;
-        background: transparent;
-        cursor: pointer;
-    }
-
-        .alert-dialog button:focus-visible {
-            outline: 2px solid currentColor;
-            outline-offset: 2px;
-        }
-
-    .alert-dialog .dialog-confirm {
-        border-color: rgb(var(--rgb-main-fg));
-        color: rgb(var(--rgb-main-bg));
-        background: rgb(var(--rgb-main-fg));
-    }
-
-        .alert-dialog .dialog-confirm.destructive {
-            border-color: rgb(var(--rgb-error));
-            background: rgb(var(--rgb-error));
-        }
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f4469616c6f672e72617a6f72"></a>
 
 ### File: beauo.style/Components/Feedback/Dialog.razor
 
-Lines: 1-133
+Lines: 1-132
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -11849,7 +11600,6 @@ Lines: 1-133
 <dialog @ref="_element"
         class="dialog"
         role="dialog"
-        open="@Open"
         aria-labelledby="@_titleId"
         aria-describedby="@DescriptionId"
         @oncancel="HandleCancel"
@@ -11981,9 +11731,11 @@ Lines: 1-133
 
 ### File: beauo.style/Components/Feedback/Dialog.razor.scss
 
-Lines: 1-74
+Lines: 1-76
 
 ```text
+@use "backdrop";
+
 .dialog {
     width: min(32rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
@@ -11991,14 +11743,14 @@ Lines: 1-74
     padding: 0;
     overflow: hidden;
     border: 1px solid rgb(var(--rgb-grey));
-    border-radius: 0.75rem;
+    border-radius: 0;
     color: rgb(var(--rgb-main-fg));
     background: rgb(var(--rgb-main-bg));
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
 }
 
     .dialog::backdrop {
-        background: rgba(0, 0, 0, 0.52);
+        @include backdrop.backdrop;
     }
 
 .dialog-header {
@@ -12036,14 +11788,14 @@ Lines: 1-74
     height: 2.75rem;
     padding: 0.625rem;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: 0;
     color: inherit;
     background: transparent;
     cursor: pointer;
 }
 
     .dialog-close:hover {
-        background: rgba(var(--rgb-main-fg), 0.1);
+        background: rgba(var(--rgb-blue-surface), 0.42);
     }
 
     .dialog-close:focus-visible {
@@ -12064,7 +11816,7 @@ Lines: 1-74
 
 ### File: beauo.style/Components/Feedback/Drawer.razor
 
-Lines: 1-142
+Lines: 1-143
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -12075,7 +11827,6 @@ Lines: 1-142
 <dialog class="drawer @PlacementClass"
         @ref="_element"
         role="dialog"
-        open="@Open"
         aria-labelledby="@_titleId"
         @oncancel="HandleCancel"
         @onclose="HandleNativeClose">
@@ -12145,6 +11896,8 @@ Lines: 1-142
         try
         {
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/dialog.js");
+            if (!_disposed)
+                await _module.InvokeVoidAsync("enableBackdropDismiss", _element);
             if (!_disposed)
                 await SynchronizeOpenStateAsync();
         }
@@ -12216,9 +11969,11 @@ Lines: 1-142
 
 ### File: beauo.style/Components/Feedback/Drawer.razor.scss
 
-Lines: 1-116
+Lines: 1-143
 
 ```text
+@use "backdrop";
+
 .drawer {
     height: auto;
     max-height: calc(100dvh - 2rem);
@@ -12229,10 +11984,25 @@ Lines: 1-116
     color: rgb(var(--rgb-main-fg));
     background: rgb(var(--rgb-main-bg));
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    transform: translate(var(--drawer-x, 0), var(--drawer-y, 0));
+    transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), display 0.4s allow-discrete, overlay 0.4s allow-discrete;
+}
+
+    .drawer[open] {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+
+@starting-style {
+    .drawer[open] {
+        opacity: 0;
+        transform: translate(var(--drawer-x, 0), var(--drawer-y, 0));
+    }
 }
 
     .drawer::backdrop {
-        background: rgba(0, 0, 0, 0.52);
+        @include backdrop.backdrop;
     }
 
     .drawer.right,
@@ -12243,10 +12013,12 @@ Lines: 1-116
     }
 
     .drawer.right {
+        --drawer-x: 100%;
         inset: 0 0 0 auto;
     }
 
     .drawer.left {
+        --drawer-x: -100%;
         inset: 0 auto 0 0;
     }
 
@@ -12258,6 +12030,7 @@ Lines: 1-116
     }
 
     .drawer.top {
+        --drawer-y: -100%;
         inset: 0 0 auto 0;
         border-top: 0;
         border-left: 0;
@@ -12265,6 +12038,7 @@ Lines: 1-116
     }
 
     .drawer.bottom {
+        --drawer-y: 100%;
         inset: auto 0 0 0;
         border-bottom: 0;
         border-left: 0;
@@ -12313,14 +12087,14 @@ Lines: 1-116
     height: 2.75rem;
     padding: 0.625rem;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: 0;
     color: inherit;
     background: transparent;
     cursor: pointer;
 }
 
     .drawer .dialog-close:hover {
-        background: rgba(var(--rgb-main-fg), 0.1);
+        background: rgba(var(--rgb-blue-surface), 0.42);
     }
 
     .drawer .dialog-close:focus-visible {
@@ -12335,6 +12109,12 @@ Lines: 1-116
         stroke-width: 2;
         stroke-linecap: round;
     }
+
+@media (prefers-reduced-motion: reduce) {
+    .drawer {
+        transition: none;
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f447261776572506c6163656d656e742e6373"></a>
@@ -12515,7 +12295,7 @@ public enum ProgressIndicatorVariant
 
 ### File: beauo.style/Components/Feedback/ToastHost.razor
 
-Lines: 1-90
+Lines: 1-81
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -12554,16 +12334,8 @@ Lines: 1-90
     private bool _announcementsReady;
     private bool _disposed;
 
-    private IEnumerable<ToastNotification> Visible
-    {
-        get
-        {
-            var items = Toasts.Notifications.Take(MaxVisible);
-            return IsTop ? items.Reverse() : items;
-        }
-    }
+    private IEnumerable<ToastNotification> Visible => Toasts.Notifications.Reverse();
 
-    private bool IsTop => Placement is ToastPlacement.TopRight or ToastPlacement.TopLeft or ToastPlacement.TopCenter;
     private string PlacementClass => Placement switch
     {
         ToastPlacement.TopRight => "top right",
@@ -12579,7 +12351,6 @@ Lines: 1-90
 
     protected override void OnParametersSet()
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVisible);
         if (!Enum.IsDefined(Placement))
             throw new ArgumentOutOfRangeException(nameof(Placement));
     }
@@ -12615,7 +12386,7 @@ Lines: 1-90
 
 ### File: beauo.style/Components/Feedback/ToastHost.razor.scss
 
-Lines: 1-41
+Lines: 1-43
 
 ```text
 .toast-host {
@@ -12626,8 +12397,9 @@ Lines: 1-41
     gap: 0.75rem;
     width: min(24rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
+    overflow-x: hidden;
     overflow-y: auto;
-    pointer-events: none;
+    pointer-events: auto;
 
     &.top {
         top: 1rem;
@@ -12635,6 +12407,7 @@ Lines: 1-41
 
     &.bottom {
         bottom: 1rem;
+        flex-direction: column-reverse;
     }
 
     &.left {
@@ -12665,7 +12438,7 @@ Lines: 1-41
 
 ### File: beauo.style/Components/Feedback/ToastItem.razor
 
-Lines: 1-84
+Lines: 1-80
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -12674,17 +12447,13 @@ Lines: 1-84
 @inject IJSRuntime JS
 
 <div @ref="_element" class="toast" data-toast>
-    <div class="toast-content">
-        <span class="toast-kind">@Notification.Severity</span>
-        <span class="toast-message">@Notification.Message</span>
-    </div>
-    <button type="button" class="toast-close" aria-label="Dismiss notification" @onclick="Dismiss">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-    </button>
-    @if (Notification.Duration is not null)
-    {
-        <div class="toast-progress-track" aria-hidden="true"><div class="toast-progress" data-toast-progress></div></div>
-    }
+    <Alert Severity="Notification.Severity" Title="@Notification.Severity.ToString()" Dismissible="true" Announce="false" OnDismiss="Dismiss">
+        @Notification.Message
+        @if (Notification.Duration is not null)
+        {
+            <div class="toast-progress-track" aria-hidden="true"><div class="toast-progress" data-toast-progress></div></div>
+        }
+    </Alert>
 </div>
 
 @code {
@@ -12759,71 +12528,39 @@ Lines: 1-84
 
 ### File: beauo.style/Components/Feedback/ToastItem.razor.scss
 
-Lines: 1-78
+Lines: 1-46
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 .toast {
     position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 1rem 0.75rem 1.125rem 1rem;
-    overflow: hidden;
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    border-radius: 0.5rem;
-    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
-    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    flex: none;
+    min-width: 0;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
     pointer-events: auto;
     touch-action: pan-y;
 }
 
-.toast-content {
-    display: grid;
-    gap: 0.125rem;
-    flex: 1;
-    min-width: 0;
-}
-
-.toast-kind {
-    font-weight: 700;
-}
-
-.toast-message {
-    overflow-wrap: anywhere;
-}
-
-.toast-close {
-    display: grid;
-    place-items: center;
-    flex: none;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    margin: -0.5rem -0.25rem 0 0;
-    padding: 0.625rem;
-    border: 0;
-    border-radius: 0.25rem;
-    color: inherit;
-    background: transparent;
-    cursor: pointer;
-
-    &:hover {
-        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+@media (prefers-reduced-motion: no-preference) {
+    .toast {
+        animation: toast-enter 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
+}
 
-    &:focus-visible {
-        outline: 2px solid currentColor;
-        outline-offset: 2px;
+@keyframes toast-enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem) scale(0.96);
     }
-
-    svg {
-        width: 1.25rem;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2;
-        stroke-linecap: round;
+    75% {
+        opacity: 1;
+        transform: translateY(-0.1rem) scale(1);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -12831,13 +12568,13 @@ Lines: 1-78
     position: absolute;
     inset: auto 0 0;
     height: 0.25rem;
-    background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.15);
+    background: rgba(var(#{tokens.variable("FgColorVar", "Dark")}), 0.15);
 }
 
 .toast-progress {
     width: 100%;
     height: 100%;
-    background: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: var(--alert-border);
     transform-origin: left center;
 }
 ```
@@ -13067,13 +12804,15 @@ Lines: 1-74
 
 ### File: beauo.style/Components/Feedback/Tooltip.razor.scss
 
-Lines: 1-56
+Lines: 1-58
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 .tooltip-anchor {
     display: inline-block;
+    align-self: flex-start;
+    justify-self: start;
 }
 
 .tooltip {
@@ -13083,7 +12822,7 @@ Lines: 1-56
     max-width: min(20rem, calc(100vw - 16px));
     padding: 0.5rem 0.75rem;
     border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    border-radius: 0.375rem;
+    border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
     box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
@@ -13128,43 +12867,101 @@ Lines: 1-56
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f5f6261636b64726f702e73637373"></a>
+
+### File: beauo.style/Components/Feedback/_backdrop.scss
+
+Lines: 1-4
+
+```text
+@mixin backdrop {
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(2px);
+}
+
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f436865636b626f782e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/Checkbox.razor
 
-Lines: 1-31
+Lines: 1-75
 
 ```text
 @namespace Beauo.Components.Settings
+@using Microsoft.JSInterop
 @inherits FormValueBase<bool>
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 <Field For="@ControlId" InputFirst>
 	<Label>@if (LabelContent is not null) { @LabelContent } else if (Label is not null) { @Label } else { @ChildContent }</Label>
 	<ChildContent>
 		<input type="checkbox"
+			   @ref="_input"
 			   id="@ControlId"
 			   checked="@Value"
 			   @onchange="OnChange"
+			   aria-checked="@(IsIndeterminate ? "mixed" : null)"
 			   aria-invalid="@(HasErrors ? "true" : null)"
 			   aria-describedby="@(HasErrors ? ErrorId : null)"
 			   disabled="@IsDisabled" />
 	</ChildContent>
 </Field>
-@if (HasErrors)
-{
-	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
-}
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 
 @code {
 	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public bool IsIndeterminate { get; set; }
 	[Parameter] public string? Id { get; set; }
 	[Parameter] public string? Label { get; set; }
 	[Parameter] public RenderFragment? LabelContent { get; set; }
 	[Parameter] public RenderFragment? ChildContent { get; set; }
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private ElementReference _input;
+	private Task<IJSObjectReference>? _moduleTask;
+	private bool _disposed;
 	private string ControlId => Id ?? _id;
 	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value is true);
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (IsIndeterminate || _moduleTask is not null)
+		{
+			try
+			{
+				_moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/checkbox.js").AsTask();
+				var module = await _moduleTask;
+				if (!_disposed)
+					await module.InvokeVoidAsync("setIndeterminate", _input, IsIndeterminate);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the checkbox mixed state.", exception);
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		Dispose();
+		if (_moduleTask is not null)
+		{
+			try
+			{
+				var module = await _moduleTask;
+				await module.DisposeAsync();
+			}
+			catch (JSDisconnectedException)
+			{
+			}
+		}
+	}
 }
 ```
 
@@ -13182,7 +12979,7 @@ input[type="checkbox"] {
     height: 1.125rem;
     margin: 0;
     cursor: pointer;
-    accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    accent-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
 
     &:disabled {
         cursor: not-allowed;
@@ -13194,7 +12991,7 @@ input[type="checkbox"] {
 
 ### File: beauo.style/Components/Forms/CheckboxGroup.razor
 
-Lines: 1-73
+Lines: 1-74
 
 ```text
 @namespace Beauo.Components.Settings
@@ -13206,7 +13003,7 @@ Lines: 1-73
 
 <Fieldset Label="@Label" IsDisabled="@IsDisabled"
 		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
-	<Column>
+	<Column Gap="@GapClass.Small">
 		<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
 		@foreach (var option in Options)
 		{
@@ -13232,6 +13029,7 @@ Lines: 1-73
 		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
 	}
 </Fieldset>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; }
@@ -13276,16 +13074,24 @@ Lines: 1-73
 
 ### File: beauo.style/Components/Forms/Field.razor
 
-Lines: 1-15
+Lines: 1-23
 
 ```text
 @namespace Beauo.Components.Settings
 
 <div class="field">
-	<Row Align=AlignItemsClass.Center Reverse="InputFirst">
-		<FormLabel For="@For">@Label</FormLabel>
-		@ChildContent
-	</Row>
+	<div class="row field-row">
+		@if (InputFirst)
+		{
+			@ChildContent
+			<FormLabel For="@For" ControlBeforeLabel="@InputFirst">@Label</FormLabel>
+		}
+		else
+		{
+			<FormLabel For="@For" ControlBeforeLabel="@InputFirst">@Label</FormLabel>
+			@ChildContent
+		}
+	</div>
 </div>
 
 @code {
@@ -13300,15 +13106,52 @@ Lines: 1-15
 
 ### File: beauo.style/Components/Forms/Field.razor.scss
 
-Lines: 1-6
+Lines: 1-13
 
 ```text
+.field-row {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
 .field {
     &:has(:disabled) {
         cursor: not-allowed;
         opacity: 0.6;
     }
 }
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c644572726f72732e72617a6f72"></a>
+
+### File: beauo.style/Components/Forms/FieldErrors.razor
+
+Lines: 1-19
+
+```text
+@namespace Beauo.Components.Forms
+@using Beauo.Components.Feedback
+
+@if (Messages.Any())
+{
+	<div id="@Id">
+		<Alert Severity="ToastSeverity.Error">
+			@foreach (var message in Messages)
+			{
+				<div>@message</div>
+			}
+		</Alert>
+	</div>
+}
+
+@code {
+	[Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IEnumerable<string> Messages { get; set; } = [];
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f4669656c647365742e72617a6f72"></a>
@@ -13339,19 +13182,22 @@ Lines: 1-15
 
 ### File: beauo.style/Components/Forms/Fieldset.razor.scss
 
-Lines: 1-18
+Lines: 1-21
 
 ```text
 @use "../../Styles/tokens" as tokens;
+@use "form-label" as form-label;
 
 fieldset {
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
-    border-radius: 8px;
-    padding: var(#{tokens.variable("SizeVar", "Size12")}) var(#{tokens.variable("SizeVar", "Size16")});
+    min-width: 0;
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+    border-radius: 0;
+    padding: 0 var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size12")});
     margin: 0;
 
     legend {
-        font-weight: 500;
+        @include form-label.block-end;
+        font-weight: 600;
         padding: 0 0.5rem;
         color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     }
@@ -13366,16 +13212,38 @@ fieldset {
 
 ### File: beauo.style/Components/Forms/FormLabel.razor
 
-Lines: 1-8
+Lines: 1-11
 
 ```text
 @namespace Beauo.Components.Settings
 
-<label for="@For">@ChildContent</label>
+<label class="@LabelClass" for="@For">@ChildContent</label>
 
 @code {
 	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter] public bool ControlBeforeLabel { get; set; }
+
+	private string LabelClass => ControlBeforeLabel ? "form-label form-label--control-before" : "form-label";
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f466f726d4c6162656c2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Forms/FormLabel.razor.scss
+
+Lines: 1-9
+
+```text
+@use "form-label" as form-label;
+
+.form-label {
+    @include form-label.inline-end;
+
+    &.form-label--control-before {
+        @include form-label.inline-start;
+    }
 }
 
 ```
@@ -13453,7 +13321,7 @@ public abstract class FormValueBase<TValue> : ComponentBase, IDisposable
 
 ### File: beauo.style/Components/Forms/Input.razor
 
-Lines: 1-32
+Lines: 1-29
 
 ```text
 @namespace Beauo.Components.Settings
@@ -13472,10 +13340,7 @@ Lines: 1-32
 		disabled="@IsDisabled" />
 	</ChildContent>
 </Field>
-@if (HasErrors)
-{
-	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
-}
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter] public bool IsDisabled { get; set; }
@@ -13494,29 +13359,14 @@ Lines: 1-32
 
 ### File: beauo.style/Components/Forms/Input.razor.scss
 
-Lines: 1-21
+Lines: 1-6
 
 ```text
-@use "../../Styles/tokens" as tokens;
+@use "control";
 
 input[type="text"] {
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
-    background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    border-radius: 4px;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-    &:focus {
-        border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
-        box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
-    }
-
-    &:disabled {
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
-        cursor: not-allowed;
-    }
+    @include control.control;
+    padding-inline: 8px;
 }
 ```
 
@@ -13524,66 +13374,88 @@ input[type="text"] {
 
 ### File: beauo.style/Components/Forms/MultiSelect.razor
 
-Lines: 1-112
+Lines: 1-204
 
 ```text
 @namespace Beauo.Components.Settings
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
 @using System.Linq.Expressions
 
 @typeparam TValue where TValue : notnull
 @inherits FormValueBase<HashSet<TValue>>
 
 @{
-	var filteredOptions = GetFilteredOptions();
-}
-
-<Fieldset Label="@Label" IsDisabled="@IsDisabled"
-		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
-	<div class="multi-select-controls">
-		<input id="@_searchId"
-			   type="search"
-			   aria-label="@($"Search {Label} options")"
-			   placeholder="Search options..."
-			   @bind="_searchText"
-			   @bind:event="oninput"
-			   disabled="@IsDisabled" />
-
-		@if (filteredOptions.Count == 0)
+	RenderFragment controls = @<div class="multi-select-controls @(Compact ? "compact" : null)" @onkeydown="HandleKeyDown">
+		<button @ref="_trigger" type="button" class="multi-select-trigger"
+				aria-label="@Label" aria-haspopup="dialog" aria-expanded="@(_isOpen ? "true" : "false")"
+				aria-controls="@(_isOpen ? _panelId : null)"
+				aria-invalid="@(HasErrors ? "true" : null)"
+				aria-describedby="@(Compact ? (HasErrors ? ErrorId : null) : (HasErrors ? $"{_valueId} {ErrorId}" : _valueId))"
+				disabled="@(IsDisabled || !Options.Any())" @onclick="ToggleDropdown">
+			@if (Compact)
+			{
+				<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5" /><path d="M11 11l3 3" /></svg>
+			}
+			else
+			{
+				<span id="@_valueId">@(Values.Count == 0 ? "None selected" : $"{Values.Count} selected")</span>
+				<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+			}
+		</button>
+		@if (_isOpen && !IsDisabled)
 		{
-			<p class="no-matches" role="status">No options match this search.</p>
-		}
-		else
-		{
-			<div class="multi-select-options">
-				<Column>
-					<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
-					@foreach (var option in filteredOptions)
-					{
-						var currentOption = option;
-						<Checkbox Value="@Values.Contains(currentOption)"
-							  ValueChanged="@(selected => ToggleOption(currentOption, selected))"
-							  IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
-							@if (ChildContent != null)
-							{
-								@ChildContent(currentOption)
-							}
-							else
-							{
-								@currentOption.ToString()
-							}
-						</Checkbox>
-					}
-					</CascadingValue>
-				</Column>
+			var filteredOptions = GetFilteredOptions();
+			<button type="button" class="multi-select-backdrop" tabindex="-1" aria-label="Close options" @onclick="CloseDropdown"></button>
+			<div id="@_panelId" class="multi-select-panel" role="dialog" aria-label="@($"{Label} options")">
+				<input @ref="_search" type="search" aria-label="@($"Search {Label} options")"
+					   placeholder="Search options..." @bind="_searchText" @bind:event="oninput" />
+				@if (filteredOptions.Count == 0)
+				{
+					<span class="no-matches" role="status">No options match this search.</span>
+				}
+				else
+				{
+					var enabledOptions = filteredOptions.Where(option => !(IsOptionDisabled?.Invoke(option) ?? false)).ToList();
+					var selectedCount = enabledOptions.Count(Values.Contains);
+					<div class="multi-select-options">
+						<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
+						<div class="select-all">
+							<Checkbox Value="@(enabledOptions.Count > 0 && selectedCount == enabledOptions.Count)"
+									  IsIndeterminate="@(selectedCount > 0 && selectedCount < enabledOptions.Count)"
+									  IsDisabled="@(enabledOptions.Count == 0)"
+									  ValueChanged="SelectAll">Select all</Checkbox>
+						</div>
+						<div class="option-items">
+						@foreach (var option in filteredOptions)
+						{
+							var currentOption = option;
+							<Checkbox Value="@Values.Contains(currentOption)"
+										ValueChanged="@(selected => ToggleOption(currentOption, selected))"
+										IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
+								@if (ChildContent != null) { @ChildContent(currentOption) } else { @currentOption.ToString() }
+							</Checkbox>
+						}
+						</div>
+						</CascadingValue>
+					</div>
+				}
 			</div>
 		}
-	</div>
-	@if (HasErrors)
-	{
-		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
-	}
-</Fieldset>
+	</div>;
+}
+@if (Compact)
+{
+	@controls
+}
+else
+{
+	<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+			  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
+		@controls
+	</Fieldset>
+}
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; } = [];
@@ -13594,12 +13466,19 @@ Lines: 1-112
 	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
 
 	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public bool Compact { get; set; }
 	[Parameter] public Func<TValue, bool>? IsOptionDisabled { get; set; }
 	[Parameter] public Func<TValue, string>? SearchTextSelector { get; set; }
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
 	private string _searchText = string.Empty;
-	private readonly string _searchId = Guid.NewGuid().ToString("N");
+	private bool _isOpen;
+	private bool _focusSearch;
+	private bool _focusTrigger;
+	private ElementReference _trigger;
+	private ElementReference _search;
+	private readonly string _panelId = $"multi-select-panel-{Guid.NewGuid():N}";
+	private readonly string _valueId = $"multi-select-value-{Guid.NewGuid():N}";
 
 	protected override void OnParametersSet()
 	{
@@ -13607,6 +13486,55 @@ Lines: 1-112
 		ValueChanged = ValuesChanged;
 		ValueExpression = ValuesExpression;
 		base.OnParametersSet();
+		if (IsDisabled || !Options.Any())
+		{
+			_isOpen = false;
+			_searchText = string.Empty;
+			_focusSearch = false;
+			_focusTrigger = false;
+		}
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusSearch && _isOpen && !IsDisabled)
+		{
+			_focusSearch = false;
+			await _search.FocusAsync();
+		}
+		else if (_focusTrigger && !IsDisabled)
+		{
+			_focusTrigger = false;
+			await _trigger.FocusAsync();
+		}
+	}
+
+	private void ToggleDropdown()
+	{
+		if (_isOpen)
+		{
+			CloseDropdown();
+			return;
+		}
+
+		_isOpen = true;
+		_focusSearch = true;
+	}
+
+	private void CloseDropdown()
+	{
+		_isOpen = false;
+		_searchText = string.Empty;
+		_focusSearch = false;
+		_focusTrigger = true;
+	}
+
+	private void HandleKeyDown(KeyboardEventArgs args)
+	{
+		if (_isOpen && args.Key == "Escape")
+		{
+			CloseDropdown();
+		}
 	}
 
 	private List<TValue> GetFilteredOptions() =>
@@ -13617,6 +13545,20 @@ Lines: 1-112
 
 	private string GetSearchText(TValue option) =>
 		SearchTextSelector?.Invoke(option) ?? option.ToString() ?? string.Empty;
+
+	private async Task SelectAll(bool selected)
+	{
+		if (IsDisabled)
+			return;
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
+		var enabledOptions = GetFilteredOptions().Where(option => !(IsOptionDisabled?.Invoke(option) ?? false));
+		if (selected)
+			newValues.UnionWith(enabledOptions);
+		else
+			newValues.ExceptWith(enabledOptions);
+		if (!newValues.SetEquals(Values))
+			await SetValueAsync(newValues);
+	}
 
 	private async Task ToggleOption(TValue option, bool selected)
 	{
@@ -13646,54 +13588,81 @@ Lines: 1-112
 
 ### File: beauo.style/Components/Forms/MultiSelect.razor.scss
 
-Lines: 1-38
+Lines: 1-64
 
 ```text
 @use "../../Styles/tokens" as tokens;
+@use "select-dropdown" as dropdown;
 
 .multi-select-controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    @include dropdown.controls;
+}
 
-    input[type="search"] {
-        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-        font-size: 1rem;
-        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
-        border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-        border-radius: 4px;
-        outline: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+.multi-select-trigger {
+    @include dropdown.trigger;
+}
 
-        &:focus {
-            border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
-            box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
-        }
+.multi-select-controls.compact {
+    display: inline-block;
+    vertical-align: middle;
 
-        &:disabled {
-            background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
-            cursor: not-allowed;
+    .multi-select-trigger {
+        width: auto;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+    }
+}
+
+.select-all {
+    border-bottom: 2px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.16);
+}
+
+.option-items ::deep .field:not(:last-child) {
+    border-bottom: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.16);
+}
+
+.multi-select-backdrop {
+    @include dropdown.backdrop;
+}
+
+.multi-select-panel {
+    @include dropdown.panel;
+}
+
+.multi-select-options {
+    @include dropdown.options;
+
+    ::deep .field {
+        box-sizing: border-box;
+        width: 100%;
+        height: 2rem;
+        padding: 0.25rem 0.75rem;
+
+        &:has(input[type="checkbox"]:checked) {
+            color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+            background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+
+            input[type="checkbox"] {
+                accent-color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+            }
         }
     }
 }
 
-.multi-select-options {
-    max-height: 16rem;
-    overflow-y: auto;
+.no-matches {
+    @include dropdown.no-matches;
 }
 
-.no-matches {
-    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    font-size: 0.875rem;
-}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f526164696f47726f75702e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/RadioGroup.razor
 
-Lines: 1-49
+Lines: 1-50
 
 ```text
 @namespace Beauo.Components.Settings
@@ -13703,7 +13672,7 @@ Lines: 1-49
 
 <Fieldset Label="@Label" IsDisabled="@IsDisabled"
 		  aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@(HasErrors ? ErrorId : null)">
-	<Column>
+	<Column Gap="@GapClass.Small">
 		@{ var optionIndex = 0; }
 		@foreach (var option in Options)
 		{
@@ -13733,6 +13702,7 @@ Lines: 1-49
 		<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
 	}
 </Fieldset>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 	@code {
 	[Parameter, EditorRequired] public string Label { get; set; }
@@ -13761,7 +13731,7 @@ input[type="radio"] {
     height: 1.125rem;
     margin: 0;
     cursor: pointer;
-    accent-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    accent-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
 
     &:disabled {
         cursor: not-allowed;
@@ -13773,57 +13743,57 @@ input[type="radio"] {
 
 ### File: beauo.style/Components/Forms/Select.razor
 
-Lines: 1-73
+Lines: 1-140
 
 ```text
 @namespace Beauo.Components.Settings
+@using Microsoft.AspNetCore.Components.Web
 
 @typeparam TValue where TValue : notnull
 @inherits FormValueBase<TValue>
 
-<Row Align="AlignItemsClass.Center">
+<div class="row select-row">
 	<FormLabel For="@ControlId">@if (LabelContent is not null) { @LabelContent } else { @Label }</FormLabel>
-		@{
+	<div class="select-controls" @onkeydown="HandleKeyDown">
+		<button @ref="_trigger" id="@ControlId" type="button" class="select-trigger"
+				aria-label="@Label" aria-haspopup="dialog" aria-expanded="@(_isOpen ? "true" : "false")"
+				aria-controls="@(_isOpen ? _panelId : null)"
+				aria-invalid="@(HasErrors ? "true" : null)"
+				aria-describedby="@(HasErrors ? $"{_valueId} {ErrorId}" : _valueId)"
+				disabled="@(IsDisabled || !Options.Any())" @onclick="ToggleDropdown">
+			<span id="@_valueId">@if (Value is not null) { @if (ChildContent is not null) { @ChildContent(Value) } else { @Value.ToString() } }</span>
+			<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+		</button>
+		@if (_isOpen && !IsDisabled)
+		{
 			var filteredOptions = GetFilteredOptions();
-		}
-		<div class="select-controls">
-			<input type="search"
-				   aria-label="@($"Search {Label} options")"
-				   placeholder="Search options..."
-				   @bind="_searchText"
-				   @bind:event="oninput"
-				   disabled="@IsDisabled" />
-			<select id="@ControlId"
-					aria-label="@Label"
-					aria-invalid="@(HasErrors ? "true" : null)"
-					aria-describedby="@(HasErrors ? ErrorId : null)"
-					@bind:get="Value"
-					@bind:set="SetValueAsync"
-					disabled="@(IsDisabled || filteredOptions.Count == 0)">
-				@foreach (var option in filteredOptions)
+			<button type="button" class="select-backdrop" tabindex="-1" aria-label="Close options" @onclick="CloseDropdown"></button>
+			<div id="@_panelId" class="select-panel" role="dialog" aria-label="@($"{Label} options")">
+				<input @ref="_search" type="search" aria-label="@($"Search {Label} options")"
+					   placeholder="Search options..." @bind="_searchText" @bind:event="oninput"
+					   @onkeydown="HandleKeyDown" />
+				@if (filteredOptions.Count == 0)
 				{
-					<option value="@option">
-						@if (ChildContent != null)
-						{
-							@ChildContent(option)
-						}
-						else
-						{
-							@option.ToString()
-						}
-					</option>
+					<span class="no-matches" role="status">No matching options.</span>
 				}
-			</select>
-			@if (filteredOptions.Count == 0)
-			{
-				<span class="no-matches">No matching options.</span>
-			}
-		</div>
-</Row>
-@if (HasErrors)
-{
-	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
-}
+				else
+				{
+					<div class="select-options">
+						@foreach (var option in filteredOptions)
+						{
+							<button type="button" class="select-option"
+									aria-pressed="@(EqualityComparer<TValue>.Default.Equals(Value, option) ? "true" : "false")"
+									@onclick="() => SelectOptionAsync(option)">
+								@if (ChildContent is not null) { @ChildContent(option) } else { @option.ToString() }
+							</button>
+						}
+					</div>
+				}
+			</div>
+		}
+	</div>
+</div>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter, EditorRequired] public string Label { get; set; }
@@ -13837,8 +13807,75 @@ Lines: 1-73
 	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
 
 	private string _searchText = string.Empty;
+	private bool _isOpen;
+	private bool _focusSearch;
+	private bool _focusTrigger;
+	private ElementReference _trigger;
+	private ElementReference _search;
 	private readonly string _id = Guid.NewGuid().ToString("N");
+	private readonly string _panelId = $"select-panel-{Guid.NewGuid():N}";
+	private readonly string _valueId = $"select-value-{Guid.NewGuid():N}";
 	private string ControlId => Id ?? _id;
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if (IsDisabled || !Options.Any())
+		{
+			_isOpen = false;
+			_searchText = string.Empty;
+			_focusSearch = false;
+			_focusTrigger = false;
+		}
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusSearch && _isOpen && !IsDisabled)
+		{
+			_focusSearch = false;
+			await _search.FocusAsync();
+		}
+		else if (_focusTrigger && !IsDisabled)
+		{
+			_focusTrigger = false;
+			await _trigger.FocusAsync();
+		}
+	}
+
+	private void ToggleDropdown()
+	{
+		if (_isOpen)
+		{
+			CloseDropdown();
+			return;
+		}
+
+		_isOpen = true;
+		_focusSearch = true;
+	}
+
+	private void CloseDropdown()
+	{
+		_isOpen = false;
+		_searchText = string.Empty;
+		_focusSearch = false;
+		_focusTrigger = true;
+	}
+
+	private void HandleKeyDown(KeyboardEventArgs args)
+	{
+		if (_isOpen && args.Key == "Escape")
+		{
+			CloseDropdown();
+		}
+	}
+
+	private async Task SelectOptionAsync(TValue option)
+	{
+		CloseDropdown();
+		await SetValueAsync(option);
+	}
 
 	private List<TValue> GetFilteredOptions() =>
 		Options
@@ -13856,50 +13893,79 @@ Lines: 1-73
 
 ### File: beauo.style/Components/Forms/Select.razor.scss
 
-Lines: 1-34
+Lines: 1-62
 
 ```text
 @use "../../Styles/tokens" as tokens;
+@use "select-dropdown" as dropdown;
 
-select,
-input[type="search"] {
-    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size12")});
-    font-size: 1rem;
-    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
-    background-color: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    border-radius: 4px;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-
-    &:focus {
-        border-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
-        box-shadow: 0 0 0 2px rgb(var(#{tokens.variable("FgColorVar", "Blue")}), 0.16);
-    }
-
-    &:disabled {
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "Light")}));
-        cursor: not-allowed;
-    }
+.select-row {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
 }
 
 .select-controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    @include dropdown.controls;
+}
+
+.select-trigger {
+    @include dropdown.trigger;
+}
+
+.select-backdrop {
+    @include dropdown.backdrop;
+}
+
+.select-panel {
+    @include dropdown.panel;
+}
+
+.select-options {
+    @include dropdown.options;
+}
+
+.select-option {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
+    }
+
+    &[aria-pressed="true"] {
+        color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: -2px;
+    }
 }
 
 .no-matches {
-    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
-    font-size: 0.875rem;
+    @include dropdown.no-matches;
 }
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5377697463682e72617a6f72"></a>
 
 ### File: beauo.style/Components/Forms/Switch.razor
 
-Lines: 1-20
+Lines: 1-17
 
 ```text
 @namespace Beauo.Components.Settings
@@ -13911,10 +13977,7 @@ Lines: 1-20
 	<span class="track" aria-hidden="true"><span class="thumb"></span></span>
 	<span>@ChildContent</span>
 </label>
-@if (HasErrors)
-{
-	<div id="@ErrorId">@foreach (var error in Errors) { <div>@error</div> }</div>
-}
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
 
 @code {
 	[Parameter] public bool IsDisabled { get; set; }
@@ -13929,7 +13992,7 @@ Lines: 1-20
 
 ### File: beauo.style/Components/Forms/Switch.razor.scss
 
-Lines: 1-55
+Lines: 1-67
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -13959,6 +14022,7 @@ input {
     border: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Main")}));
     border-radius: 999px;
     background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .thumb {
@@ -13966,15 +14030,26 @@ input {
     height: 1rem;
     border-radius: 50%;
     background: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    transition: transform 0.18s ease, background-color 0.18s ease;
 }
 
 input:checked + .track {
-    justify-content: flex-end;
     background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
     border-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
 
     .thumb {
         background: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        transform: translateX(calc(1.5rem - 8px));
+    }
+}
+
+input:checked + .track:dir(rtl) .thumb {
+    transform: translateX(calc(8px - 1.5rem));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .track, .thumb {
+        transition: none;
     }
 }
 
@@ -13989,11 +14064,151 @@ input:disabled ~ span {
 }
 ```
 
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5f636f6e74726f6c2e73637373"></a>
+
+### File: beauo.style/Components/Forms/_control.scss
+
+Lines: 1-33
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+@mixin control {
+    box-sizing: border-box;
+    min-height: 2rem;
+    max-width: 100%;
+    padding: 0.25rem 0.625rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.35);
+    border-radius: 0;
+    font: inherit;
+    line-height: 1.25;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+        border-color: rgba(var(#{tokens.variable("FgColorVar", "Blue")}), 0.65);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 2px;
+    }
+
+    &[aria-invalid="true"] {
+        border-color: rgb(var(#{tokens.variable("FgColorVar", "Red")}));
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5f666f726d2d6c6162656c2e73637373"></a>
+
+### File: beauo.style/Components/Forms/_form-label.scss
+
+Lines: 1-18
+
+```text
+@use "../../Styles/tokens" as tokens;
+
+$gap: var(#{tokens.variable("SizeVar", "Size12")});
+
+@mixin inline-end {
+    margin-inline-start: 0;
+    margin-inline-end: $gap;
+}
+
+@mixin inline-start {
+    margin-inline-start: $gap;
+    margin-inline-end: 0;
+}
+
+@mixin block-end {
+    margin-block-start: 0;
+    margin-block-end: $gap;
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f5f73656c6563742d64726f70646f776e2e73637373"></a>
+
+### File: beauo.style/Components/Forms/_select-dropdown.scss
+
+Lines: 1-59
+
+```text
+@use "../../Styles/tokens" as tokens;
+@use "control";
+
+@mixin controls {
+    position: relative;
+    min-width: 0;
+}
+
+@mixin trigger {
+    @include control.control;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+@mixin backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+@mixin panel {
+    position: absolute;
+    z-index: 11;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 12rem;
+    max-width: min(20rem, 90vw);
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.35);
+    border-radius: 0;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.18);
+
+    input[type="search"] {
+        @include control.control;
+        width: 100%;
+    }
+}
+
+@mixin options {
+    max-height: 16rem;
+    overflow-y: auto;
+}
+
+@mixin no-matches {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    font-size: 0.875rem;
+}
+
+```
+
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f47726170686963732f53766749636f6e2e72617a6f72"></a>
 
 ### File: beauo.style/Components/Graphics/SvgIcon.razor
 
-Lines: 1-28
+Lines: 1-30
 
 ```text
 @namespace Beauo.Components
@@ -14006,6 +14221,8 @@ Lines: 1-28
 	 aria-hidden="@AriaHidden" />
 
 @code {
+	public const string Check = "_content/beauo.style/icons/check.svg";
+
 	[Parameter, EditorRequired] public string Source { get; set; } = string.Empty;
 	[Parameter] public string Alt { get; set; } = string.Empty;
 	[Parameter] public int Size { get; set; } = 24;
@@ -14048,7 +14265,7 @@ Lines: 1-8
 
 ### File: beauo.style/Components/Layout/Accordion.razor
 
-Lines: 1-72
+Lines: 1-77
 
 ```text
 @namespace Beauo.Components
@@ -14064,10 +14281,15 @@ Lines: 1-72
             </svg>
         </button>
     </div>
-    <div id="@_panelId" class="panel-content" aria-labelledby="@_buttonId" hidden="@(!_expanded)">
-        <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
-            @ChildContent
-        </CascadingValue>
+    <div id="@_panelId" class="@(_expanded ? "panel-content expanded" : "panel-content")"
+         aria-labelledby="@_buttonId" aria-hidden="@(_expanded ? "false" : "true")" inert="@(!_expanded)">
+        <div class="panel-content-inner">
+            <div class="panel-content-body">
+                <CascadingValue TValue="PanelGroup" Value="null" IsFixed="true">
+                    @ChildContent
+                </CascadingValue>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -14130,7 +14352,7 @@ Lines: 1-72
 
 ### File: beauo.style/Components/Layout/Accordion.razor.scss
 
-Lines: 1-47
+Lines: 1-90
 
 ```text
 @use "panel";
@@ -14148,7 +14370,7 @@ button {
     justify-content: space-between;
     gap: var(#{tokens.variable("SizeVar", "Size8")});
     width: 100%;
-    padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size16")});
     border: 0;
     color: inherit;
     background: transparent;
@@ -14158,7 +14380,7 @@ button {
 }
 
     button:hover:not(:disabled) {
-        background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
     }
 
     button:focus-visible {
@@ -14171,22 +14393,65 @@ button {
         opacity: 0.55;
     }
 
+.panel-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    padding: 0;
+    opacity: 0;
+    transition:
+        grid-template-rows 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.16s ease-out,
+        border-color 0.16s ease-out;
+}
+
+.panel-content.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.panel-content-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.panel-content-body {
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size8")});
+}
+
+.panel.bordered > .panel-content.expanded,
+.panel-group.bordered > .panel > .panel-content.expanded {
+    border-top: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+}
+
+.panel.bordered > .panel-content.expanded .panel-content-body,
+.panel-group.bordered > .panel > .panel-content.expanded .panel-content-body {
+    padding-top: var(#{tokens.variable("SizeVar", "Size8")});
+}
+
 .chevron {
     width: 1em;
     height: 1em;
     flex: none;
+    transition: transform 0.18s ease;
 }
 
     .chevron.expanded {
         transform: rotate(180deg);
     }
+
+@media (prefers-reduced-motion: reduce) {
+    .chevron,
+    .panel-content {
+        transition: none;
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f42726561646372756d622e72617a6f72"></a>
 
 ### File: beauo.style/Components/Layout/Breadcrumb.razor
 
-Lines: 1-99
+Lines: 1-108
 
 ```text
 @namespace Beauo.Components
@@ -14220,20 +14485,29 @@ Lines: 1-99
 				<span class="breadcrumb-separator" aria-hidden="true">/</span>
 				<button type="button"
 						aria-label="@ToggleLabel"
+						title="@ToggleLabel"
 						aria-expanded="@(_expanded ? "true" : "false")"
 						@onclick="ToggleExpanded">
-					<span aria-hidden="true">…</span>
+					@if (_expanded)
+					{
+						<svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+							<path d="M3 5l3 3-3 3M13 5l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					}
+					else
+					{
+						<span aria-hidden="true">…</span>
+					}
 				</button>
 			</li>
-			@if (_expanded)
+			@for (var index = 1; index < Items.Count - VisibleTailCount; index++)
 			{
-				@for (var index = 1; index < Items.Count - VisibleTailCount; index++)
-				{
-					<li>
+				<li class="breadcrumb-ancestor @(_expanded ? "expanded" : null)" inert="@(!_expanded)" aria-hidden="@(!_expanded ? "true" : null)">
+					<div>
 						<span class="breadcrumb-separator" aria-hidden="true">/</span>
 						<a href="@Items[index].Href">@Items[index].Label</a>
-					</li>
-				}
+					</div>
+				</li>
 			}
 			@for (var index = Items.Count - VisibleTailCount; index < Items.Count; index++)
 			{
@@ -14295,7 +14569,7 @@ Lines: 1-99
 
 ### File: beauo.style/Components/Layout/Breadcrumb.razor.scss
 
-Lines: 1-53
+Lines: 1-98
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -14304,7 +14578,7 @@ Lines: 1-53
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(#{tokens.variable("SizeVar", "Size4")});
+    row-gap: var(#{tokens.variable("SizeVar", "Size4")});
     margin: 0;
     padding: 0;
     list-style: none;
@@ -14317,6 +14591,7 @@ Lines: 1-53
 
     .breadcrumb-separator {
         margin-right: var(#{tokens.variable("SizeVar", "Size4")});
+        padding-left: var(#{tokens.variable("SizeVar", "Size4")});
         color: rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
     }
 
@@ -14334,11 +14609,55 @@ Lines: 1-53
     }
 
     button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2em;
         padding: 0 var(#{tokens.variable("SizeVar", "Size4")});
         border: 0;
         color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
         background: transparent;
         cursor: pointer;
+    }
+
+    button svg {
+        width: 1em;
+        height: 1em;
+        vertical-align: middle;
+    }
+
+    .breadcrumb-ancestor {
+        display: grid;
+        grid-template-columns: minmax(0, 0fr);
+        opacity: 0;
+        transition: grid-template-columns 180ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease;
+
+        > div {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            overflow: hidden;
+            transition: white-space 0s 240ms allow-discrete;
+        }
+
+        &:not(.expanded) > div {
+            white-space: nowrap;
+            transition: none;
+        }
+
+        &.expanded {
+            grid-template-columns: minmax(0, 1fr);
+            opacity: 1;
+            transition-duration: 240ms;
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .breadcrumb-ancestor,
+        .breadcrumb-ancestor > div {
+            transition: none;
+        }
     }
 
         button:hover {
@@ -14351,6 +14670,7 @@ Lines: 1-53
             outline-offset: 2px;
         }
 }
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f42726561646372756d624974656d2e6373"></a>
@@ -14765,17 +15085,18 @@ Lines: 1-160
 
 ### File: beauo.style/Components/Layout/PanelGroup.razor.scss
 
-Lines: 1-9
+Lines: 1-10
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 .panel-group.bordered {
-    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+    border-radius: 0;
 }
 
     .panel-group.bordered > ::deep .panel + .panel {
-        border-top: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+        border-top: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
     }
 ```
 
@@ -14879,44 +15200,63 @@ Lines: 1-45
 
 ### File: beauo.style/Components/Layout/ResizableHandle.razor.scss
 
-Lines: 1-35
+Lines: 1-54
 
 ```text
+@use "../../Styles/tokens" as tokens;
+
 .resizable-handle {
     position: relative;
     z-index: 1;
-    flex: 0 0 8px;
+    flex: 0 0 24px;
     touch-action: none;
     cursor: col-resize;
-}
 
-    .resizable-handle.horizontal {
+    &.horizontal {
         cursor: row-resize;
     }
 
-    .resizable-handle:focus-visible {
+    &:focus-visible {
         outline: 2px solid currentColor;
         outline-offset: -2px;
     }
 
-    .resizable-handle::before {
+    &::before {
         position: absolute;
         display: block;
         content: "";
-        background-color: rgb(var(--rgb-grey-light));
+        background-color: rgb(var(#{tokens.variable("FgColorVar", "GreyLight")}));
     }
 
-    .resizable-handle.vertical::before {
+    &.vertical::before {
         inset-block: 0;
-        left: -2px;
-        width: 4px;
+        left: 50%;
+        width: 1px;
+        transform: translateX(-50%);
     }
 
-    .resizable-handle.horizontal::before {
+    &.horizontal::before {
         inset-inline: 0;
-        top: -2px;
-        height: 4px;
+        top: 50%;
+        height: 1px;
+        transform: translateY(-50%);
     }
+
+    &:hover::before,
+    &:focus-visible::before {
+        background-color: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    }
+
+    &.vertical:hover::before,
+    &.vertical:focus-visible::before {
+        width: 2px;
+    }
+
+    &.horizontal:hover::before,
+    &.horizontal:focus-visible::before {
+        height: 2px;
+    }
+}
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f4c61796f75742f526573697a61626c6550616e656c2e72617a6f72"></a>
@@ -15334,12 +15674,13 @@ Lines: 1-321
 
 ### File: beauo.style/Components/Layout/ResizablePanelGroup.razor.scss
 
-Lines: 1-15
+Lines: 1-16
 
 ```text
 .resizable-panel-group {
     display: flex;
     width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
@@ -15832,34 +16173,38 @@ Lines: 1-203
 
 ### File: beauo.style/Components/Layout/Tabs.razor.scss
 
-Lines: 1-37
+Lines: 1-41
 
 ```text
 @use "../../Styles/tokens" as tokens;
 
 .tab-list {
     display: flex;
-    gap: var(#{tokens.variable("SizeVar", "Size4")});
     overflow-x: auto;
-    border-bottom: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-bottom: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
 
     button {
         flex: 0 0 auto;
-        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+        min-height: 2rem;
+        padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size16")});
         border: 0;
         border-bottom: 2px solid transparent;
         color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
         background: transparent;
+        font: inherit;
+        line-height: 1.25;
         cursor: pointer;
     }
 
         button[aria-selected="true"] {
             border-bottom-color: currentColor;
-            font-weight: 700;
+            color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+            background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+            font-weight: 600;
         }
 
-        button:hover:not(:disabled) {
-            background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.1);
+        button:hover:not(:disabled):not([aria-selected="true"]) {
+            background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
         }
 
         button:focus-visible {
@@ -15955,7 +16300,7 @@ Lines: 1-18
 
 ### File: beauo.style/Components/Layout/_panel.scss
 
-Lines: 1-21
+Lines: 1-22
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -15967,16 +16312,17 @@ Lines: 1-21
     }
 
         .panel.bordered {
-            border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+            border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+            border-radius: 0;
         }
 
     .panel-header {
-        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
-        font-weight: 700;
+        padding: var(#{tokens.variable("SizeVar", "Size16")});
+        font-weight: 600;
     }
 
     .panel-content {
-        padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
+        padding: 0 var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size16")});
     }
 }
 ```
@@ -15993,8 +16339,8 @@ Lines: 1-21
 @using Beauo.Types.Contents
 @using Beauo.Types.Style
 
-<div class="@ClassNames">
-	<Text Size="Size" Color="Content.Color.Accent">
+<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)">
+	<Text Size="Size">
 		@Content.Text
 	</Text>
 </div>
@@ -16016,7 +16362,7 @@ Lines: 1-21
 
 ### File: beauo.style/Components/Shapes/Shape.razor.scss
 
-Lines: 1-9
+Lines: 1-11
 
 ```text
 @use "../../Styles/tokens" as tokens;
@@ -16026,6 +16372,8 @@ div {
     align-items: center;
     justify-content: center;
     padding: var(#{tokens.variable("SizeVar", "Size2")}) var(#{tokens.variable("SizeVar", "Size8")});
+    border: 2px solid var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black));
+    color: var(--shape-foreground);
     font-weight: 500;
 }
 ```
@@ -16122,15 +16470,16 @@ else
 
 ### File: beauo.style/Components/Typography/InlineList.razor
 
-Lines: 1-7
+Lines: 1-8
 
 ```text
 ﻿@namespace Beauo.Components
 
-<ul>@ChildContent</ul>
+<ul class="@Marker?.DisplayText">@ChildContent</ul>
 
 @code {
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+	[Parameter] public ListMarkerClass? Marker { get; set; }
 }
 ```
 
@@ -16138,9 +16487,16 @@ Lines: 1-7
 
 ### File: beauo.style/Components/Typography/InlineList.razor.scss
 
-Lines: 0-0
+Lines: 1-7
 
 ```text
+@use "../../Styles/tokens" as tokens;
+
+@each $member, $marker in ("Disc": disc, "Circle": circle, "Square": square, "None": none) {
+    .#{tokens.class-name("ListMarkerClass", $member)} {
+        list-style-type: $marker;
+    }
+}
 
 ```
 
@@ -16289,7 +16645,7 @@ Lines: 1-55
 
 ### File: beauo.style/DesignTokens/tokens.json
 
-Lines: 1-1188
+Lines: 1-1344
 
 ```text
 {
@@ -16396,6 +16752,27 @@ Lines: 1-1188
       "type": "ShapeClass",
       "member": "Tag",
       "value": "tag"
+    },
+
+    {
+      "type": "ListMarkerClass",
+      "member": "Disc",
+      "value": "list-marker-disc"
+    },
+    {
+      "type": "ListMarkerClass",
+      "member": "Circle",
+      "value": "list-marker-circle"
+    },
+    {
+      "type": "ListMarkerClass",
+      "member": "Square",
+      "value": "list-marker-square"
+    },
+    {
+      "type": "ListMarkerClass",
+      "member": "None",
+      "value": "list-marker-none"
     },
 
     {
@@ -16909,6 +17286,69 @@ Lines: 1-1188
       "value": "pink-dark",
       "className": "fg-color-pink-dark"
     },
+    {
+      "type": "FgColorVar",
+      "member": "GreyBorder",
+      "prefix": "rgb",
+      "value": "grey-surface-border",
+      "className": "fg-color-grey-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "RedBorder",
+      "prefix": "rgb",
+      "value": "red-surface-border",
+      "className": "fg-color-red-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "OrangeBorder",
+      "prefix": "rgb",
+      "value": "orange-surface-border",
+      "className": "fg-color-orange-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "YellowBorder",
+      "prefix": "rgb",
+      "value": "yellow-surface-border",
+      "className": "fg-color-yellow-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "GreenBorder",
+      "prefix": "rgb",
+      "value": "green-surface-border",
+      "className": "fg-color-green-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "CyanBorder",
+      "prefix": "rgb",
+      "value": "cyan-surface-border",
+      "className": "fg-color-cyan-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "BlueBorder",
+      "prefix": "rgb",
+      "value": "blue-surface-border",
+      "className": "fg-color-blue-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PurpleBorder",
+      "prefix": "rgb",
+      "value": "purple-surface-border",
+      "className": "fg-color-purple-border"
+    },
+    {
+      "type": "FgColorVar",
+      "member": "PinkBorder",
+      "prefix": "rgb",
+      "value": "pink-surface-border",
+      "className": "fg-color-pink-border"
+    },
 
     {
       "type": "BgColorVar",
@@ -16978,9 +17418,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Grey",
       "prefix": "rgb",
-      "value": "grey",
+      "value": "grey-surface",
       "className": "bg-color-grey",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17002,9 +17442,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Red",
       "prefix": "rgb",
-      "value": "red",
+      "value": "red-surface",
       "className": "bg-color-red",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17026,9 +17466,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Orange",
       "prefix": "rgb",
-      "value": "orange",
+      "value": "orange-surface",
       "className": "bg-color-orange",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17050,9 +17490,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Yellow",
       "prefix": "rgb",
-      "value": "yellow",
+      "value": "yellow-surface",
       "className": "bg-color-yellow",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17074,9 +17514,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Green",
       "prefix": "rgb",
-      "value": "green",
+      "value": "green-surface",
       "className": "bg-color-green",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17098,9 +17538,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Cyan",
       "prefix": "rgb",
-      "value": "cyan",
+      "value": "cyan-surface",
       "className": "bg-color-cyan",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17122,9 +17562,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Blue",
       "prefix": "rgb",
-      "value": "blue",
+      "value": "blue-surface",
       "className": "bg-color-blue",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17146,9 +17586,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Purple",
       "prefix": "rgb",
-      "value": "purple",
+      "value": "purple-surface",
       "className": "bg-color-purple",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17170,9 +17610,9 @@ Lines: 1-1188
       "type": "BgColorVar",
       "member": "Pink",
       "prefix": "rgb",
-      "value": "pink",
+      "value": "pink-surface",
       "className": "bg-color-pink",
-      "accent": "White"
+      "accent": "Dark"
     },
     {
       "type": "BgColorVar",
@@ -17389,6 +17829,78 @@ Lines: 1-1188
     {
       "name": "pink-dark",
       "rgb": [ 157, 23, 77 ]
+    },
+    {
+      "name": "grey-surface",
+      "rgb": [ 238, 238, 238 ]
+    },
+    {
+      "name": "grey-surface-border",
+      "rgb": [ 217, 217, 217 ]
+    },
+    {
+      "name": "red-surface",
+      "rgb": [ 244, 204, 204 ]
+    },
+    {
+      "name": "red-surface-border",
+      "rgb": [ 234, 153, 153 ]
+    },
+    {
+      "name": "orange-surface",
+      "rgb": [ 252, 229, 205 ]
+    },
+    {
+      "name": "orange-surface-border",
+      "rgb": [ 249, 203, 156 ]
+    },
+    {
+      "name": "yellow-surface",
+      "rgb": [ 255, 242, 204 ]
+    },
+    {
+      "name": "yellow-surface-border",
+      "rgb": [ 255, 229, 153 ]
+    },
+    {
+      "name": "green-surface",
+      "rgb": [ 217, 234, 211 ]
+    },
+    {
+      "name": "green-surface-border",
+      "rgb": [ 182, 215, 168 ]
+    },
+    {
+      "name": "cyan-surface",
+      "rgb": [ 208, 224, 227 ]
+    },
+    {
+      "name": "cyan-surface-border",
+      "rgb": [ 162, 196, 201 ]
+    },
+    {
+      "name": "blue-surface",
+      "rgb": [ 207, 226, 243 ]
+    },
+    {
+      "name": "blue-surface-border",
+      "rgb": [ 159, 197, 232 ]
+    },
+    {
+      "name": "purple-surface",
+      "rgb": [ 217, 210, 233 ]
+    },
+    {
+      "name": "purple-surface-border",
+      "rgb": [ 180, 167, 214 ]
+    },
+    {
+      "name": "pink-surface",
+      "rgb": [ 234, 209, 220 ]
+    },
+    {
+      "name": "pink-surface-border",
+      "rgb": [ 213, 166, 189 ]
     }
   ],
   "semanticColors": [
@@ -17516,12 +18028,10 @@ Lines: 1-11
 
 ### File: beauo.style/Styles/base.scss
 
-Lines: 1-26
+Lines: 1-24
 
 ```text
 @use "tokens" as tokens;
-
-@import url('https://fonts.cdnfonts.com/css/sf-pro-display');
 
 :root {
     interpolate-size: allow-keywords;
@@ -17541,7 +18051,7 @@ html {
 
 body {
     background: rgba(var(#{tokens.variable("BgColorVar", "Main")}), 1);
-    font-family: 'SF Pro Display', sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     line-height: 1.5;
     color: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 1);
 }
@@ -17551,7 +18061,7 @@ body {
 
 ### File: beauo.style/Styles/colors.scss
 
-Lines: 1-49
+Lines: 1-55
 
 ```text
 @use "sass:list";
@@ -17590,9 +18100,15 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "BgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
+    $border: map.get(map.get(tokens.$variables, "FgColorVar"), "#{$member}Border");
 
     .#{$class} {
         background-color: rgb(var(#{$variable}));
+        --bg-border-color: initial;
+
+        @if $border {
+            --bg-border-color: rgb(var(#{$border}));
+        }
     }
 }
 
@@ -17678,7 +18194,7 @@ $sizes: ();
 @each $type, $members in tokens.$class-declarations {
     @each $member, $declaration in $members {
         .#{tokens.class-name($type, $member)} {
-            #{list.nth($declaration, 1)}: list.nth($declaration, 2);
+            #{list.nth($declaration, 1)}: #{list.nth($declaration, 2)};
         }
     }
 }
@@ -17981,6 +18497,26 @@ public sealed partial class JustifyContentClass : CssClass
     {
     }
 }
+```
+
+<a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f4c6973744d61726b6572436c6173732e6373"></a>
+
+### File: beauo.style/Types/Style/Classes/ListMarkerClass.cs
+
+Lines: 1-10
+
+```text
+using Beauo.Types.Style.Base;
+
+namespace Beauo.Types.Style.Classes;
+
+public sealed partial class ListMarkerClass : CssClass
+{
+    private ListMarkerClass(string classname) : base(classname)
+    {
+    }
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f436c61737365732f5368617065436c6173732e6373"></a>
@@ -19820,7 +20356,7 @@ public sealed class ActionLogTests
 
 ### File: tests/beauo.style.Tests/AlertTests.cs
 
-Lines: 1-53
+Lines: 1-75
 
 ```text
 using Beauo.Components.Feedback;
@@ -19857,6 +20393,28 @@ public sealed class AlertTests
             .AddChildContent("Payment failed."));
 
         Assert.IsNotNull(alert.Find("[role=alert][aria-live=assertive]"));
+    }
+
+    [TestMethod]
+    [DataRow(ToastSeverity.Information, "rect")]
+    [DataRow(ToastSeverity.Success, "rect")]
+    [DataRow(ToastSeverity.Warning, "rect")]
+    [DataRow(ToastSeverity.Error, "path")]
+    public void SeverityIconUsesRequestedSurfaceShape(ToastSeverity severity, string expectedSurfaceElement)
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Severity, severity));
+
+        var surface = alert.Find(".alert-marker svg .alert-icon-surface");
+        Assert.AreEqual(expectedSurfaceElement, surface.LocalName);
+        if (severity == ToastSeverity.Error)
+            Assert.AreEqual("M12 2 2 21h20L12 2Z", surface.GetAttribute("d"));
+        else
+            Assert.AreEqual("5", surface.GetAttribute("rx"));
+
+        Assert.AreEqual("white", alert.Find(".alert-marker svg .alert-icon-symbol").GetAttribute("stroke"));
+        Assert.AreEqual("true", alert.Find(".alert-marker").GetAttribute("aria-hidden"));
     }
 
     [TestMethod]
@@ -20209,7 +20767,7 @@ public sealed class AssemblyTypeForwardingTests
 
 ### File: tests/beauo.style.Tests/BreadcrumbTests.cs
 
-Lines: 1-63
+Lines: 1-93
 
 ```text
 using Beauo.Components;
@@ -20231,7 +20789,7 @@ public sealed class BreadcrumbTests
             .Add(breadcrumb => breadcrumb.MaxVisibleItems, 4));
 
         CollectionAssert.AreEqual(new[] { "Home", "Laptops" },
-            component.FindAll("a").Select(link => link.TextContent.Trim()).ToArray());
+            component.FindAll("li:not([inert]) a").Select(link => link.TextContent.Trim()).ToArray());
         Assert.AreEqual(1, component.FindAll("button[aria-expanded='false']").Count);
         Assert.IsTrue(component.Find("[aria-current='page']").TextContent.Contains("Model Z"));
     }
@@ -20249,7 +20807,37 @@ public sealed class BreadcrumbTests
 
         CollectionAssert.AreEqual(new[] { "Home", "Products", "Computers", "Laptops" },
             component.FindAll("a").Select(link => link.TextContent.Trim()).ToArray());
-        Assert.AreEqual("true", component.Find("button[aria-expanded='true']").GetAttribute("aria-expanded"));
+        var collapseButton = component.Find("button[aria-expanded='true']");
+        Assert.AreEqual("Hide 2 breadcrumb items", collapseButton.GetAttribute("aria-label"));
+        Assert.AreEqual(1, collapseButton.QuerySelectorAll("svg").Length);
+
+        collapseButton.Click();
+
+        Assert.AreEqual(2, component.FindAll("li[inert][aria-hidden='true']").Count);
+        Assert.AreEqual("Show 2 hidden breadcrumb items", component.Find("button[aria-expanded='false']").GetAttribute("aria-label"));
+        CollectionAssert.AreEqual(new[] { "Home", "Laptops" },
+            component.FindAll("li:not([inert]) a").Select(link => link.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void CollapsedAncestorsRemainInertAndCanBeReopenedDuringClosing()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Breadcrumb> component = context.Render<Breadcrumb>(parameters => parameters
+            .Add(breadcrumb => breadcrumb.Label, "Page location")
+            .Add(breadcrumb => breadcrumb.Items, Path()));
+
+        Assert.AreEqual(2, component.FindAll("li[inert][aria-hidden='true']").Count);
+
+        component.Find("button").Click();
+        Assert.AreEqual(0, component.FindAll("li[inert]").Count);
+
+        component.Find("button").Click();
+        Assert.AreEqual(2, component.FindAll("li[inert][aria-hidden='true']").Count);
+
+        component.Find("button").Click();
+        Assert.AreEqual(0, component.FindAll("li[inert]").Count);
+        Assert.AreEqual("true", component.Find("button").GetAttribute("aria-expanded"));
     }
 
     [TestMethod]
@@ -20281,7 +20869,7 @@ public sealed class BreadcrumbTests
 
 ### File: tests/beauo.style.Tests/ButtonTests.cs
 
-Lines: 1-100
+Lines: 1-128
 
 ```text
 using AngleSharp.Dom;
@@ -20346,6 +20934,34 @@ public sealed class ButtonTests
     }
 
     [TestMethod]
+    public void DestructiveVariantAppliesToBothSplitButtonControlsAndCanBeRemoved()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Delete")
+            .Add(button => button.IsDestructive, true)
+            .Add(button => button.AdditionalActions, builder => builder.AddMarkupContent(0, "<button type='button'>Delete all</button>")));
+
+        Assert.AreEqual(2, component.FindAll("button[data-destructive='true']").Count);
+        component.Render(parameters => parameters.Add(button => button.IsDestructive, false));
+        Assert.AreEqual(0, component.FindAll("button[data-destructive]").Count);
+    }
+
+    [TestMethod]
+    public void LoadingButtonShowsIndicatorWithoutReplacingItsLabel()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Save")
+            .Add(button => button.IsLoading, true));
+
+        Assert.AreEqual("Save", component.Find("button").TextContent.Trim());
+        Assert.IsNotNull(component.Find("button[aria-busy='true'] .button-spinner[aria-hidden='true']"));
+        component.Render(parameters => parameters.Add(button => button.IsLoading, false));
+        Assert.AreEqual(0, component.FindAll(".button-spinner").Count);
+    }
+
+    [TestMethod]
     public void EscapeAndOutsideClickCloseTheActions()
     {
         using var context = new BunitContext();
@@ -20386,11 +21002,259 @@ public sealed class ButtonTests
 }
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f436865636b626f78537461746554657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/CheckboxStateTests.cs
+
+Lines: 1-82
+
+```text
+using Beauo.Components.Settings;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Beauo.Components.Feedback;
+using Web.Client;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class CheckboxStateTests
+{
+    [TestMethod]
+    public void IndeterminateCheckboxExposesMixedStateAndStillReportsChanges()
+    {
+        using var context = new BunitContext();
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js");
+        module.Mode = JSRuntimeMode.Loose;
+        bool? changed = null;
+        var checkbox = context.Render<Checkbox>(parameters => parameters
+            .Add(x => x.Label, "All items")
+            .Add(x => x.IsIndeterminate, true)
+            .Add(x => x.ValueChanged, value => changed = value));
+
+        Assert.AreEqual("mixed", checkbox.Find("input").GetAttribute("aria-checked"));
+        Assert.AreEqual(true, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
+        checkbox.Find("input").Change(true);
+        Assert.AreEqual(true, changed);
+        checkbox.Render(parameters => parameters.Add(x => x.IsIndeterminate, false).Add(x => x.Value, true));
+        Assert.IsNull(checkbox.Find("input").GetAttribute("aria-checked"));
+        Assert.IsTrue(checkbox.Find("input").HasAttribute("checked"));
+        Assert.AreEqual(false, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
+        checkbox.Render(parameters => parameters.Add(x => x.IsIndeterminate, true).Add(x => x.IsDisabled, true));
+        Assert.AreEqual("mixed", checkbox.Find("input").GetAttribute("aria-checked"));
+        Assert.IsTrue(checkbox.Find("input").HasAttribute("disabled"));
+        Assert.AreEqual(true, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
+    }
+
+    [TestMethod]
+    public void NestedExampleUpdatesParentAndChildrenInBothDirections()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox");
+        var app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.IsNotNull(app.Find("#checkbox-nested")));
+        var inputs = app.FindAll("#checkbox-nested input[type=checkbox]");
+        Assert.AreEqual(3, inputs.Count);
+        Assert.AreEqual("mixed", inputs[0].GetAttribute("aria-checked"));
+        inputs[0].Change(true);
+        inputs = app.FindAll("#checkbox-nested input[type=checkbox]");
+        Assert.IsTrue(inputs[1].HasAttribute("checked"));
+        Assert.IsTrue(inputs[2].HasAttribute("checked"));
+        Assert.IsNull(inputs[0].GetAttribute("aria-checked"));
+        inputs[1].Change(false);
+        inputs = app.FindAll("#checkbox-nested input[type=checkbox]");
+        Assert.AreEqual("mixed", inputs[0].GetAttribute("aria-checked"));
+        inputs[0].Change(false);
+        inputs = app.FindAll("#checkbox-nested input[type=checkbox]");
+        Assert.IsFalse(inputs[1].HasAttribute("checked"));
+        Assert.IsFalse(inputs[2].HasAttribute("checked"));
+        Assert.IsNull(inputs[0].GetAttribute("aria-checked"));
+    }
+
+    [TestMethod]
+    public void NestedExampleUsesTreeBranchesInsteadOfBullets()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox");
+        var app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.IsNotNull(app.Find("#checkbox-nested")));
+
+        var tree = app.Find("#checkbox-nested .checkbox-tree-children");
+        var branches = tree.QuerySelectorAll("li.checkbox-tree-branch");
+        Assert.AreEqual(2, branches.Length);
+        Assert.IsNotNull(tree.QuerySelector("li.checkbox-tree-branch:last-child"));
+        StringAssert.Contains(app.Find("#checkbox-nested pre code").TextContent, "checkbox-tree-children");
+    }
+}
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f436f6d706f6e656e744578616d706c6552656e646572696e6754657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ComponentExampleRenderingTests.cs
+
+Lines: 1-46
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Web.Client;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ComponentExampleRenderingTests
+{
+    [TestMethod]
+    [DataRow("/components/visuals/shape", "shape-tag-variants", "<h3>Color tokens</h3>")]
+    [DataRow("/components/layout/accordion", "accordion-example", "<p>Expanded: @_expanded</p>")]
+    [DataRow("/components/feedback/dialog", "dialog-example", "OnClick=\"OpenDialog\"")]
+    public void DisplaysMarkupFromTheLiveExample(string route, string exampleId, string expectedMarkup)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.IsNotNull(app.Find($"#{exampleId} pre code")));
+
+        StringAssert.Contains(app.Find($"#{exampleId} pre code").TextContent, expectedMarkup);
+    }
+
+    [TestMethod]
+    public void AccordionCodeMatchesLiveSourceAndExcludesLegacySnippet()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/accordion");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.IsNotNull(app.Find("#accordion-example pre code")));
+
+        string code = app.Find("#accordion-example pre code").TextContent;
+        StringAssert.Contains(code, "<Beauo.Components.Accordion @bind-IsExpanded=\"_expanded\">");
+        StringAssert.Contains(code, "<p>Expanded: @_expanded</p>");
+        Assert.IsFalse(code.Contains("<Accordion @bind-IsExpanded=\"expanded\">", StringComparison.Ordinal));
+        Assert.IsFalse(code.Contains("private bool expanded", StringComparison.Ordinal));
+    }
+}
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f436f6d706f6e656e744578616d706c65536f7572636554657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ComponentExampleSourceTests.cs
+
+Lines: 1-90
+
+```text
+using System.Reflection;
+using Web.Client.Components.Documentation;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ComponentExampleSourceTests
+{
+    [TestMethod]
+    public void ExtractMarkupReturnsIndentedChildMarkupAndHandlesGreaterThanInAttributes()
+    {
+        const string pageSource = """
+            <ComponentExample Id="sample" Description="a > b">
+                <div>
+                    <span>@Value</span>
+                </div>
+            </ComponentExample>
+            """;
+
+        string markup = ComponentExampleSource.ExtractMarkup(pageSource, "sample");
+
+        Assert.AreEqual("<div>\n    <span>@Value</span>\n</div>", markup);
+    }
+
+    [TestMethod]
+    public void ExtractMarkupRejectsMissingAndDuplicateIds()
+    {
+        InvalidOperationException missing = Assert.ThrowsExactly<InvalidOperationException>(
+            () => ComponentExampleSource.ExtractMarkup("<ComponentExample Id=\"other\">x</ComponentExample>", "sample"));
+        StringAssert.Contains(missing.Message, "sample");
+
+        const string duplicates = "<ComponentExample Id=\"sample\">one</ComponentExample><ComponentExample Id=\"sample\">two</ComponentExample>";
+        InvalidOperationException duplicate = Assert.ThrowsExactly<InvalidOperationException>(
+            () => ComponentExampleSource.ExtractMarkup(duplicates, "sample"));
+        StringAssert.Contains(duplicate.Message, "More than one");
+    }
+
+    [TestMethod]
+    public void ExtractMarkupRejectsDynamicIds()
+    {
+        const string source = "<ComponentExample Id=\"@exampleId\">dynamic</ComponentExample>";
+
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(
+            () => ComponentExampleSource.ExtractMarkup(source, "sample"));
+
+        StringAssert.Contains(exception.Message, "literal Id");
+    }
+
+    [TestMethod]
+    public void ComponentExamplePagesDoNotContainManualCodeStrings()
+    {
+        Assembly assembly = typeof(ComponentExampleSource).Assembly;
+        string[] legacySources = assembly.GetManifestResourceNames()
+            .Where(name => name.Contains(".Pages.", StringComparison.Ordinal)
+                && name.EndsWith(".razor", StringComparison.Ordinal))
+            .Select(name =>
+            {
+                using Stream stream = assembly.GetManifestResourceStream(name)
+                    ?? throw new InvalidOperationException($"Embedded page '{name}' could not be opened.");
+                using var reader = new StreamReader(stream);
+                return (Name: name, Source: reader.ReadToEnd());
+            })
+            .Where(page => page.Source.Contains("<ComponentExample", StringComparison.Ordinal)
+                && (page.Source.Contains("Code=\"@", StringComparison.Ordinal)
+                    || page.Source.Contains("private const string ", StringComparison.Ordinal)
+                        && page.Source.Contains("= \"\"\"", StringComparison.Ordinal)))
+            .Select(page => page.Name)
+            .ToArray();
+
+        Assert.AreEqual(0, legacySources.Length,
+            $"Manual code snippets remain in: {string.Join(", ", legacySources)}");
+    }
+
+    [TestMethod]
+    public void GetMarkupReadsTheLiveShapeDemoSource()
+    {
+        string markup = ComponentExampleSource.GetMarkup("shape-tag-variants");
+
+        StringAssert.Contains(markup, "<h3>Color tokens</h3>");
+        StringAssert.Contains(markup, "<Shape Type=\"ShapeClass.Tag\"");
+    }
+
+    [TestMethod]
+    public void GetMarkupResolvesDialogExample()
+    {
+        string dialogMarkup = ComponentExampleSource.GetMarkup("dialog-example");
+
+        StringAssert.Contains(dialogMarkup, "OnClick=\"OpenDialog\"");
+    }
+}
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f446174615461626c6554657374732e6373"></a>
 
 ### File: tests/beauo.style.Tests/DataTableTests.cs
 
-Lines: 1-145
+Lines: 1-610
 
 ```text
 using Beauo.Components.Data;
@@ -20402,6 +21266,36 @@ namespace beauo.style.Tests;
 [TestClass]
 public sealed class DataTableTests
 {
+    [TestMethod]
+    public void SearchableColumnHeadingsContainTheirSearchControls()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Ada", "Active")];
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(4);
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(6, nameof(DataTableColumn<Person>.Field), (Person person) => person.Status);
+                builder.CloseComponent();
+            }));
+
+        var headings = component.FindAll("th .column-heading");
+        Assert.AreEqual(2, headings.Count);
+        Assert.AreEqual("Name", headings[0].QuerySelector(".sort-button")?.TextContent.Trim());
+        Assert.AreEqual("Search rows: Name", headings[0].QuerySelector(".column-search button")?.GetAttribute("aria-label"));
+        Assert.IsTrue(headings[1].TextContent.Contains("Status"));
+        Assert.AreEqual("Search rows: Status", headings[1].QuerySelector(".column-search button")?.GetAttribute("aria-label"));
+    }
+
     [TestMethod]
     public void RendersItemsAndCustomCellContent()
     {
@@ -20465,6 +21359,56 @@ public sealed class DataTableTests
     }
 
     [TestMethod]
+    public void PropertyColumnInfersHeaderAndSortsValues()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Grace", "Away"), new("Ada", "Active")];
+        DataTableSortState? sort = null;
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.SortChanged, (DataTableSortState? value) => sort = value)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Property),
+                    (System.Linq.Expressions.Expression<Func<Person, object?>>)(person => person.Name));
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+            }));
+
+        Assert.AreEqual("Name", component.Find("th button").TextContent.Trim());
+        component.Find("th button").Click();
+        CollectionAssert.AreEqual(new[] { "Ada", "Grace" },
+            component.FindAll("tbody td").Select(cell => cell.TextContent.Trim()).ToArray());
+        Assert.AreEqual("Name", sort?.ColumnKey);
+    }
+
+    [TestMethod]
+    public void DirectChildColumnSupportsValueTypePropertyAndExplicitHeader()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Grace", "Away"), new("Ada", "Active")];
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.ChildContent, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Property),
+                    (System.Linq.Expressions.Expression<Func<Person, object?>>)(person => person.Name.Length));
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Header), "Length");
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+            }));
+
+        Assert.AreEqual("Length", component.Find("th button").TextContent.Trim());
+        component.Find("th button").Click();
+        CollectionAssert.AreEqual(new[] { "3", "5" },
+            component.FindAll("tbody td").Select(cell => cell.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
     public void SortButtonRaisesControlledSortState()
     {
         using var context = new BunitContext();
@@ -20493,9 +21437,46 @@ public sealed class DataTableTests
     }
 
     [TestMethod]
+    public void MultipleSelectionShowsMixedStateWhenSomeRowsAreSelected()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js");
+        module.Mode = JSRuntimeMode.Loose;
+        IReadOnlyCollection<Person>? selected = null;
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.SelectionMode, DataTableSelectionMode.Multiple)
+            .Add(table => table.SelectedItems, new[] { people[0] })
+            .Add(table => table.SelectedItemsChanged, (IReadOnlyCollection<Person> value) => selected = value)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.CloseComponent();
+            }));
+
+        var selectAll = component.Find("thead input[type='checkbox']");
+        Assert.AreEqual("mixed", selectAll.GetAttribute("aria-checked"));
+        Assert.AreEqual(true, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
+
+        selectAll.Change(true);
+
+        CollectionAssert.AreEqual(people, selected?.ToArray());
+        Assert.IsTrue(selectAll.HasAttribute("checked"));
+        Assert.IsNull(selectAll.GetAttribute("aria-checked"));
+        Assert.AreEqual(false, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
+    }
+
+    [TestMethod]
     public void MultipleSelectionAddsAndRemovesSelectedItems()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js");
+        module.Mode = JSRuntimeMode.Loose;
         IReadOnlyCollection<Person>? selected = null;
         Person[] people = new[] { new Person("Ada", "Active"), new Person("Grace", "Away") };
 
@@ -20536,6 +21517,354 @@ public sealed class DataTableTests
         Assert.AreEqual("1", component.Find("tbody td").GetAttribute("colspan"));
     }
 
+    [TestMethod]
+    public void SortIndicatorShowsCurrentDirectionAndResetsOtherColumns()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Grace", "Away"), new("Ada", "Active")];
+
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(4);
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(6, nameof(DataTableColumn<Person>.Field), (Person person) => person.Status);
+                builder.AddAttribute(7, nameof(DataTableColumn<Person>.Sortable), true);
+                builder.CloseComponent();
+            }));
+
+        Assert.AreEqual(2, component.FindAll("th button").Count);
+        Assert.AreEqual(2, component.FindAll("th button svg[aria-hidden=true]").Count);
+        Assert.AreEqual("none", component.FindAll("[data-sort-indicator]")[0].GetAttribute("data-sort-indicator"));
+        component.FindAll("th button")[0].Click();
+        Assert.AreEqual("ascending", component.FindAll("[data-sort-indicator]")[0].GetAttribute("data-sort-indicator"));
+        component.FindAll("th button")[0].Click();
+        Assert.AreEqual("descending", component.FindAll("[data-sort-indicator]")[0].GetAttribute("data-sort-indicator"));
+        component.FindAll("th button")[1].Click();
+        Assert.AreEqual("none", component.FindAll("[data-sort-indicator]")[0].GetAttribute("data-sort-indicator"));
+        Assert.AreEqual("ascending", component.FindAll("[data-sort-indicator]")[1].GetAttribute("data-sort-indicator"));
+    }
+
+    [TestMethod]
+    public void SearchFiltersColumnsShowsResultsAndRestoresRowsWhenCleared()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Grace", "Away"), new("Ada", "Active"), new("Alan", "Active")];
+        RenderFragment columns = builder =>
+        {
+            builder.OpenComponent<DataTableColumn<Person>>(0);
+            builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+            builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+            builder.AddAttribute(3, nameof(DataTableColumn<Person>.Sortable), true);
+            builder.CloseComponent();
+            builder.OpenComponent<DataTableColumn<Person>>(4);
+            builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
+            builder.AddAttribute(6, nameof(DataTableColumn<Person>.SortSelector), (Person person) => person.Status);
+            builder.CloseComponent();
+        };
+        var component = context.Render(builder =>
+        {
+            builder.OpenComponent<DataTable<Person>>(0);
+            builder.AddAttribute(1, "Items", people);
+            builder.AddAttribute(2, "Columns", columns);
+            builder.AddAttribute(3, "Searchable", true);
+            builder.CloseComponent();
+        });
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        component.Find(".sort-button").Click();
+        component.FindAll("th button[aria-haspopup]")[1].Click();
+        component.Find("input[type=search]").Input("Away");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        CollectionAssert.AreEqual(new[] { "Ada", "Alan" },
+            component.FindAll("tbody tr").Select(row => row.QuerySelector("td")!.TextContent.Trim()).ToArray());
+        StringAssert.Contains(component.Find("[role=status]").TextContent, "2");
+        component.Find("input[type=search]").Input("Active");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual(3, component.FindAll("tbody tr").Count);
+        component.Find("input[type=search]").Input("");
+        component.Find("th .select-all input[type=checkbox]").Change(true);
+        Assert.AreEqual(3, component.FindAll("tbody tr").Count);
+    }
+
+    [TestMethod]
+    public void FilteredSelectAllPreservesHiddenSelection()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js").Mode = JSRuntimeMode.Loose;
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        IReadOnlyCollection<Person>? selected = null;
+        RenderFragment columns = builder =>
+        {
+            builder.OpenComponent<DataTableColumn<Person>>(0);
+            builder.AddAttribute(1, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+            builder.CloseComponent();
+        };
+        var component = context.Render(builder =>
+        {
+            builder.OpenComponent<DataTable<Person>>(0);
+            builder.AddAttribute(1, "Items", people);
+            builder.AddAttribute(2, "Columns", columns);
+            builder.AddAttribute(3, "Searchable", true);
+            builder.AddAttribute(4, "SelectionMode", DataTableSelectionMode.Multiple);
+            builder.AddAttribute(5, "SelectedItems", new[] { people[1] });
+            builder.AddAttribute(6, "SelectedItemsChanged", EventCallback.Factory.Create<IReadOnlyCollection<Person>>(this, value => selected = value));
+            builder.CloseComponent();
+        });
+
+        component.Find("th button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("Grace");
+        component.Find("th:not(.selection-column) .option-items input[type=checkbox]").Change(false);
+        Assert.IsFalse(component.Find("thead .selection-column input[type=checkbox]").HasAttribute("checked"));
+        component.Find("thead .selection-column input[type=checkbox]").Change(true);
+        CollectionAssert.AreEquivalent(people, selected!.ToArray());
+        component.Find("thead .selection-column input[type=checkbox]").Change(false);
+        CollectionAssert.AreEquivalent(new[] { people[1] }, selected!.ToArray());
+    }
+
+    [TestMethod]
+    public void SearchSelectorControlsSearchForCustomCells()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.SearchLabel, "Find a person")
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.SearchSelector),
+                    (Func<Person, object?>)(person => person.Name == "Ada" ? "engineer" : null));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.CellTemplate),
+                    (RenderFragment<Person>)(person => cell => cell.AddContent(0, person.Name)));
+                builder.CloseComponent();
+            }));
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Assert.AreEqual("Find a person", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
+        component.Find("th button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("(Blank)");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual("Ada", component.Find("tbody td").TextContent.Trim());
+        component.Find("input[type=search]").Input("ENGINEER");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual(2, component.FindAll("tbody tr").Count);
+    }
+
+    [TestMethod]
+    public void ColumnSearchFiltersOnlyItsColumnAndCombinesActiveFilters()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Active", "Away"), new("Ada", "Active"), new("Alan", "Active")];
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, "Header", "Name");
+                builder.AddAttribute(2, "Field", (Func<Person, object?>)(person => person.Name));
+                builder.AddAttribute(3, "Searchable", true);
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(4);
+                builder.AddAttribute(5, "Header", "Status");
+                builder.AddAttribute(6, "Field", (Func<Person, object?>)(person => person.Status));
+                builder.AddAttribute(7, "Searchable", true);
+                builder.CloseComponent();
+            }));
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Assert.AreEqual(2, component.FindAll("thead button[aria-haspopup]").Count);
+        component.FindAll("thead button[aria-haspopup]")[0].Click();
+        component.Find("thead input[type=search]").Input("Active");
+        component.Find("thead .option-items input[type=checkbox]").Change(false);
+        component.FindAll("thead button[aria-haspopup]")[1].Click();
+        component.FindAll("thead input[type=search]")[1].Input("Away");
+        component.FindAll("thead .option-items input[type=checkbox]")[1].Change(false);
+        CollectionAssert.AreEqual(new[] { "Ada", "Alan" },
+            component.FindAll("tbody tr").Select(row => row.QuerySelector("td")!.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void ColumnSearchOverridesTableDefaultAndUsesCustomLabel()
+    {
+        using var context = new BunitContext();
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Name));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Searchable), false);
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(4);
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(6, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Status));
+                builder.AddAttribute(7, nameof(DataTableColumn<Person>.SearchLabel), "Filter status");
+                builder.CloseComponent();
+            }));
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Assert.AreEqual(1, component.FindAll("th button[aria-haspopup]").Count);
+        Assert.AreEqual("Filter status", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
+        component.Find("th button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("active");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual("Grace", component.Find("tbody tr td").TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void ChangingColumnSearchabilityUpdatesVisibleRows()
+    {
+        using var context = new BunitContext();
+        bool searchable = true;
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Name));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Searchable), searchable);
+                builder.CloseComponent();
+            }));
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        component.Find("th button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("Grace");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual(1, component.FindAll("tbody tr").Count);
+        searchable = false;
+        component.Render();
+        Assert.AreEqual(0, component.FindAll("th button[aria-haspopup]").Count);
+        Assert.AreEqual(2, component.FindAll("tbody tr").Count);
+    }
+
+    [TestMethod]
+    public void ColumnFilterSelectsDistinctValuesInsteadOfApplyingSearchText()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Person[] people = [new("Ada", "Active"), new("Alan", "Active"), new("Grace", "Away")];
+        var component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Status));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Searchable), true);
+                builder.CloseComponent();
+            }));
+
+        component.Find("th button[aria-haspopup]").Click();
+        Assert.AreEqual(2, component.FindAll("th .option-items input[type=checkbox]").Count);
+        component.Find("th input[type=search]").Input("Away");
+        Assert.AreEqual(3, component.FindAll("tbody tr").Count);
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        Assert.AreEqual(2, component.FindAll("tbody tr").Count);
+        component.Find("th .option-items input[type=checkbox]").Change(true);
+        Assert.AreEqual(3, component.FindAll("tbody tr").Count);
+    }
+
+    [TestMethod]
+    public void ColumnSelectAllOnlyRestoresMatchingValues()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Person[] people = [new("Ada", "Active"), new("Alan", "Away"), new("Grace", "Busy")];
+        var component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Status));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Searchable), true);
+                builder.CloseComponent();
+            }));
+
+        component.Find("th button[aria-haspopup]").Click();
+        component.FindAll("th .option-items input[type=checkbox]")[0].Change(false);
+        component.FindAll("th .option-items input[type=checkbox]")[1].Change(false);
+        component.Find("th input[type=search]").Input("Active");
+        component.Find("th .select-all input[type=checkbox]").Change(true);
+        CollectionAssert.AreEquivalent(new[] { "Active", "Busy" },
+            component.FindAll("tbody td").Select(cell => cell.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void EmptyColumnSelectionLeavesOtherColumnFiltersActive()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        var component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Name));
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(3);
+                builder.AddAttribute(4, nameof(DataTableColumn<Person>.Header), "Status");
+                builder.AddAttribute(5, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Status));
+                builder.CloseComponent();
+            }));
+
+        component.FindAll("th button[aria-haspopup]")[0].Click();
+        component.Find("th .select-all input").Change(false);
+        Assert.AreEqual(2, component.FindAll("tbody tr").Count);
+        component.FindAll("th button[aria-haspopup]")[1].Click();
+        component.FindAll("th .option-items input")[3].Change(false);
+        Assert.AreEqual("Ada", component.Find("tbody tr td").TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void SearchFieldIsInsideClosedColumnDisclosure()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, new[] { new Person("Ada", "Active") })
+            .Add(table => table.Columns, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
+                builder.AddAttribute(2, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Name));
+                builder.AddAttribute(3, nameof(DataTableColumn<Person>.Searchable), true);
+                builder.CloseComponent();
+            }));
+
+        var disclosure = component.Find("th button[aria-haspopup]");
+        Assert.AreEqual("false", disclosure.GetAttribute("aria-expanded"));
+        Assert.AreEqual("Search rows: Name", disclosure.GetAttribute("aria-label"));
+        Assert.AreEqual(0, component.FindAll("th input[type=search]").Count);
+    }
+
+    [TestMethod]
+    public void SearchIsDisabledByDefault()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, new[] { new Person("Ada", "Active") }));
+
+        Assert.AreEqual(0, component.FindAll("input[type=search]").Count);
+    }
+
     private sealed record Person(string Name, string Status);
 }
 ```
@@ -20544,7 +21873,7 @@ public sealed class DataTableTests
 
 ### File: tests/beauo.style.Tests/DialogTests.cs
 
-Lines: 1-78
+Lines: 1-52
 
 ```text
 using Beauo.Components.Feedback;
@@ -20569,40 +21898,14 @@ public sealed class DialogTests
             .Add(x => x.ChildContent, builder => builder.AddMarkupContent(0, "<p>Profile details</p>"))
             .Add(x => x.FooterContent, builder => builder.AddMarkupContent(0, "<button type=\"button\">Save</button>")));
 
-        Assert.IsNotNull(component.Find("dialog[open]"));
+        Assert.IsNotNull(component.Find("dialog"));
+        Assert.AreEqual("dialog", component.Find("dialog").GetAttribute("role"));
         Assert.AreEqual("Profile", component.Find("h2").TextContent);
         StringAssert.Contains(component.Find(".dialog-body").TextContent, "Profile details");
         Assert.AreEqual("Save", component.Find(".dialog-footer button").TextContent);
 
         component.Find("button.dialog-close").Click();
         Assert.IsFalse(open);
-    }
-
-    [TestMethod]
-    public void AlertDialogSeparatesCancelAndConfirmActions()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        int cancelCount = 0;
-        int confirmCount = 0;
-        IRenderedComponent<AlertDialog> component = context.Render<AlertDialog>(parameters => parameters
-            .Add(x => x.Open, true)
-            .Add(x => x.Title, "Delete project?")
-            .Add(x => x.Description, "This action cannot be undone.")
-            .Add(x => x.ConfirmText, "Delete")
-            .Add(x => x.IsDestructive, true)
-            .Add(x => x.OnCancel, EventCallback.Factory.Create(this, () => cancelCount++))
-            .Add(x => x.OnConfirm, EventCallback.Factory.Create(this, () => confirmCount++)));
-
-        Assert.AreEqual("alertdialog", component.Find("dialog").GetAttribute("role"));
-        StringAssert.Contains(component.Find(".dialog-body").TextContent, "This action cannot be undone.");
-
-        component.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click();
-        Assert.AreEqual(1, cancelCount);
-        Assert.AreEqual(0, confirmCount);
-
-        component.FindAll("button").Single(button => button.TextContent.Trim() == "Delete").Click();
-        Assert.AreEqual(1, confirmCount);
     }
 
     [TestMethod]
@@ -20618,7 +21921,7 @@ public sealed class DialogTests
             .Add(x => x.OpenChanged, value => open = value)
             .Add(x => x.ChildContent, builder => builder.AddMarkupContent(0, "<p>Filter options</p>")));
 
-        Assert.IsNotNull(component.Find("dialog.drawer.left[open]"));
+        Assert.IsNotNull(component.Find("dialog.drawer.left"));
         StringAssert.Contains(component.Find(".drawer-body").TextContent, "Filter options");
 
         component.Find("button.dialog-close").Click();
@@ -20631,12 +21934,14 @@ public sealed class DialogTests
 
 ### File: tests/beauo.style.Tests/DocumentationSiteTests.cs
 
-Lines: 1-632
+Lines: 1-775
 
 ```text
+using Beauo.Components;
 using Beauo.Components.Feedback;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Shouldly;
 using Microsoft.Extensions.DependencyInjection;
 using Web.Client;
 using Web.Client.Components.Documentation;
@@ -20648,6 +21953,77 @@ namespace Beauo.Style.Tests;
 public sealed class DocumentationSiteTests
 {
     [TestMethod]
+    public void SidebarUsesAnAccessibleMobileToggleAndNonNavigableGroupHeadings()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+        AngleSharp.Dom.IElement toggle = layout.Find("button[aria-controls='docs-navigation-links']");
+        toggle.GetAttribute("aria-expanded").ShouldBe("false");
+        layout.Find("nav#docs-navigation-links a[href='getting-started']").ShouldNotBeNull();
+        layout.Find("nav#docs-navigation-links .docs-nav-heading").TextContent.Trim().ShouldBe("Components");
+        layout.Find("nav#docs-navigation-links a[href='releases']").ShouldNotBeNull();
+        layout.FindAll("a.docs-nav-family-heading").Count.ShouldBe(0);
+        toggle.Click();
+        layout.Find("button[aria-controls='docs-navigation-links']").GetAttribute("aria-expanded").ShouldBe("true");
+    }
+
+    [TestMethod]
+    public void SvgCheatSheetListsBundledIconsAndIsLinkedFromSidebar()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/svg-cheat-sheet");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("SVG icon cheat sheet"));
+        app.Find("nav a[href='svg-cheat-sheet']").ShouldNotBeNull();
+        app.Find("main img[src='_content/beauo.style/icons/check.svg']").ShouldNotBeNull();
+        app.Find("#svg-cheat-sheet-icons .row").TextContent.Trim().ShouldBe("Check");
+    }
+
+    [TestMethod]
+    public void NamedCheckIconRendersTheBundledAsset()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<SvgIcon> icon = context.Render<Beauo.Components.SvgIcon>(parameters => parameters
+            .Add(component => component.Source, Beauo.Components.SvgIcon.Check));
+
+        icon.Find("img").GetAttribute("src").ShouldBe("_content/beauo.style/icons/check.svg");
+    }
+
+    [TestMethod]
+    public void SidebarGroupsCompositeComponentsUnderOneExample()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+        AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
+        navigation.QuerySelector("a[href='components/layout/tabs']").ShouldNotBeNull();
+        navigation.QuerySelector("a[href='components/layout/tab']").ShouldBeNull();
+        navigation.QuerySelector("a[href='components/layout/timeline']").ShouldNotBeNull();
+        navigation.QuerySelector("a[href='components/layout/timeline-item']").ShouldBeNull();
+        navigation.QuerySelector("a[href='components/data/data-table']").ShouldNotBeNull();
+        navigation.QuerySelector("a[href='components/data/data-table-column']").ShouldBeNull();
+    }
+
+    [TestMethod]
+    public void ThemeControlSwitchesTheDocumentationAndExamplesTogether()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
+            .Add(component => component.Body, builder => builder.AddContent(0, "Example")));
+
+        layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBeNull();
+        layout.Find("button[aria-label='Use dark theme']").Click();
+        layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBe("dark");
+        layout.Find("button[aria-label='Use light theme']").Click();
+        layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBeNull();
+    }
+
+    [TestMethod]
     public void LayoutProvidesAccessibleNavigationAndMainContent()
     {
         using var context = new BunitContext();
@@ -20657,8 +22033,8 @@ public sealed class DocumentationSiteTests
             .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
 
         AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
-        Assert.IsNotNull(navigation.QuerySelector("a[href='./']"));
-        Assert.AreEqual("Page heading", layout.Find("main").TextContent.Trim());
+        navigation.QuerySelector("a[href='./']").ShouldNotBeNull();
+        layout.Find("main").TextContent.Trim().ShouldBe("Page heading");
     }
 
     [TestMethod]
@@ -20673,13 +22049,13 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
         AngleSharp.Dom.IElement? componentLink = navigation.QuerySelector("a[href$='components/forms/input']");
 
-        Assert.IsNotNull(componentLink);
-        Assert.AreEqual("components/forms/input", componentLink.GetAttribute("href"));
-        Assert.AreEqual(0, navigation.QuerySelectorAll("a[href^='/']").Length);
+        componentLink.ShouldNotBeNull();
+        componentLink.GetAttribute("href").ShouldBe("components/forms/input");
+        navigation.QuerySelectorAll("a[href^='/']").Length.ShouldBe(0);
     }
 
     [TestMethod]
-    public void LayoutRenders61UniqueComponentLinksGroupedByFamily()
+    public void LayoutRendersUniqueComponentExamplesGroupedByFamily()
     {
         using var context = new BunitContext();
         context.Services.AddBeauoToasts();
@@ -20693,29 +22069,34 @@ public sealed class DocumentationSiteTests
             .ToArray();
         string?[] componentHrefs = componentLinks.Select(link => link.GetAttribute("href")).ToArray();
 
-        Assert.AreEqual(61, componentLinks.Length);
-        Assert.AreEqual(61, componentHrefs.Distinct().Count());
-        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-panel-group");
-        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-panel");
-        CollectionAssert.Contains(componentHrefs, "components/layout/resizable-handle");
-        CollectionAssert.Contains(componentHrefs, "components/forms/multi-select");
-        CollectionAssert.Contains(componentHrefs, "components/layout/breadcrumb");
-        CollectionAssert.Contains(componentHrefs, "components/layout/scroll-area");
-        CollectionAssert.Contains(componentHrefs, "components/layout/accordion");
-        CollectionAssert.Contains(componentHrefs, "components/layout/content-panel");
-        CollectionAssert.Contains(componentHrefs, "components/layout/header-panel");
-        CollectionAssert.Contains(componentHrefs, "components/layout/panel-group");
-        CollectionAssert.Contains(componentHrefs, "components/actions/button");
-        CollectionAssert.Contains(componentHrefs, "components/actions/button-group");
-        CollectionAssert.Contains(componentHrefs, "components/actions/toggle-button");
-        CollectionAssert.Contains(componentHrefs, "components/forms/switch");
-        CollectionAssert.Contains(componentHrefs, "components/forms/form-label");
-        CollectionAssert.Contains(componentHrefs, "components/feedback/alert");
-        CollectionAssert.Contains(componentHrefs, "components/feedback/tooltip");
-        CollectionAssert.Contains(componentHrefs, "components/data/data-table-column");
-        Assert.IsNotNull(navigation.QuerySelector("a[href='components/styling']"));
-        StringAssert.Contains(navigation.TextContent, "Actions");
-        StringAssert.Contains(navigation.TextContent, "Button");
+        componentHrefs.Distinct().Count().ShouldBe(componentLinks.Length);
+        componentHrefs.ShouldNotContain("components/core/page-transition-page");
+        componentHrefs.ShouldNotContain("components/feedback/toast-item");
+        componentHrefs.ShouldNotContain("components/documentation/release");
+        componentHrefs.ShouldContain("components/layout/resizable-panel-group");
+        componentHrefs.ShouldNotContain("components/layout/resizable-panel");
+        componentHrefs.ShouldNotContain("components/layout/resizable-handle");
+        componentHrefs.ShouldContain("components/forms/multi-select");
+        componentHrefs.ShouldContain("components/layout/breadcrumb");
+        componentHrefs.ShouldContain("components/layout/scroll-area");
+        componentHrefs.ShouldContain("components/layout/accordion");
+        componentHrefs.ShouldContain("components/layout/content-panel");
+        componentHrefs.ShouldContain("components/layout/header-panel");
+        componentHrefs.ShouldContain("components/layout/panel-group");
+        componentHrefs.ShouldContain("components/actions/button");
+        componentHrefs.ShouldNotContain("components/actions/button-group");
+        componentLinks.Single(link => link.GetAttribute("href") == "components/actions/button").TextContent.Trim().ShouldBe("Button and ButtonGroup");
+        componentHrefs.ShouldContain("components/actions/toggle-button");
+        componentHrefs.ShouldContain("components/forms/checkbox");
+        componentHrefs.ShouldNotContain("components/forms/checkbox-group");
+        componentLinks.Single(link => link.GetAttribute("href") == "components/forms/checkbox").TextContent.Trim().ShouldBe("Checkbox and CheckboxGroup");
+        componentHrefs.ShouldContain("components/forms/switch");
+        componentHrefs.ShouldContain("components/forms/form-label");
+        componentHrefs.ShouldContain("components/feedback/alert");
+        componentHrefs.ShouldContain("components/feedback/tooltip");
+        componentHrefs.ShouldContain("components/data/data-table");
+        navigation.QuerySelector("a[href='components/styling']").ShouldNotBeNull();
+        navigation.TextContent.ShouldContain("Actions");
     }
 
     [TestMethod]
@@ -20732,7 +22113,27 @@ public sealed class DocumentationSiteTests
             .Select(link => link.GetAttribute("href"))
             .ToArray();
 
-        CollectionAssert.AreEqual(new[] { "components/forms/input" }, activeComponentHrefs);
+        activeComponentHrefs.ShouldBe(new[] { "components/forms/input" });
+    }
+
+[TestMethod]
+    public void FormLabelExamplePlacesLabelAndControlInTheSameRow()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/form-label");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("FormLabel"));
+
+        IRenderedComponent<Beauo.Components.Settings.Input> input = app.FindComponent<Beauo.Components.Settings.Input>();
+        AngleSharp.Dom.IElement exampleRow = app.Find("#form-label-example .field-row");
+        exampleRow.Children[0].TagName.ShouldBe("LABEL");
+        exampleRow.Children[1].TagName.ShouldBe("INPUT");
+        exampleRow.Children[0].GetAttribute("for").ShouldBe("project-name");
+        input.Find("input").Id.ShouldBe("project-name");
+        input.Find("input").GetAttribute("value").ShouldBe("Beauo docs");
     }
 
     [TestMethod]
@@ -20744,15 +22145,14 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Graphics and shapes", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Graphics and shapes"));
 
         AngleSharp.Dom.IElement main = app.Find("main");
-        CollectionAssert.AreEquivalent(
-            new[] { "components/visuals/shape", "components/visuals/svg-icon" },
-            main.QuerySelectorAll("a[href^='components/visuals/']")
-                .Select(link => link.GetAttribute("href"))
-                .ToArray());
-        Assert.AreEqual(0, main.QuerySelectorAll(".component-example").Length);
+        main.QuerySelectorAll("a[href^='components/visuals/']")
+            .Select(link => link.GetAttribute("href"))
+            .ToArray()
+            .ShouldBeEquivalentTo(new[] { "components/visuals/shape", "components/visuals/svg-icon" });
+        main.QuerySelectorAll(".component-example").Length.ShouldBe(0);
     }
 
     [TestMethod]
@@ -20764,15 +22164,14 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Release components", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release components"));
 
         AngleSharp.Dom.IElement main = app.Find("main");
-        CollectionAssert.AreEquivalent(
-            new[] { "components/documentation/release", "components/documentation/release-notes-timeline" },
-            main.QuerySelectorAll("a[href^='components/documentation/']")
-                .Select(link => link.GetAttribute("href"))
-                .ToArray());
-        Assert.AreEqual(0, main.QuerySelectorAll(".component-example").Length);
+        main.QuerySelectorAll("a[href^='components/documentation/']")
+            .Select(link => link.GetAttribute("href"))
+            .ToArray()
+            .ShouldBeEquivalentTo(new[] { "components/documentation/release-notes-timeline" });
+        main.QuerySelectorAll(".component-example").Length.ShouldBe(0);
     }
 
     [TestMethod]
@@ -20786,8 +22185,21 @@ public sealed class DocumentationSiteTests
             context.Services.GetRequiredService<NavigationManager>().NavigateTo(component.Href);
 
             IRenderedComponent<App> app = context.Render<App>();
-            app.WaitForAssertion(() => Assert.AreEqual(component.Name, app.Find("h1").TextContent.Trim()));
-            Assert.IsTrue(app.FindAll("main .component-example").Count > 0, component.Href);
+            string expectedTitle = component.Href switch
+            {
+                "/components/actions/button" => "Button and ButtonGroup",
+                "/components/forms/checkbox" => "Checkbox and CheckboxGroup",
+                _ => component.Name
+            };
+            app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(expectedTitle));
+            AngleSharp.Dom.IElement[] examples = app.FindAll("main .component-example").ToArray();
+            examples.Length.ShouldBeGreaterThan(0);
+            foreach (AngleSharp.Dom.IElement example in examples)
+            {
+                AngleSharp.Dom.IElement? code = example.QuerySelector("pre code");
+                code.ShouldNotBeNull();
+                code!.TextContent.Trim().ShouldNotBeEmpty();
+            }
         }
     }
 
@@ -20803,8 +22215,8 @@ public sealed class DocumentationSiteTests
         context.Services.AddBeauoToasts();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual(title, app.Find("h1").TextContent.Trim()));
-        Assert.IsTrue(app.FindAll("main code").Count > 0);
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(title));
+        app.FindAll("main code").Count.ShouldBeGreaterThan(0);
     }
 
     [TestMethod]
@@ -20816,14 +22228,15 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/accordion");
         IRenderedComponent<App> app = context.Render<App>();
         AngleSharp.Dom.IElement button = app.Find("#accordion-example button");
-        Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
+        button.GetAttribute("aria-expanded").ShouldBe("false");
         button.Click();
-        Assert.AreEqual("true", app.Find("#accordion-example button").GetAttribute("aria-expanded"));
+        app.Find("#accordion-example button").GetAttribute("aria-expanded").ShouldBe("true");
     }
 
     [TestMethod]
     [DataRow("/components/actions/toggle-button", "ToggleButton", "#toggle-button-example button", "Bold: on")]
-    [DataRow("/components/actions/button-group", "ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
+    [DataRow("/components/actions/button", "Button and ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
+    [DataRow("/components/actions/button-group", "Button and ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
     [DataRow("/components/forms/switch", "Switch", "#switch-example input[role=switch]", "Notifications: off")]
     public void SelectionControlReferenceExamplesAreInteractive(string route, string title, string selector, string expected)
     {
@@ -20832,10 +22245,11 @@ public sealed class DocumentationSiteTests
         context.Services.AddBeauoToasts();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual(title, app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(title));
 
-        if (title == "ButtonGroup")
+        if (title == "Button and ButtonGroup")
         {
+            app.Find("#button-variants").TextContent.ShouldContain("Standard");
             app.FindAll("#button-group-example input[type=radio]")[1].Change(true);
         }
         else if (title == "Switch")
@@ -20847,7 +22261,10 @@ public sealed class DocumentationSiteTests
             app.Find(selector).Click();
         }
 
-        StringAssert.Contains(app.Find("main [role=status]").TextContent, expected);
+        AngleSharp.Dom.IElement status = title == "Button and ButtonGroup"
+            ? app.Find("#button-group-example [role=status]")
+            : app.Find("main [role=status]");
+        status.TextContent.ShouldContain(expected);
     }
 
     [TestMethod]
@@ -20859,13 +22276,15 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/breadcrumb");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Breadcrumb", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Breadcrumb"));
         AngleSharp.Dom.IElement example = app.Find("#breadcrumb-path");
         app.Find("#breadcrumb-path button[aria-expanded='false']").Click();
 
-        CollectionAssert.AreEqual(new[] { "Home", "Products", "Computers", "Laptops" },
-            example.QuerySelectorAll("a").Select(link => link.TextContent.Trim()).ToArray());
-        Assert.AreEqual("page", example.QuerySelector("[aria-current]")!.GetAttribute("aria-current"));
+        example.QuerySelectorAll("a")
+            .Select(link => link.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Home", "Products", "Computers", "Laptops" });
+        example.QuerySelector("[aria-current]")!.GetAttribute("aria-current").ShouldBe("page");
     }
 
     [TestMethod]
@@ -20877,18 +22296,22 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Button", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Button and ButtonGroup"));
 
         AngleSharp.Dom.IElement example = app.Find("#button-variants");
         AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> buttons = example.QuerySelectorAll("button");
-        CollectionAssert.AreEqual(
-            new[] { "Variants", "Sizes" },
-            example.QuerySelectorAll("h3").Select(heading => heading.TextContent.Trim()).ToArray());
-        CollectionAssert.AreEqual(
-            new[] { "Standard", "Thick", "Disabled", "Loading" },
-            buttons.Take(4).Select(button => button.TextContent.Trim()).ToArray());
-        Assert.AreEqual(10, buttons.Length);
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "Thick=\"true\"");
+        example.QuerySelectorAll("h3")
+            .Select(heading => heading.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Variants", "Icons", "Sizes" });
+        buttons.Take(6)
+            .Select(button => button.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Standard", "Destructive", "Disabled", "Loading", "Add item", "Continue" });
+        buttons.Length.ShouldBe(12);
+        buttons[1].GetAttribute("data-destructive").ShouldBe("true");
+        buttons.Skip(4).Take(2).Count(button => button.QuerySelector("svg[aria-hidden='true']") is not null).ShouldBe(2);
+        example.QuerySelector("code")!.TextContent.ShouldContain("IsDestructive=\"true\"");
     }
 
     [TestMethod]
@@ -20900,12 +22323,12 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Button", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Button and ButtonGroup"));
         app.Find("#button-additional-actions button[aria-expanded]").Click();
         app.FindAll("#button-additional-actions button").Single(button => button.TextContent.Trim() == "Save a copy").Click();
 
-        Assert.AreEqual("Saved a copy.", app.Find("#button-additional-actions [role=status]").TextContent.Trim());
-        Assert.AreEqual("false", app.Find("#button-additional-actions button[aria-expanded]").GetAttribute("aria-expanded"));
+        app.Find("#button-additional-actions [role=status]").TextContent.Trim().ShouldBe("Saved a copy.");
+        app.Find("#button-additional-actions button[aria-expanded]").GetAttribute("aria-expanded").ShouldBe("false");
     }
 
     [TestMethod]
@@ -20917,9 +22340,9 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/link");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Link", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Link"));
 
-        StringAssert.Contains(app.Find("#link-variants").TextContent, "Navigation variants");
+        app.Find("#link-variants").TextContent.ShouldContain("Navigation variants");
     }
 
     [TestMethod]
@@ -20931,14 +22354,14 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("PageTransition", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("PageTransition"));
 
         AngleSharp.Dom.IElement example = app.Find("#transition-panels");
-        StringAssert.Contains(example.TextContent, "Transition controls");
-        Assert.AreEqual(1, example.QuerySelectorAll(".demo-transition-panel").Length);
+        example.TextContent.ShouldContain("Transition controls");
+        example.QuerySelectorAll(".demo-transition-panel").Length.ShouldBe(1);
         example.QuerySelectorAll("button").Single(button => button.TextContent.Contains("Show details")).Click();
-        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Details panel"));
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "PageTransitionPage");
+        app.WaitForAssertion(() => example.TextContent.ShouldContain("Details panel"));
+        example.QuerySelector("code")!.TextContent.ShouldContain("PageTransitionPage");
     }
 
     [TestMethod]
@@ -20950,9 +22373,9 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition-page");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("PageTransitionPage", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("PageTransitionPage"));
 
-        StringAssert.Contains(app.Find("#transition-page-composition").TextContent, "Panel controls");
+        app.Find("#transition-page-composition").TextContent.ShouldContain("Panel controls");
     }
 
     [TestMethod]
@@ -20964,11 +22387,11 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Input", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Input"));
 
         AngleSharp.Dom.IElement label = app.FindAll("label").Single(label => label.TextContent.Contains("Display name"));
-        Assert.AreEqual(app.Find("input[type='text']").Id, label.GetAttribute("for"));
-        Assert.IsTrue(app.FindAll("button").Any(button => button.TextContent.Contains("Reset input")));
+        label.GetAttribute("for").ShouldBe(app.Find("input[type='text']").Id);
+        app.FindAll("button").Any(button => button.TextContent.Contains("Reset input")).ShouldBeTrue();
     }
 
     [TestMethod]
@@ -20983,28 +22406,39 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IElement form = example.QuerySelector("form")!;
 
         form.Submit();
-        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Name is required."));
+        app.WaitForAssertion(() =>
+        {
+            AngleSharp.Dom.IElement currentForm = app.Find("#input-validation form");
+            int nameErrorCount = currentForm.TextContent.Split("Name is required.").Length - 1;
+            nameErrorCount.ShouldBe(1);
+            currentForm.QuerySelectorAll("[role=alert]").Length.ShouldBe(1);
+        });
         example.QuerySelector("input[type=text]")!.Change("Ada");
         form.Submit();
-        app.WaitForAssertion(() => StringAssert.Contains(example.TextContent, "Saved Ada."));
+        app.WaitForAssertion(() => example.TextContent.ShouldContain("Saved Ada."));
     }
 
     [TestMethod]
-    public void CheckboxGroupReferenceHasLabeledOptions()
+    [DataRow("/components/forms/checkbox")]
+    [DataRow("/components/forms/checkbox-group")]
+    public void CheckboxAndCheckboxGroupReferencesHaveLabeledExamples(string route)
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox-group");
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("CheckboxGroup", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkbox and CheckboxGroup"));
+        app.Find("#checkbox-states").TextContent.ShouldContain("Email updates");
+        app.Find("#checkbox-group-options").TextContent.ShouldContain("Topics");
 
         AngleSharp.Dom.IElement fieldset = app.FindAll("fieldset").Single(fieldset => fieldset.QuerySelector("legend")?.TextContent == "Topics");
-        CollectionAssert.AreEquivalent(
-            new[] { "Feedback", "Forms", "Layout" },
-            fieldset.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ToArray());
-        Assert.AreEqual(3, fieldset.QuerySelectorAll("input[type='checkbox']").Length);
+        fieldset.QuerySelectorAll("label")
+            .Select(label => label.TextContent.Trim())
+            .ToArray()
+            .ShouldBeEquivalentTo(new[] { "Feedback", "Forms", "Layout" });
+        fieldset.QuerySelectorAll("input[type='checkbox']").Length.ShouldBe(3);
     }
 
     [TestMethod]
@@ -21016,12 +22450,17 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/select");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Select", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Select"));
 
-        AngleSharp.Dom.IElement select = app.Find("select[aria-label='Delivery speed']");
-        CollectionAssert.AreEqual(
-            new[] { "Standard", "Express" },
-            select.QuerySelectorAll("option").Select(option => option.TextContent.Trim()).ToArray());
+        AngleSharp.Dom.IElement example = app.Find("#select-delivery-speed");
+        example.QuerySelector("button[aria-label='Delivery speed']")!.Click();
+        example.QuerySelector("input[type=search]")!.Input("express");
+        AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> options = example.QuerySelectorAll(".select-option");
+        options.Select(option => option.TextContent.Trim()).ToArray().ShouldBe(new[] { "Express" });
+        options[0].Click();
+        example.TextContent.ShouldContain("Selected speed: Express");
+        example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset delivery speed").Click();
+        example.TextContent.ShouldContain("Selected speed: Standard");
     }
 
     [TestMethod]
@@ -21033,25 +22472,31 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/multi-select");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("MultiSelect", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("MultiSelect"));
 
         AngleSharp.Dom.IElement example = app.Find("#multi-select-frameworks");
-        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("input[type=search]").ShouldBeNull();
+        example.QuerySelector("button[aria-label='Frameworks']")!.Click();
 
         AngleSharp.Dom.IElement search = example.QuerySelector("input[type=search]")!;
         search.Input("vue");
-        CollectionAssert.AreEqual(
-            new[] { "Vue" },
-            example.QuerySelectorAll("label").Select(label => label.TextContent.Trim()).ToArray());
-        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+        example.QuerySelectorAll(".option-items label")
+            .Select(label => label.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Vue" });
+        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
 
-        search = example.QuerySelector("input[type=search]")!;
-        search.Input("Angular");
-        example.QuerySelector("input[type=checkbox]")!.Change(true);
-        Assert.AreEqual("Selected frameworks: Angular, Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+        example.QuerySelector(".option-items input[type=checkbox]")!.Change(true);
+        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React, Vue");
+        example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("3 selected");
+        example.QuerySelector("input[type=search]")!.Input("Angular");
+        example.QuerySelector(".select-all input[type=checkbox]")!.Change(true);
+        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Angular, Blazor, React, Vue");
 
-        example.QuerySelector("button")!.Click();
-        Assert.AreEqual("Selected frameworks: Blazor, React", example.QuerySelector("[role=status]")!.TextContent.Trim());
+        example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset selection").Click();
+        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("2 selected");
     }
 
     [TestMethod]
@@ -21063,14 +22508,15 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/tabs");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Tabs", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Tabs"));
 
         AngleSharp.Dom.IElement example = app.Find("#tabs-composition");
-        Assert.AreEqual("Workspace views", example.QuerySelector("h3")!.TextContent.Trim());
-        CollectionAssert.AreEqual(
-            new[] { "Overview", "Details" },
-            app.FindAll("[role='tab']").Select(tab => tab.TextContent.Trim()).ToArray());
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<Tab");
+        example.QuerySelector("h3")!.TextContent.Trim().ShouldBe("Workspace views");
+        app.FindAll("[role='tab']")
+            .Select(tab => tab.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Overview", "Details" });
+        example.QuerySelector("code")!.TextContent.ShouldContain("<Tab");
     }
 
     [TestMethod]
@@ -21082,12 +22528,12 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/timeline-item");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("TimelineItem", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TimelineItem"));
 
         AngleSharp.Dom.IElement example = app.Find("#timeline-item-example");
-        StringAssert.Contains(example.TextContent, "2026-07-19");
-        StringAssert.Contains(example.TextContent, "Component families");
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<TimelineItem>");
+        example.TextContent.ShouldContain("2026-07-19");
+        example.TextContent.ShouldContain("Component families");
+        example.QuerySelector("code")!.TextContent.ShouldContain("<TimelineItem>");
     }
 
     [TestMethod]
@@ -21099,9 +22545,9 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/date-text");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("DateText", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DateText"));
 
-        StringAssert.Contains(app.Find("#date-text-example").TextContent, "2026-07-19");
+        app.Find("#date-text-example").TextContent.ShouldContain("2026-07-19");
     }
 
     [TestMethod]
@@ -21113,13 +22559,13 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Input", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Input"));
 
         AngleSharp.Dom.IElement input = app.Find("#input-display-name input[type='text']");
         input.Change("Grace Hopper");
         app.FindAll("button").Single(button => button.TextContent.Contains("Reset input")).Click();
 
-        Assert.AreEqual("Ada Lovelace", input.GetAttribute("value"));
+        input.GetAttribute("value").ShouldBe("Ada Lovelace");
     }
 
     [TestMethod]
@@ -21131,11 +22577,11 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/toast-host");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("ToastHost", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("ToastHost"));
 
         AngleSharp.Dom.IElement example = app.Find("#toast-host-shared");
-        StringAssert.Contains(example.TextContent, "one shared host");
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "<ToastHost");
+        example.TextContent.ShouldContain("one shared host");
+        example.QuerySelector("code")!.TextContent.ShouldContain("Show timed notification");
     }
 
     [TestMethod]
@@ -21147,11 +22593,11 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/alert");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Alert", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Alert"));
 
         AngleSharp.Dom.IElement example = app.Find("#alert-variants");
-        Assert.AreEqual(4, example.QuerySelectorAll("[data-alert]").Length);
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "Dismissible=\"true\"");
+        example.QuerySelectorAll("[data-alert]").Length.ShouldBe(4);
+        example.QuerySelector("code")!.TextContent.ShouldContain("Dismissible=\"true\"");
     }
 
     [TestMethod]
@@ -21163,14 +22609,14 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Feedback", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Feedback"));
 
         AngleSharp.Dom.IElement main = app.Find("main");
         string[] feedbackLinks = main.QuerySelectorAll("a[href^='components/feedback/']")
             .Select(link => link.GetAttribute("href")!)
             .ToArray();
-        CollectionAssert.Contains(feedbackLinks, "components/feedback/alert");
-        Assert.IsNotNull(main.QuerySelector("a[href='feedback-demo']"));
+        feedbackLinks.ShouldContain("components/feedback/alert");
+        main.QuerySelector("a[href='feedback-demo']").ShouldNotBeNull();
     }
 
     [TestMethod]
@@ -21182,19 +22628,18 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/feedback-demo");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Feedback", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Feedback"));
 
-        Assert.IsNotNull(app.Find("#toast-notifications"));
-        Assert.IsNotNull(app.Find("#action-history"));
-        Assert.IsNotNull(app.Find("#loader"));
-        CollectionAssert.AreEquivalent(
-            new[] { "Toast controls", "Action history controls", "Loader states" },
-            app.FindAll(".demo-variant-set")
-                .Select(group => group.PreviousElementSibling?.TextContent.Trim() ?? string.Empty)
-                .ToArray());
+        app.Find("#toast-notifications").ShouldNotBeNull();
+        app.Find("#action-history").ShouldNotBeNull();
+        app.Find("#loader").ShouldNotBeNull();
+        app.FindAll(".demo-variant-set")
+            .Select(group => group.PreviousElementSibling?.TextContent.Trim() ?? string.Empty)
+            .ToArray()
+            .ShouldBeEquivalentTo(new[] { "Toast controls", "Action history controls", "Loader states" });
 
         app.FindAll("button").Single(button => button.TextContent.Contains("Record player action")).Click();
-        Assert.AreEqual(1, app.FindAll("#action-history [data-action-entry]").Count);
+        app.FindAll("#action-history [data-action-entry]").Count.ShouldBe(1);
     }
 
     [TestMethod]
@@ -21206,12 +22651,12 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals/svg-icon");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("SvgIcon", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("SvgIcon"));
 
         IReadOnlyList<AngleSharp.Dom.IElement> icons = app.FindAll("#svg-icon-sizes img");
-        Assert.AreEqual(3, icons.Count);
-        Assert.IsTrue(icons.All(icon => icon.GetAttribute("src") == "icons/check.svg"));
-        CollectionAssert.AreEqual(new[] { "", "Task complete", "" }, icons.Select(icon => icon.GetAttribute("alt")).ToArray());
+        icons.Count.ShouldBe(3);
+        icons.All(icon => icon.GetAttribute("src") == "_content/beauo.style/icons/check.svg").ShouldBeTrue();
+        icons.Select(icon => icon.GetAttribute("alt")).ToArray().ShouldBe(new[] { "", "Task complete", "" });
     }
 
     [TestMethod]
@@ -21223,13 +22668,14 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals/shape");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Shape", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Shape"));
 
         AngleSharp.Dom.IElement example = app.Find("#shape-tag-variants");
-        StringAssert.Contains(example.TextContent, "New");
-        StringAssert.Contains(example.TextContent, "Technical");
-        StringAssert.Contains(example.TextContent, "Patch");
-        StringAssert.Contains(example.QuerySelector("code")!.TextContent, "ShapeContent");
+        example.TextContent.ShouldContain("New");
+        example.TextContent.ShouldContain("Technical");
+        example.TextContent.ShouldContain("Patch");
+        example.QuerySelector("code")!.TextContent.ShouldContain("_newTag");
+        example.QuerySelector("code")!.TextContent.ShouldContain("Shape Type=\"ShapeClass.Tag\"");
     }
 
     [TestMethod]
@@ -21241,12 +22687,12 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Release", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release"));
 
         AngleSharp.Dom.IElement example = app.Find("#release-component-example");
-        StringAssert.Contains(example.TextContent, "0.1.0");
-        StringAssert.Contains(example.TextContent, "2026-07-19");
-        StringAssert.Contains(example.TextContent, "Initial beta release of beauo");
+        example.TextContent.ShouldContain("0.1.0");
+        example.TextContent.ShouldContain("2026-07-19");
+        example.TextContent.ShouldContain("Initial beta release of beauo");
     }
 
     [TestMethod]
@@ -21258,21 +22704,69 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/releases");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => Assert.AreEqual("Release history", app.Find("h1").TextContent.Trim()));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release history"));
 
         AngleSharp.Dom.IElement example = app.Find("#release-history");
-        StringAssert.Contains(example.TextContent, "0.1.0");
-        StringAssert.Contains(example.TextContent, "2026-07-19");
-        StringAssert.Contains(example.TextContent, "Initial beta release of beauo");
+        example.TextContent.ShouldContain("0.1.0");
+        example.TextContent.ShouldContain("2026-07-19");
+        example.TextContent.ShouldContain("Initial beta release of beauo");
     }
 }
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f4669656c64446f63756d656e746174696f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/FieldDocumentationTests.cs
+
+Lines: 1-38
+
+```text
+using Beauo.Components.Feedback;
+using Beauo.Components.Settings;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Web.Client;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class FieldDocumentationTests
+{
+    [TestMethod]
+    public void FieldExampleUsesLibraryControlWithAssociatedLabel()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/field");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Field"));
+
+        IRenderedComponent<Checkbox> checkbox = app.FindComponent<Checkbox>();
+        IRenderedComponent<Field> field = checkbox.FindComponent<Field>();
+        AngleSharp.Dom.IElement row = field.Find(".field-row");
+        row.Children[0].TagName.ShouldBe("INPUT");
+        row.Children[1].TagName.ShouldBe("LABEL");
+        row.Children[1].GetAttribute("for").ShouldBe(row.Children[0].Id);
+        row.Children[1].TextContent.Trim().ShouldBe("Receive updates");
+
+        checkbox.Find("input").Change(true);
+        checkbox.Find("input").HasAttribute("checked").ShouldBeTrue();
+        checkbox.Find("input").Change(false);
+        checkbox.Find("input").HasAttribute("checked").ShouldBeFalse();
+    }
+}
+
 ```
 
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f466c75656e7456616c69646174696f6e54657374732e6373"></a>
 
 ### File: tests/beauo.style.Tests/FluentValidationTests.cs
 
-Lines: 1-201
+Lines: 1-219
 
 ```text
 using Bunit;
@@ -21342,6 +22836,24 @@ public sealed class FluentValidationTests
         CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model.Children[0], nameof(Child.Name))).ToArray(), "Child required");
         CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model, "")).ToArray(), "Model invalid");
         CollectionAssert.Contains(editContext.GetValidationMessages(new FieldIdentifier(model, nameof(Model.Name))).ToArray(), "External");
+    }
+
+    [TestMethod]
+    public async Task ModelOnlySummaryDoesNotRepeatFieldErrors()
+    {
+        using var context = new BunitContext();
+        var model = new Model { Children = [new Child()] };
+        var editContext = new EditContext(model);
+        context.Render<FluentValidationValidator<Model>>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Validator, new NestedValidator()));
+        var summary = context.Render<ValidationSummary>(parameters => parameters
+            .AddCascadingValue(editContext)
+            .Add(x => x.Model, model));
+
+        await summary.InvokeAsync(async () => Assert.IsFalse(await editContext.ValidateAsync()));
+        summary.WaitForAssertion(() => StringAssert.Contains(summary.Markup, "Model invalid"));
+        Assert.IsFalse(summary.Markup.Contains("Child required"));
     }
 
     [TestMethod]
@@ -21482,7 +22994,7 @@ public sealed class FluentValidationTests
 
 ### File: tests/beauo.style.Tests/FormRefactoringTests.cs
 
-Lines: 1-253
+Lines: 1-293
 
 ```text
 using Beauo.Components.Settings;
@@ -21495,6 +23007,20 @@ namespace Beauo.Style.Tests;
 public sealed class FormRefactoringTests
 {
     [TestMethod]
+    public void CheckboxPlacesInputBeforeLabelWithoutReversingTheRow()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
+            .Add(x => x.Label, "Accept").Add(x => x.Id, "accept"));
+
+        var row = checkbox.Find(".field > div");
+        Assert.AreEqual("INPUT", row.Children[0].TagName);
+        Assert.AreEqual("LABEL", row.Children[1].TagName);
+        Assert.IsFalse(row.ClassList.Contains("reverse"));
+        Assert.AreEqual("accept", row.Children[1].GetAttribute("for"));
+    }
+
+    [TestMethod]
     public void SelectLabelTargetsOnlyTheSelect()
     {
         using var context = new BunitContext();
@@ -21504,10 +23030,32 @@ public sealed class FormRefactoringTests
             .Add(x => x.Options, new[] { "Apple" }));
 
         var label = component.Find("label");
-        var select = component.Find("select");
+        var select = component.Find("button[aria-haspopup]");
         Assert.AreEqual(select.Id, label.GetAttribute("for"));
         Assert.IsNull(label.QuerySelector("input"));
         Assert.IsFalse(string.IsNullOrEmpty(select.Id));
+    }
+
+    [TestMethod]
+    public void FormLabelUsesConsistentGapForEitherControlOrder()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<FormLabel> directLabel = context.Render<FormLabel>(parameters => parameters
+            .Add(x => x.For, "direct")
+            .AddChildContent("Direct label"));
+        IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
+            .Add(x => x.Label, "Accept")
+            .Add(x => x.Id, "accept"));
+        IRenderedComponent<Input> input = context.Render<Input>(parameters => parameters
+            .Add(x => x.Label, "Name")
+            .Add(x => x.Id, "name"));
+
+        Assert.IsTrue(directLabel.Find("label").ClassList.Contains("form-label"));
+        Assert.IsFalse(directLabel.Find("label").ClassList.Contains("form-label--control-before"));
+        Assert.IsTrue(checkbox.Find("label").ClassList.Contains("form-label"));
+        Assert.IsTrue(checkbox.Find("label").ClassList.Contains("form-label--control-before"));
+        Assert.IsTrue(input.Find("label").ClassList.Contains("form-label"));
+        Assert.IsFalse(input.Find("label").ClassList.Contains("form-label--control-before"));
     }
 
     [TestMethod]
@@ -21613,6 +23161,7 @@ public sealed class FormRefactoringTests
     public void SelectNotifiesEditContextAndDisplaysFieldErrors()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var model = new FormModel { Name = "One" };
         var editContext = new EditContext(model);
         var field = FieldIdentifier.Create(() => model.Name);
@@ -21625,12 +23174,13 @@ public sealed class FormRefactoringTests
             .Add(x => x.ValueChanged, value => model.Name = value)
             .Add(x => x.Options, new[] { "One", "Two" }));
 
-        component.Find("select").Change("Two");
+        component.Find("button[aria-haspopup]").Click();
+        component.FindAll(".select-option")[1].Click();
         Assert.AreEqual("Two", model.Name);
         Assert.IsTrue(editContext.IsModified(field));
         messages.Add(field, "Choose another.");
         editContext.NotifyValidationStateChanged();
-        Assert.AreEqual("true", component.Find("select").GetAttribute("aria-invalid"));
+        Assert.AreEqual("true", component.Find("button[aria-haspopup]").GetAttribute("aria-invalid"));
         StringAssert.Contains(component.Markup, "Choose another.");
     }
 
@@ -21663,6 +23213,7 @@ public sealed class FormRefactoringTests
     public void MultiSelectNotifiesEditContextForTheSelection()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var model = new FormModel();
         var editContext = new EditContext(model);
         var field = FieldIdentifier.Create(() => model.Items);
@@ -21674,6 +23225,7 @@ public sealed class FormRefactoringTests
             .Add(x => x.ValuesChanged, value => model.Items = value)
             .Add(x => x.Options, new[] { "One", "Two" }));
 
+        component.Find("button[aria-haspopup]").Click();
         component.Find("input[type=checkbox]").Change(true);
         Assert.IsTrue(model.Items.Contains("One"));
         Assert.IsTrue(editContext.IsModified(field));
@@ -21740,11 +23292,75 @@ public sealed class FormRefactoringTests
 }
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f496e6c696e654c69737454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/InlineListTests.cs
+
+Lines: 1-54
+
+```text
+using Beauo.Components;
+using Beauo.Types.Style.Classes;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class InlineListTests
+{
+    [TestMethod]
+    public void NestedListsUseTheirOwnMarkers()
+    {
+        using var context = new BunitContext();
+        RenderFragment content = builder =>
+        {
+            builder.OpenComponent<InlineListItem>(0);
+            builder.AddAttribute(1, nameof(InlineListItem.ChildContent), (RenderFragment)(item =>
+            {
+                item.AddContent(0, "Parent");
+                item.OpenComponent<InlineList>(1);
+                item.AddAttribute(2, nameof(InlineList.Marker), ListMarkerClass.Square);
+                item.AddAttribute(3, nameof(InlineList.ChildContent), (RenderFragment)(nested =>
+                {
+                    nested.OpenComponent<InlineListItem>(0);
+                    nested.AddAttribute(1, nameof(InlineListItem.ChildContent), (RenderFragment)(child => child.AddContent(0, "Child")));
+                    nested.CloseComponent();
+                }));
+                item.CloseComponent();
+            }));
+            builder.CloseComponent();
+        };
+
+        var component = context.Render<InlineList>(parameters => parameters
+            .Add(list => list.Marker, ListMarkerClass.Circle)
+            .Add(list => list.ChildContent, content));
+
+        var outer = component.Find("ul");
+        var inner = component.Find("ul > li > ul");
+        Assert.IsTrue(outer.ClassList.Contains("list-marker-circle"));
+        Assert.IsTrue(inner.ClassList.Contains("list-marker-square"));
+        Assert.IsFalse(inner.ClassList.Contains("list-marker-circle"));
+        Assert.AreEqual("Child", inner.QuerySelector("li")!.TextContent);
+    }
+
+    [TestMethod]
+    public void DefaultListDoesNotOverrideBrowserMarker()
+    {
+        using var context = new BunitContext();
+        var component = context.Render<InlineList>(parameters => parameters.AddChildContent("Item"));
+
+        Assert.IsFalse(component.Find("ul").HasAttribute("class"));
+    }
+}
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f4d756c746953656c65637454657374732e6373"></a>
 
 ### File: tests/beauo.style.Tests/MultiSelectTests.cs
 
-Lines: 1-146
+Lines: 1-228
 
 ```text
 using Beauo.Components.Settings;
@@ -21759,6 +23375,7 @@ public sealed class MultiSelectTests
     public void SearchFiltersOptionsAndPreservesSelectedValues()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Apple" };
         IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, selected)
@@ -21766,22 +23383,30 @@ public sealed class MultiSelectTests
             .Add(control => control.Label, "Fruit")
             .Add(control => control.Options, new[] { "Apple", "Pear" }));
 
+        Assert.AreEqual(0, component.FindAll("input[type=search]").Count);
+        var trigger = component.Find("button[aria-haspopup]");
+        Assert.AreEqual("false", trigger.GetAttribute("aria-expanded"));
+        Assert.AreEqual("Fruit", trigger.GetAttribute("aria-label"));
+        Assert.AreEqual("1 selected", component.Find("#" + trigger.GetAttribute("aria-describedby")).TextContent.Trim());
+        trigger.Click();
+        Assert.AreEqual("true", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
         component.Find("input[type=search]").Input("PEA");
 
-        Assert.AreEqual("Pear", component.Find("label").TextContent.Trim());
-        Assert.AreEqual(1, component.FindAll("input[type=checkbox]").Count);
+        Assert.AreEqual("Pear", component.Find(".option-items label").TextContent.Trim());
+        Assert.AreEqual(1, component.FindAll(".option-items input[type=checkbox]").Count);
         Assert.IsTrue(component.Instance.Values.Contains("apple"));
 
         component.Find("input[type=search]").Input(string.Empty);
 
-        Assert.AreEqual(2, component.FindAll("input[type=checkbox]").Count);
-        Assert.IsTrue(component.FindAll("input[type=checkbox]")[0].HasAttribute("checked"));
+        Assert.AreEqual(2, component.FindAll(".option-items input[type=checkbox]").Count);
+        Assert.IsTrue(component.FindAll(".option-items input[type=checkbox]")[0].HasAttribute("checked"));
     }
 
     [TestMethod]
     public void ToggleOptionEmitsComparerPreservingHashSet()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "alpha" };
         HashSet<string>? emitted = null;
         IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
@@ -21790,7 +23415,9 @@ public sealed class MultiSelectTests
             .Add(control => control.Label, "Options")
             .Add(control => control.Options, new[] { "ALPHA", "Beta" }));
 
-        component.FindAll("input[type=checkbox]")[1].Change(true);
+        component.Find("button[aria-haspopup]").Click();
+        component.FindAll(".option-items input[type=checkbox]")[1].Change(true);
+        Assert.AreEqual("true", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
 
         Assert.IsNotNull(emitted);
         Assert.AreSame(StringComparer.OrdinalIgnoreCase, emitted.Comparer);
@@ -21802,6 +23429,7 @@ public sealed class MultiSelectTests
     public void SearchUsesCustomOptionText()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         FruitKind[] options = new[] { FruitKind.Apple, FruitKind.Pear };
         IRenderedComponent<MultiSelect<FruitKind>> component = context.Render<MultiSelect<FruitKind>>(parameters => parameters
             .Add(control => control.Values, new HashSet<FruitKind>())
@@ -21811,16 +23439,18 @@ public sealed class MultiSelectTests
             .Add(control => control.SearchTextSelector, option => option == FruitKind.Apple ? "Golden apple" : "Green pear")
             .Add(control => control.ChildContent, option => builder => builder.AddContent(0, option == FruitKind.Apple ? "Golden apple" : "Green pear")));
 
+        component.Find("button[aria-haspopup]").Click();
         component.Find("input[type=search]").Input("green");
 
-        Assert.AreEqual("Green pear", component.Find("label").TextContent.Trim());
-        Assert.AreEqual(1, component.FindAll("input[type=checkbox]").Count);
+        Assert.AreEqual("Green pear", component.Find(".option-items label").TextContent.Trim());
+        Assert.AreEqual(1, component.FindAll(".option-items input[type=checkbox]").Count);
     }
 
     [TestMethod]
     public void DisabledOptionsAndControlExposeDisabledState()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, new HashSet<string>())
             .Add(control => control.ValuesChanged, _ => { })
@@ -21828,20 +23458,25 @@ public sealed class MultiSelectTests
             .Add(control => control.Options, new[] { "Locked", "Open" })
             .Add(control => control.IsOptionDisabled, option => option == "Locked"));
 
-        Assert.IsTrue(component.FindAll("input[type=checkbox]")[0].HasAttribute("disabled"));
-        Assert.IsFalse(component.FindAll("input[type=checkbox]")[1].HasAttribute("disabled"));
-        Assert.IsFalse(component.Find("input[type=search]").HasAttribute("disabled"));
-
+        component.Find("button[aria-haspopup]").Click();
+        Assert.IsTrue(component.FindAll(".option-items input[type=checkbox]")[0].HasAttribute("disabled"));
+        Assert.IsFalse(component.FindAll(".option-items input[type=checkbox]")[1].HasAttribute("disabled"));
+        component.Find("input[type=search]").Input("Open");
         component.Render(parameters => parameters.Add(control => control.IsDisabled, true));
 
-        Assert.IsTrue(component.Find("input[type=search]").HasAttribute("disabled"));
-        Assert.IsTrue(component.FindAll("input[type=checkbox]").All(input => input.HasAttribute("disabled")));
+        Assert.IsTrue(component.Find("button[aria-haspopup]").HasAttribute("disabled"));
+        Assert.AreEqual("false", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
+        Assert.AreEqual(0, component.FindAll("input[type=search]").Count);
+        component.Render(parameters => parameters.Add(control => control.IsDisabled, false));
+        component.Find("button[aria-haspopup]").Click();
+        Assert.AreEqual(2, component.FindAll(".option-items input[type=checkbox]").Count);
     }
 
     [TestMethod]
     public void DisabledOptionsCannotEmitSelectionChanges()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         bool changed = false;
         IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, new HashSet<string>())
@@ -21850,11 +23485,12 @@ public sealed class MultiSelectTests
             .Add(control => control.Options, new[] { "Locked", "Open" })
             .Add(control => control.IsOptionDisabled, option => option == "Locked"));
 
-        component.FindAll("input[type=checkbox]")[0].Change(true);
+        component.Find("button[aria-haspopup]").Click();
+        component.FindAll(".option-items input[type=checkbox]")[0].Change(true);
         Assert.IsFalse(changed);
 
         component.Render(parameters => parameters.Add(control => control.IsDisabled, true));
-        component.FindAll("input[type=checkbox]")[1].Change(true);
+        Assert.AreEqual(0, component.FindAll("input[type=checkbox]").Count);
         Assert.IsFalse(changed);
     }
 
@@ -21862,6 +23498,7 @@ public sealed class MultiSelectTests
     public void NoMatchesAreReportedAccessiblyWithoutLosingSelection()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var selected = new HashSet<string> { "Apple" };
         IRenderedComponent<MultiSelect<string>> component = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, selected)
@@ -21869,6 +23506,7 @@ public sealed class MultiSelectTests
             .Add(control => control.Label, "Fruit")
             .Add(control => control.Options, new[] { "Apple", "Pear" }));
 
+        component.Find("button[aria-haspopup]").Click();
         component.Find("input[type=search]").Input("not found");
 
         Assert.AreEqual("No options match this search.", component.Find("[role=status]").TextContent.Trim());
@@ -21876,7 +23514,14 @@ public sealed class MultiSelectTests
         Assert.IsTrue(component.Instance.Values.Contains("Apple"));
 
         component.Find("input[type=search]").Input(string.Empty);
-        Assert.AreEqual(2, component.FindAll("input[type=checkbox]").Count);
+        Assert.AreEqual(2, component.FindAll(".option-items input[type=checkbox]").Count);
+        component.Find("input[type=search]").KeyDown("Escape");
+        Assert.AreEqual(0, component.FindAll("input[type=search]").Count);
+        component.Find("button[aria-haspopup]").Click();
+        Assert.AreEqual(2, component.FindAll(".option-items input[type=checkbox]").Count);
+        component.Find("button[aria-label='Close options']").Click();
+        Assert.AreEqual("false", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
+        Assert.AreEqual(0, component.FindAll("input[type=search]").Count);
 
         IRenderedComponent<MultiSelect<string>> empty = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, new HashSet<string>())
@@ -21884,7 +23529,60 @@ public sealed class MultiSelectTests
             .Add(control => control.Label, "Empty")
             .Add(control => control.Options, Array.Empty<string>()));
 
-        Assert.AreEqual("No options match this search.", empty.Find("[role=status]").TextContent.Trim());
+        Assert.IsTrue(empty.Find("button[aria-haspopup]").HasAttribute("disabled"));
+    }
+
+    [TestMethod]
+    public void SelectAllAddsOnlyMatchingEnabledOptionsAndPreservesHiddenSelection()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        HashSet<string>? emitted = null;
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Pear" };
+        var component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, selected)
+            .Add(control => control.ValuesChanged, value => emitted = value)
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, new[] { "Apple", "Apricot", "Pear" })
+            .Add(control => control.IsOptionDisabled, option => option == "Apricot"));
+
+        component.Find("button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("ap");
+        component.Find(".select-all input[type=checkbox]").Change(true);
+
+        Assert.IsNotNull(emitted);
+        Assert.AreSame(StringComparer.OrdinalIgnoreCase, emitted.Comparer);
+        Assert.IsTrue(emitted.SetEquals(new[] { "Apple", "Pear" }));
+        Assert.IsTrue(selected.SetEquals(new[] { "Pear" }));
+        component.Render(parameters => parameters.Add(control => control.Values, emitted));
+        Assert.IsTrue(component.Find(".select-all input[type=checkbox]").HasAttribute("checked"));
+        component.Find(".select-all input[type=checkbox]").Change(false);
+        Assert.IsTrue(emitted!.SetEquals(new[] { "Pear" }));
+    }
+
+    [TestMethod]
+    public void SelectAllReflectsUncheckedMixedAndCheckedEnabledOptions()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js").Mode = JSRuntimeMode.Loose;
+        var component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, new HashSet<string>())
+            .Add(control => control.ValuesChanged, _ => { })
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, new[] { "Apple", "Pear", "Locked" })
+            .Add(control => control.IsOptionDisabled, option => option == "Locked"));
+
+        component.Find("button[aria-haspopup]").Click();
+        Assert.IsFalse(component.Find(".select-all input").HasAttribute("checked"));
+        Assert.IsNull(component.Find(".select-all input").GetAttribute("aria-checked"));
+        component.Render(parameters => parameters.Add(control => control.Values, new HashSet<string> { "Apple" }));
+        Assert.AreEqual("mixed", component.Find(".select-all input").GetAttribute("aria-checked"));
+        component.Render(parameters => parameters.Add(control => control.Values, new HashSet<string> { "Apple", "Pear" }));
+        Assert.IsTrue(component.Find(".select-all input").HasAttribute("checked"));
+        Assert.IsNull(component.Find(".select-all input").GetAttribute("aria-checked"));
+        component.Find("input[type=search]").Input("Locked");
+        Assert.IsTrue(component.Find(".select-all input").HasAttribute("disabled"));
     }
 
     private enum FruitKind
@@ -21984,7 +23682,7 @@ public sealed class PageTransitionTests
 
 ### File: tests/beauo.style.Tests/PanelTests.cs
 
-Lines: 1-391
+Lines: 1-406
 
 ```text
 using AngleSharp.Dom;
@@ -22013,12 +23711,27 @@ public sealed class PanelTests
         var button = component.Find("button");
         var panel = component.Find("#" + button.GetAttribute("aria-controls"));
         Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
-        Assert.IsTrue(panel.HasAttribute("hidden"));
+        Assert.IsTrue(panel.HasAttribute("inert"));
+        Assert.AreEqual("true", panel.GetAttribute("aria-hidden"));
+        Assert.IsFalse(panel.ClassList.Contains("expanded"));
         button.Click();
         Assert.AreEqual("true", button.GetAttribute("aria-expanded"));
-        Assert.IsFalse(panel.HasAttribute("hidden"));
+        Assert.IsFalse(panel.HasAttribute("inert"));
+        Assert.AreEqual("false", panel.GetAttribute("aria-hidden"));
+        Assert.IsTrue(panel.ClassList.Contains("expanded"));
         button.Click();
         CollectionAssert.AreEqual(new[] { true, false }, changes);
+    }
+
+    [TestMethod]
+    public void AccordionKeepsContentInsideClippedGridItemWhenCollapsed()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p
+            .Add(x => x.Header, Text("Title"))
+            .Add(x => x.ChildContent, Text("Body")));
+
+        Assert.AreEqual("Body", component.Find(".panel-content > .panel-content-inner > .panel-content-body").TextContent);
     }
 
     [TestMethod]
@@ -22537,17 +24250,20 @@ public sealed class ProgressIndicatorTests
 
 ### File: tests/beauo.style.Tests/ResizablePanelGroupTests.cs
 
-Lines: 1-293
+Lines: 1-360
 
 ```text
 using System.Reflection;
 using AngleSharp.Dom;
 using Beauo.Components;
+using Beauo.Components.Feedback;
 using Beauo.Components.Layout;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Web.Client;
 
 namespace Beauo.Style.Tests;
 
@@ -22577,6 +24293,70 @@ public sealed class ResizablePanelGroupTests
         StringAssert.Contains(horizontal.FindAll("[data-resizable-panel]")[0].GetAttribute("style")!, "30%");
         Assert.IsTrue(vertical.Find("[data-resizable-group]").ClassList.Contains("vertical"));
         StringAssert.Contains(vertical.FindAll("[data-resizable-panel]")[1].GetAttribute("style")!, "60%");
+    }
+
+    [TestMethod]
+    public void NestedGroupsResizeIndependentlyWithKeyboard()
+    {
+        using var context = new BunitContext();
+        RenderFragment inner = builder =>
+        {
+            builder.OpenComponent<ResizablePanelGroup>(0);
+            builder.AddAttribute(1, "Label", "Inner workspace");
+            builder.AddAttribute(2, "Direction", ResizablePanelDirection.Vertical);
+            builder.AddAttribute(3, "ChildContent", CreatePanels(2, [65, 35]));
+            builder.CloseComponent();
+        };
+        RenderFragment outer = builder =>
+        {
+            builder.OpenComponent<ResizablePanel>(0);
+            builder.AddAttribute(1, "InitialSize", 35d);
+            builder.AddAttribute(2, "ChildContent", Text("Files"));
+            builder.CloseComponent();
+            builder.OpenComponent<ResizableHandle>(3);
+            builder.AddAttribute(4, "Label", "Outer handle");
+            builder.CloseComponent();
+            builder.OpenComponent<ResizablePanel>(5);
+            builder.AddAttribute(6, "InitialSize", 65d);
+            builder.AddAttribute(7, "ChildContent", inner);
+            builder.CloseComponent();
+        };
+        IRenderedComponent<ResizablePanelGroup> group = RenderGroup(context, outer);
+        IElement outerHandle = group.Find("[aria-label='Outer handle']");
+        IElement innerHandle = group.Find("[aria-label='Resize panels']");
+        Assert.AreEqual("vertical", outerHandle.GetAttribute("aria-orientation"));
+        Assert.AreEqual("horizontal", innerHandle.GetAttribute("aria-orientation"));
+
+        innerHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        Assert.AreEqual("35", outerHandle.GetAttribute("aria-valuenow"));
+        Assert.AreEqual("66", innerHandle.GetAttribute("aria-valuenow"));
+
+        outerHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowRight" });
+        Assert.AreEqual("36", outerHandle.GetAttribute("aria-valuenow"));
+        Assert.AreEqual("66", innerHandle.GetAttribute("aria-valuenow"));
+    }
+
+    [TestMethod]
+    public void DocumentationShowsStackedAndMixedExamples()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/resizable-panel-group");
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => Assert.IsNotNull(app.Find("#resizable-panel-group-mixed")));
+
+        IElement stacked = app.Find("#resizable-panel-group-stacked [data-resizable-group]");
+        Assert.IsTrue(stacked.ClassList.Contains("vertical"));
+        Assert.IsNotNull(stacked.ParentElement!.GetAttribute("style"));
+        IElement outerHandle = app.Find("#resizable-panel-group-mixed [aria-label='Resize files and workspace']");
+        IElement innerHandle = app.Find("#resizable-panel-group-mixed [aria-label='Resize editor and console']");
+        innerHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        Assert.AreEqual("35", outerHandle.GetAttribute("aria-valuenow"));
+        Assert.AreEqual("66", innerHandle.GetAttribute("aria-valuenow"));
+        outerHandle.TriggerEvent("onkeydown", new KeyboardEventArgs { Key = "ArrowRight" });
+        Assert.AreEqual("36", outerHandle.GetAttribute("aria-valuenow"));
+        Assert.AreEqual("66", innerHandle.GetAttribute("aria-valuenow"));
     }
 
     [TestMethod]
@@ -22835,6 +24615,43 @@ public sealed class ResizablePanelGroupTests
 }
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f5363726f6c6c41726561446f63756d656e746174696f6e54657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ScrollAreaDocumentationTests.cs
+
+Lines: 1-27
+
+```text
+using Beauo.Components.Feedback;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Web.Client;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ScrollAreaDocumentationTests
+{
+    [TestMethod]
+    public void ScrollAreaExampleContainsEnoughContentToOverflow()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/scroll-area");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        var scrollArea = app.Find("#scroll-area-overflow .scroll-area");
+
+        Assert.AreEqual("max-height: 8rem;", scrollArea.GetAttribute("style"));
+        Assert.IsGreaterThanOrEqualTo(9, scrollArea.QuerySelectorAll("p").Length);
+        StringAssert.Contains(app.Find("#scroll-area-overflow pre code").TextContent, "<ScrollArea MaxHeight=\"8rem\">");
+    }
+}
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f5363726f6c6c4172656154657374732e6373"></a>
 
 ### File: tests/beauo.style.Tests/ScrollAreaTests.cs
@@ -22882,7 +24699,7 @@ public sealed class ScrollAreaTests
 
 ### File: tests/beauo.style.Tests/SelectTests.cs
 
-Lines: 1-72
+Lines: 1-140
 
 ```text
 using Beauo.Components.Settings;
@@ -22894,9 +24711,10 @@ namespace beauo.style.Tests;
 public sealed class SelectTests
 {
     [TestMethod]
-    public void SearchFiltersOptionsCaseInsensitivelyWithoutChangingSelection()
+    public void OpeningSelectRevealsSearchAndSelectingFilteredOptionClosesIt()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         var changedValues = new System.Collections.Generic.List<string>();
         IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
             .Add(select => select.Value, "Apple")
@@ -22904,37 +24722,49 @@ public sealed class SelectTests
             .Add(select => select.Label, "Fruit")
             .Add(select => select.Options, new[] { "Apple", "Banana", "Apricot" }));
 
+        Assert.AreEqual(0, component.FindAll("input[type='search']").Count);
+        component.Find("button[aria-haspopup]").Click();
+        Assert.AreEqual("true", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
         component.Find("input[type='search']").Input("ap");
 
         CollectionAssert.AreEqual(
             new[] { "Apple", "Apricot" },
-            component.FindAll("select option").Select(option => option.TextContent).ToArray());
+            component.FindAll(".select-option").Select(option => option.TextContent.Trim()).ToArray());
         Assert.AreEqual("Apple", component.Instance.Value);
         Assert.AreEqual(0, changedValues.Count);
 
-        component.Find("select").Change("Apricot");
-
+        component.FindAll(".select-option")[1].Click();
         CollectionAssert.AreEqual(new[] { "Apricot" }, changedValues);
+        Assert.AreEqual(0, component.FindAll("input[type='search']").Count);
+        component.Find("button[aria-haspopup]").Click();
+        Assert.AreEqual(3, component.FindAll(".select-option").Count);
     }
 
     [TestMethod]
     public void SearchAndSelectHaveAccessibleNames()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
             .Add(select => select.Value, "Apple")
             .Add(select => select.ValueChanged, _ => { })
             .Add(select => select.Label, "Fruit")
             .Add(select => select.Options, new[] { "Apple", "Banana" }));
 
+        var trigger = component.Find("button[aria-haspopup]");
+        Assert.AreEqual("Fruit", trigger.GetAttribute("aria-label"));
+        var descriptionId = trigger.GetAttribute("aria-describedby");
+        Assert.IsNotNull(descriptionId);
+        Assert.AreEqual("Apple", component.Find($"#{descriptionId}").TextContent.Trim());
+        trigger.Click();
         Assert.AreEqual("Search Fruit options", component.Find("input[type='search']").GetAttribute("aria-label"));
-        Assert.AreEqual("Fruit", component.Find("select").GetAttribute("aria-label"));
     }
 
     [TestMethod]
     public void SearchUsesProvidedTextForCustomOptionLabels()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         FruitKind[] options = new[] { FruitKind.Apple, FruitKind.Pear };
         IRenderedComponent<Select<FruitKind>> component = context.Render<Select<FruitKind>>(parameters => parameters
             .Add(select => select.Value, options[0])
@@ -22944,11 +24774,66 @@ public sealed class SelectTests
             .Add(select => select.SearchTextSelector, option => option == FruitKind.Apple ? "Golden apple" : "Green pear")
             .Add(select => select.ChildContent, option => builder => builder.AddContent(0, option == FruitKind.Apple ? "Golden apple" : "Green pear")));
 
+        component.Find("button[aria-haspopup]").Click();
         component.Find("input[type='search']").Input("green");
 
         CollectionAssert.AreEqual(
             new[] { "Green pear" },
-            component.FindAll("select option").Select(option => option.TextContent).ToArray());
+            component.FindAll(".select-option").Select(option => option.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void NoMatchesCanBeClearedAndEscapeClosesDropdown()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(select => select.Value, "Apple")
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, new[] { "Apple", "Banana" }));
+
+        component.Find("button[aria-haspopup]").Click();
+        component.Find("input[type='search']").Input("zzz");
+        Assert.AreEqual(0, component.FindAll(".select-option").Count);
+        Assert.IsNotNull(component.Find("[role='status']"));
+        component.Find("input[type='search']").Input("");
+        Assert.AreEqual(2, component.FindAll(".select-option").Count);
+        component.Find("input[type='search']").KeyDown("Escape");
+        Assert.AreEqual(0, component.FindAll("input[type='search']").Count);
+    }
+
+    [TestMethod]
+    public void DisabledSelectCannotBeOpened()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(select => select.Value, "Apple")
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, new[] { "Apple" })
+            .Add(select => select.IsDisabled, true));
+
+        Assert.IsTrue(component.Find("button[aria-haspopup]").HasAttribute("disabled"));
+        Assert.AreEqual(0, component.FindAll("input[type='search']").Count);
+    }
+
+    [TestMethod]
+    public void DisablingAnOpenSelectClosesItAndClearsItsSearch()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Select<string>> component = context.Render<Select<string>>(parameters => parameters
+            .Add(select => select.Value, "Apple")
+            .Add(select => select.Label, "Fruit")
+            .Add(select => select.Options, new[] { "Apple", "Banana" }));
+
+        component.Find("button[aria-haspopup]").Click();
+        component.Find("input[type='search']").Input("apple");
+        component.Render(parameters => parameters.Add(select => select.IsDisabled, true));
+        Assert.AreEqual("false", component.Find("button[aria-haspopup]").GetAttribute("aria-expanded"));
+        component.Render(parameters => parameters.Add(select => select.IsDisabled, false));
+        Assert.AreEqual(0, component.FindAll("input[type='search']").Count);
+        component.Find("button[aria-haspopup]").Click();
+        Assert.AreEqual(2, component.FindAll(".select-option").Count);
     }
 
     private enum FruitKind
@@ -23130,6 +25015,58 @@ public sealed class SeparatorTests
         separator.MarkupMatches("<hr />");
     }
 }
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f5368617065436f6c6f7254657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ShapeColorTests.cs
+
+Lines: 1-42
+
+```text
+using Beauo.Components;
+using Beauo.Types.Contents;
+using Beauo.Types.Style.Classes;
+using Beauo.Types.Style.Variables;
+using Bunit;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ShapeColorTests
+{
+    [TestMethod]
+    public void NamedColorShapesUseLightSurfacesAndDarkText()
+    {
+        using var context = new BunitContext();
+        (BgColorVar Color, string Name)[] colors =
+        [
+            (BgColorVar.Grey, "grey"),
+            (BgColorVar.Red, "red"),
+            (BgColorVar.Orange, "orange"),
+            (BgColorVar.Yellow, "yellow"),
+            (BgColorVar.Green, "green"),
+            (BgColorVar.Cyan, "cyan"),
+            (BgColorVar.Blue, "blue"),
+            (BgColorVar.Purple, "purple"),
+            (BgColorVar.Pink, "pink")
+        ];
+
+        foreach ((BgColorVar color, string name) in colors)
+        {
+            IRenderedComponent<Shape> shape = context.Render<Shape>(parameters => parameters
+                .Add(x => x.Type, ShapeClass.Tag)
+                .Add(x => x.Content, new ShapeContent(color, name)));
+
+            var element = shape.Find($".bg-color-{name}");
+            StringAssert.Contains(element.GetAttribute("style")!, $"var(--rgb-{name}-surface)");
+            StringAssert.Contains(element.GetAttribute("style")!, "--shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)");
+            Assert.IsNull(element.QuerySelector(".fg-color-dark"));
+            Assert.AreEqual(name, element.QuerySelector("span")?.TextContent);
+        }
+    }
+}
+
 ```
 
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f5461627354657374732e6373"></a>
@@ -23618,7 +25555,7 @@ public sealed class TabsTests
 
 ### File: tests/beauo.style.Tests/ToastHostTests.cs
 
-Lines: 1-98
+Lines: 1-105
 
 ```text
 using Beauo.Components.Feedback;
@@ -23631,25 +25568,26 @@ namespace Beauo.Style.Tests;
 public sealed class ToastHostTests
 {
     [TestMethod]
-    public void HostShowsOldestQueuedItemsNewestFirstAndCloseRevealsNext()
+    public void HostShowsEveryToastNewestFirstAndDismissesSelectedToast()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
         ToastService service = context.Services.GetRequiredService<ToastService>();
-        IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>(p => p.Add(x => x.MaxVisible, 1));
         service.Show("First");
         service.Show("Second");
         service.Show("Third");
-        service.Show("Fourth");
-        host.WaitForAssertion(() => Assert.AreEqual(3, host.FindAll("[data-toast]").Count));
+        service.Show("Fourth", duration: TimeSpan.FromSeconds(5));
+        host.WaitForAssertion(() => Assert.AreEqual(4, host.FindAll("[data-toast]").Count));
 
         IReadOnlyList<AngleSharp.Dom.IElement> items = host.FindAll("[data-toast]");
-        StringAssert.Contains(items[0].TextContent, "Third");
-        StringAssert.Contains(items[2].TextContent, "First");
+        StringAssert.Contains(items[0].TextContent, "Fourth");
+        StringAssert.Contains(items[3].TextContent, "First");
+        Assert.IsNotNull(items[0].QuerySelector("[data-toast-progress]"));
         items[0].QuerySelector("button")!.Click();
-        host.WaitForAssertion(() => StringAssert.Contains(host.Markup, "Fourth"));
-        Assert.AreEqual(3, host.FindAll("[data-toast]").Count);
+        host.WaitForAssertion(() => Assert.AreEqual(3, host.FindAll("[data-toast]").Count));
+        Assert.IsFalse(host.Markup.Contains("Fourth"));
     }
 
     [TestMethod]
@@ -23663,7 +25601,7 @@ public sealed class ToastHostTests
         service.Show("Persistent");
         service.Show("Timed", duration: TimeSpan.FromSeconds(5));
         host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast]").Count));
-        Assert.IsNotNull(host.FindAll("[data-toast]")[0].QuerySelector("[data-toast-progress]"));
+        Assert.IsNotNull(host.FindAll("[data-toast]")[0].QuerySelector(".alert [data-toast-progress]"));
         Assert.IsNull(host.FindAll("[data-toast]")[1].QuerySelector("[data-toast-progress]"));
         Assert.IsNotNull(host.Find("[aria-live=polite]"));
         Assert.IsNotNull(host.Find("[aria-live=assertive]"));
@@ -23681,24 +25619,30 @@ public sealed class ToastHostTests
         service.Show("Newer");
         host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast]").Count));
         Assert.IsNotNull(host.Find(".toast-host.bottom.left"));
-        StringAssert.Contains(host.FindAll("[data-toast]")[0].TextContent, "Older");
-        StringAssert.Contains(host.FindAll("[data-toast]")[1].TextContent, "Newer");
+        StringAssert.Contains(host.FindAll("[data-toast]")[0].TextContent, "Newer");
+        StringAssert.Contains(host.FindAll("[data-toast]")[1].TextContent, "Older");
     }
 
     [TestMethod]
-    public void ErrorAnnouncementIsAssertiveAndQueuedItemsAnnounceWhenVisible()
+    public void ToastsUseMatchingAlertsWithoutDuplicateLiveRegions()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
         ToastService service = context.Services.GetRequiredService<ToastService>();
-        IRenderedComponent<ToastHost> host = context.Render<ToastHost>(p => p.Add(x => x.MaxVisible, 1));
-        Guid first = service.Show("Saved", ToastSeverity.Success);
+        IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
+        service.Show("Info", ToastSeverity.Information);
+        service.Show("Saved", ToastSeverity.Success);
+        service.Show("Caution", ToastSeverity.Warning);
         service.Show("Failed", ToastSeverity.Error);
-        host.WaitForAssertion(() => StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Saved"));
-        Assert.AreEqual("", host.Find("[aria-live=assertive]").TextContent);
-        service.Dismiss(first);
-        host.WaitForAssertion(() => StringAssert.Contains(host.Find("[aria-live=assertive]").TextContent, "Failed"));
+        host.WaitForAssertion(() => Assert.AreEqual(4, host.FindAll("[data-toast] [data-alert]").Count));
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.information").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.success").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.warning").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.error").Count);
+        Assert.AreEqual(0, host.FindAll("[data-toast] [aria-live]").Count);
+        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Saved");
+        StringAssert.Contains(host.Find("[aria-live=assertive]").TextContent, "Failed");
     }
 
     [TestMethod]
@@ -23807,10 +25751,10 @@ public sealed class TooltipTests
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         RenderFragment trigger(string id) => builder =>
         {
-            builder.OpenElement(0, "button");
+            builder.OpenComponent<Beauo.Components.Button>(0);
             builder.AddAttribute(1, "aria-describedby", id);
-            builder.AddContent(2, "Help");
-            builder.CloseElement();
+            builder.AddAttribute(2, "Text", "Help");
+            builder.CloseComponent();
         };
         IRenderedComponent<Tooltip> first = context.Render<Tooltip>(parameters => parameters
             .Add(component => component.Text, "Helpful information")
@@ -23836,6 +25780,143 @@ public sealed class TooltipTests
             .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help"))));
     }
 }
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f56616c69646174696f6e416c65727454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/ValidationAlertTests.cs
+
+Lines: 1-74
+
+```text
+using Beauo.Components.Settings;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class ValidationAlertTests
+{
+    [TestMethod]
+    [DataRow("Input")]
+    [DataRow("Checkbox")]
+    [DataRow("Switch")]
+    [DataRow("Select")]
+    [DataRow("CheckboxGroup")]
+    [DataRow("RadioGroup")]
+    [DataRow("MultiSelect")]
+    public void ErrorsAppearOnceInAnAlertAfterTheControlAndClear(string kind)
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var model = new Model();
+        var editContext = new EditContext(model);
+        var messages = new ValidationMessageStore(editContext);
+        bool group = kind is "CheckboxGroup" or "RadioGroup" or "MultiSelect";
+        var field = kind switch
+        {
+            "Checkbox" or "Switch" => FieldIdentifier.Create(() => model.Accepted),
+            "CheckboxGroup" or "MultiSelect" => FieldIdentifier.Create(() => model.Items),
+            _ => FieldIdentifier.Create(() => model.Name)
+        };
+        IRenderedComponent<IComponent> component = kind switch
+        {
+            "Input" => context.Render<Input>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.ValueExpression, () => model.Name)),
+            "Checkbox" => context.Render<Checkbox>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Accept").Add(x => x.ValueExpression, () => model.Accepted)),
+            "Switch" => context.Render<Switch>(p => p.AddCascadingValue(editContext).AddChildContent("Accept").Add(x => x.ValueExpression, () => model.Accepted)),
+            "Select" => context.Render<Select<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.Options, new[] { "One" }).Add(x => x.ValueExpression, () => model.Name)),
+            "CheckboxGroup" => context.Render<CheckboxGroup<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Items").Add(x => x.Values, model.Items).Add(x => x.Options, new[] { "One" }).Add(x => x.ValuesExpression, () => model.Items)),
+            "RadioGroup" => context.Render<RadioGroup<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.Options, new[] { "One" }).Add(x => x.ValueExpression, () => model.Name)),
+            "MultiSelect" => context.Render<MultiSelect<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Items").Add(x => x.Values, model.Items).Add(x => x.Options, new[] { "One" }).Add(x => x.ValuesExpression, () => model.Items)),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+
+        Assert.AreEqual(0, component.FindAll("[role=alert]").Count);
+        messages.Add(field, "First error");
+        messages.Add(field, "Second error");
+        editContext.NotifyValidationStateChanged();
+
+        var control = component.Find(group ? "fieldset" : kind == "Switch" ? "label.switch" : kind == "Select" ? ".row" : ".field");
+        var errorContainer = control.NextElementSibling;
+        Assert.IsNotNull(errorContainer);
+        var alert = errorContainer.QuerySelector("[role=alert]");
+        Assert.IsNotNull(alert);
+        StringAssert.Contains(alert.TextContent, "First error");
+        StringAssert.Contains(alert.TextContent, "Second error");
+        Assert.AreEqual(1, component.FindAll("[role=alert]").Count);
+        var described = group ? control : component.Find(kind == "Select" ? "button[aria-haspopup]" : "input");
+        Assert.AreEqual("true", described.GetAttribute("aria-invalid"));
+        CollectionAssert.Contains(described.GetAttribute("aria-describedby")!.Split(' '), errorContainer.Id);
+
+        messages.Clear();
+        editContext.NotifyValidationStateChanged();
+        Assert.AreEqual(0, component.FindAll("[role=alert]").Count);
+        Assert.IsNull(component.Find(group ? "fieldset" : kind == "Select" ? "button[aria-haspopup]" : "input").GetAttribute("aria-invalid"));
+    }
+
+    private sealed class Model
+    {
+        public string Name { get; set; } = "";
+        public bool Accepted { get; set; }
+        public HashSet<string> Items { get; set; } = [];
+    }
+}
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f6163636f7264696f6e2d6c61796f75742e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/accordion-layout.test.mjs
+
+Lines: 1-43
+
+```text
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const browser = process.env.CHROME_PATH;
+
+test('accordion content occupies no space when collapsed and restores its height when expanded', { skip: !browser && 'Set CHROME_PATH to a Chromium executable' }, async () => {
+    assert.ok(existsSync(browser), `Chromium executable not found: ${browser}`);
+    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion.razor.css', import.meta.url), 'utf8');
+    const html = `<!doctype html><style>
+        :root { --size-4x: 4px; --size-8x: 8px; --size-16x: 16px; }
+        ${css}
+        .panel-content { transition: none !important; }
+    </style>
+    <section class="panel bordered"><div class="panel-content"><div class="panel-content-inner"><div class="panel-content-body">Details<br>More details</div></div></div></section>
+    <pre id="result"></pre><script>
+        const panel = document.querySelector('.panel-content');
+        const collapsed = panel.getBoundingClientRect().height;
+        panel.classList.add('expanded');
+        const expanded = panel.getBoundingClientRect().height;
+        panel.classList.remove('expanded');
+        const closedAgain = panel.getBoundingClientRect().height;
+        document.querySelector('#result').textContent = JSON.stringify({ collapsed, expanded, closedAgain });
+    </script>`;
+    const profile = await mkdtemp(join(tmpdir(), 'beauo-accordion-'));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString('base64')}`;
+        const result = spawnSync(browser, ['--headless', '--disable-gpu', '--no-sandbox', `--user-data-dir=${profile}`, '--dump-dom', url], { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const dimensions = JSON.parse(match[1]);
+        assert.equal(dimensions.collapsed, 0);
+        assert.ok(dimensions.expanded > 20, `Expected visible content, got ${dimensions.expanded}px`);
+        assert.equal(dimensions.closedAgain, 0);
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
 ```
 
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f616374696f6e2d6c6f672e746573742e6d6a73"></a>
@@ -24032,6 +26113,45 @@ test("observation errors remove listeners and surface to the caller", async () =
 });
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f6170702d626173652d706174682e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/app-base-path.test.mjs
+
+Lines: 1-29
+
+```text
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
+import { test } from "node:test";
+
+const html = await readFile(new URL("../../Web.Client/wwwroot/index.html", import.meta.url), "utf8");
+const baseScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(match => match[1])
+    .find(script => script.includes('document.createElement("base")'));
+
+function baseHref(pathname) {
+    assert.ok(baseScript, "index.html should establish the app base before loading assets");
+    let base;
+    runInNewContext(baseScript, {
+        window: { location: { pathname } },
+        document: {
+            createElement: tagName => ({ tagName }),
+            head: { append: element => { base = element; } }
+        }
+    });
+    return base?.href;
+}
+
+test("asset base resolves from the app root on root and nested routes", () => {
+    assert.equal(baseHref("/"), "/");
+    assert.equal(baseHref("/components/feedback/dialog"), "/");
+    assert.equal(baseHref("/beauo/components/feedback/tooltip"), "/beauo/");
+    assert.equal(baseHref("/beauo/"), "/beauo/");
+});
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f626561756f2e7374796c652e54657374732e637370726f6a"></a>
 
 ### File: tests/beauo.style.Tests/beauo.style.Tests.csproj
@@ -24057,6 +26177,217 @@ Lines: 1-18
     <ProjectReference Include="..\TestSupport\beauo.TestSupport\beauo.TestSupport.csproj" />
   </ItemGroup>
 </Project>
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f646174617461626c652d7365617263682d6c61796f75742d62726f777365722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/datatable-search-layout-browser.test.mjs
+
+Lines: 1-47
+
+```text
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const browser = process.env.CHROME_PATH;
+
+test("column search icons align with sortable and plain headings", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
+    const tableCss = await readFile(new URL("../../beauo.style/Components/Data/DataTable.razor.css", import.meta.url), "utf8");
+    const selectCss = await readFile(new URL("../../beauo.style/Components/Forms/MultiSelect.razor.css", import.meta.url), "utf8");
+    const html = `<!doctype html><style>${tableCss}\n${selectCss}
+        :root { --size-4x: 4px; --size-12x: 12px; --rgb-main-fg: 0,0,0; }
+        body { font: 16px/1.5 Arial, sans-serif; }
+        </style>
+        <div class="data-table"><table><thead><tr>
+          <th><div class="column-heading"><button class="sort-button"><span class="heading">Name</span><svg class="sort-indicator" viewBox="0 0 16 16"></svg></button><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></div></th>
+          <th><div class="column-heading"><span class="heading">Role</span><div class="column-search"><div class="multi-select-controls compact"><button class="multi-select-trigger" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"></svg></button></div></div></div></th>
+        </tr></thead></table></div>
+        <pre id="result">pending</pre>
+        <script>
+        const results = [...document.querySelectorAll('th')].map(th => {
+            const heading = th.querySelector('.heading').getBoundingClientRect();
+            const icon = th.querySelector('.multi-select-trigger svg').getBoundingClientRect();
+            const wrapper = th.querySelector('.column-heading').getBoundingClientRect();
+            const search = th.querySelector('.column-search').getBoundingClientRect();
+            return { headingCenter: (heading.top + heading.bottom) / 2, iconCenter: (icon.top + icon.bottom) / 2, wrapper: wrapper.toJSON(), search: search.toJSON(), display: getComputedStyle(th.querySelector('.column-heading')).display };
+        });
+        document.querySelector('#result').textContent = JSON.stringify(results);
+        </script>`;
+    const profile = await mkdtemp(join(tmpdir(), "beauo-datatable-layout-"));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+        const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8" });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const states = JSON.parse(match[1]);
+        assert.equal(states.length, 2);
+        for (const state of states) {
+            assert.ok(Math.abs(state.headingCenter - state.iconCenter) <= 1, JSON.stringify(state));
+        }
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f6472617765722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/drawer.test.mjs
+
+Lines: 1-38
+
+```text
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const source = await readFile(new URL('../../beauo.style/wwwroot/dialog.js', import.meta.url), 'utf8');
+const { enableBackdropDismiss } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+function dialog(bounds) {
+    const listeners = new Map();
+    return {
+        open: true,
+        closeCount: 0,
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        getBoundingClientRect: () => bounds,
+        close() {
+            this.closeCount++;
+            this.open = false;
+        },
+        click(event) {
+            listeners.get('click')?.(event);
+        }
+    };
+}
+
+test('drawer closes on backdrop clicks but stays open for clicks inside the drawer', () => {
+    const drawer = dialog({ left: 0, right: 240, top: 0, bottom: 400 });
+    const child = {};
+    enableBackdropDismiss(drawer);
+
+    drawer.click({ target: drawer, clientX: 300, clientY: 100 });
+    assert.equal(drawer.closeCount, 1);
+
+    const openDrawer = dialog({ left: 0, right: 240, top: 0, bottom: 400 });
+    enableBackdropDismiss(openDrawer);
+    openDrawer.click({ target: openDrawer, clientX: 200, clientY: 100 });
+    openDrawer.click({ target: child, clientX: 300, clientY: 100 });
+    assert.equal(openDrawer.closeCount, 0);
+});
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f726573697a61626c652d68616e646c652d7374796c652e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/resizable-handle-style.test.mjs
+
+Lines: 1-18
+
+```text
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+const stylesheet = await readFile(new URL("../../beauo.style/Components/Layout/ResizableHandle.razor.scss", import.meta.url), "utf8");
+
+test("resizable handle uses a quiet divider with stronger hover and focus states", () => {
+    assert.match(stylesheet, /flex:\s*0 0 24px/);
+    assert.doesNotMatch(stylesheet, /(?:\.resizable-handle|&)::after/);
+    assert.match(stylesheet, /&\.vertical::before\s*\{[^}]*left:\s*50%;[^}]*width:\s*1px;/s);
+    assert.match(stylesheet, /&\.horizontal::before\s*\{[^}]*top:\s*50%;[^}]*height:\s*1px;/s);
+    assert.match(stylesheet, /tokens\.variable\("FgColorVar",\s*"GreyLight"\)/);
+    assert.match(stylesheet, /tokens\.variable\("FgColorVar",\s*"Blue"\)/);
+    assert.match(stylesheet, /&:hover::before,\s*&:focus-visible::before\s*\{/);
+    assert.match(stylesheet, /width:\s*2px/);
+    assert.match(stylesheet, /height:\s*2px/);
+    assert.match(stylesheet, /outline:\s*2px solid currentColor/);
+});
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f726573697a61626c652d70616e656c2d67726f75702e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/resizable-panel-group.test.mjs
+
+Lines: 1-68
+
+```text
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const source = await readFile(new URL('../../beauo.style/wwwroot/resizable-panel-group.js', import.meta.url), 'utf8');
+const { attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+function group(direction, width, height, parent = null) {
+    const listeners = new Map();
+    const element = {
+        parent,
+        handles: [],
+        classList: { contains: value => value === direction },
+        getBoundingClientRect: () => ({ width, height }),
+        querySelectorAll: () => element.handles,
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        removeEventListener: name => listeners.delete(name),
+        dispatch(name, event) {
+            listeners.get(name)?.(event);
+            parent?.dispatch(name, event);
+        }
+    };
+    return element;
+}
+
+function handle(owner, index, width, height) {
+    const element = {
+        dataset: { resizableHandleIndex: String(index) },
+        offsetWidth: width,
+        offsetHeight: height,
+        closest: selector => selector === '[data-resizable-group]' ? owner : selector === '[data-resizable-handle]' ? element : null,
+        setPointerCapture() {}
+    };
+    return element;
+}
+
+function pointer(target, x, y) {
+    return { target, pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y, preventDefault() {} };
+}
+
+test('nested handles resize only their own group on their own axis', () => {
+    const outer = group('horizontal', 400, 300);
+    const inner = group('vertical', 200, 300, outer);
+    const outerHandle = handle(outer, 0, 8, 300);
+    const innerHandle = handle(inner, 0, 200, 8);
+    outer.handles = [outerHandle, innerHandle];
+    inner.handles = [innerHandle];
+    const outerCalls = [];
+    const innerCalls = [];
+    const callback = calls => ({ invokeMethodAsync: (...args) => { calls.push(args); return Promise.resolve(); } });
+    attach(outer, callback(outerCalls));
+    attach(inner, callback(innerCalls));
+
+    inner.dispatch('pointerdown', pointer(innerHandle, 100, 100));
+    inner.dispatch('pointermove', pointer(innerHandle, 120, 129.2));
+    inner.dispatch('pointerup', pointer(innerHandle, 120, 129.2));
+    assert.equal(outerCalls.length, 0);
+    assert.equal(innerCalls.length, 1);
+    assert.equal(innerCalls[0][0], 'ResizeFromPointer');
+    assert.equal(innerCalls[0][1], 0);
+    assert.ok(Math.abs(innerCalls[0][2] - 10) < 0.00001);
+
+    outer.dispatch('pointerdown', pointer(outerHandle, 100, 100));
+    outer.dispatch('pointermove', pointer(outerHandle, 139.2, 100));
+    assert.equal(outerCalls.length, 1);
+    assert.ok(Math.abs(outerCalls[0][2] - 10) < 0.00001);
+    assert.equal(innerCalls.length, 1);
+});
 
 ```
 
@@ -24160,6 +26491,86 @@ test("design-time builds and disabled Sass compilation do not delete outputs", a
 });
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f73776970652e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/swipe.test.mjs
+
+Lines: 1-70
+
+```text
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const source = await readFile(new URL("../../beauo.style/wwwroot/swipe.js", import.meta.url), "utf8");
+const { attachSwipe } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+function fixture() {
+    const listeners = new Map();
+    const element = {
+        addEventListener: (name, handler) => listeners.set(name, handler),
+        removeEventListener: (name, handler) => {
+            if (listeners.get(name) === handler) listeners.delete(name);
+        },
+        setPointerCapture: () => { },
+    };
+    const event = (x, y, overrides = {}) => ({
+        pointerType: "touch", pointerId: 1, clientX: x, clientY: y,
+        target: { closest: () => null }, ...overrides,
+    });
+    return { element, event, listeners, fire: (name, value) => listeners.get(name)?.(value) };
+}
+
+test("horizontal swipes report direction only after the threshold and dominant axis", () => {
+    const f = fixture();
+    const directions = [];
+    const controller = attachSwipe(f.element, direction => directions.push(direction));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointerup", f.event(79, 0));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointerup", f.event(100, 100));
+    f.fire("pointerdown", f.event(100, 0));
+    f.fire("pointerup", f.event(20, 0));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointerup", f.event(80, 0));
+    assert.deepEqual(directions, ["left", "right"]);
+    controller.dispose();
+    assert.equal(f.listeners.size, 0);
+});
+
+test("vertical gestures use configurable thresholds and report up or down", () => {
+    const f = fixture();
+    const directions = [];
+    const controller = attachSwipe(f.element, direction => directions.push(direction), { axis: "vertical", threshold: 30 });
+    f.fire("pointerdown", f.event(0, 40));
+    f.fire("pointerup", f.event(0, 10));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointerup", f.event(0, 30));
+    assert.deepEqual(directions, ["up", "down"]);
+    controller.dispose();
+});
+
+test("cancelled, unrelated, mouse and interactive gestures do not trigger actions", () => {
+    const f = fixture();
+    const directions = [];
+    const controller = attachSwipe(f.element, direction => directions.push(direction));
+    f.fire("pointerdown", f.event(0, 0, { pointerType: "mouse" }));
+    f.fire("pointerup", f.event(100, 0));
+    f.fire("pointerdown", f.event(0, 0, { target: { closest: () => ({}) } }));
+    f.fire("pointerup", f.event(100, 0));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointercancel", f.event(0, 0));
+    f.fire("pointerup", f.event(100, 0));
+    f.fire("pointerdown", f.event(0, 0));
+    f.fire("pointerup", f.event(100, 0, { pointerId: 2 }));
+    f.fire("lostpointercapture", f.event(0, 0));
+    f.fire("pointerup", f.event(100, 0));
+    assert.deepEqual(directions, []);
+    controller.dispose();
+});
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f746162732e746573742e6d6a73"></a>
 
 ### File: tests/beauo.style.Tests/tabs.test.mjs
@@ -24248,18 +26659,85 @@ test("panel order is synchronized without including nested groups", () => {
 });
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6173742d73776970652d62726f777365722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/toast-swipe-browser.test.mjs
+
+Lines: 1-54
+
+```text
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const browser = process.env.CHROME_PATH;
+
+test("toast tracks a touch drag and returns after a short swipe in the browser", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
+    const swipe = await readFile(new URL("../../beauo.style/wwwroot/swipe.js", import.meta.url), "utf8");
+    const swipeUrl = `data:text/javascript;base64,${Buffer.from(swipe).toString("base64")}`;
+    const toast = (await readFile(new URL("../../beauo.style/wwwroot/toast.js", import.meta.url), "utf8"))
+        .replace('"./swipe.js"', `"${swipeUrl}"`);
+    const toastUrl = `data:text/javascript;base64,${Buffer.from(toast).toString("base64")}`;
+    const css = await readFile(new URL("../../beauo.style/Components/Feedback/ToastItem.razor.css", import.meta.url), "utf8");
+    const html = `<!doctype html><style>${css}</style><div class="toast">Toast</div><pre id="result">pending</pre>
+        <script type="module">
+        import { attach } from "${toastUrl}";
+        const element = document.querySelector('.toast');
+        element.setPointerCapture = () => {};
+        let dismissals = 0;
+        attach(element, { invokeMethodAsync: () => dismissals++ }, null);
+        const fire = (type, x) => element.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x }));
+        fire('pointerdown', 0);
+        fire('pointermove', 40);
+        const dragged = new DOMMatrix(getComputedStyle(element).transform);
+        fire('pointerup', 40);
+        getComputedStyle(element).transform;
+        const animations = element.getAnimations();
+        animations.forEach(animation => animation.finish());
+        const restored = new DOMMatrix(getComputedStyle(element).transform);
+        fire('pointerdown', 0);
+        fire('pointermove', 100);
+        fire('pointerup', 100);
+        document.querySelector('#result').textContent = JSON.stringify({ x: dragged.m41, rotation: dragged.m12, restoredX: restored.m41, dismissals, animations: animations.length });
+        </script>`;
+    const profile = await mkdtemp(join(tmpdir(), "beauo-toast-swipe-"));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+        const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8" });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const state = JSON.parse(match[1]);
+        assert.ok(Math.abs(state.x - 40) < 0.1, `Expected 40px drag, got ${state.x}`);
+        assert.ok(state.rotation > 0, "Expected the dragged toast to tilt");
+        assert.equal(state.animations, 1, "Expected a snap-back transition");
+        assert.ok(Math.abs(state.restoredX) < 0.1, `Expected toast to return, got ${state.restoredX}`);
+        assert.equal(state.dismissals, 1);
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6173742e746573742e6d6a73"></a>
 
 ### File: tests/beauo.style.Tests/toast.test.mjs
 
-Lines: 1-86
+Lines: 1-170
 
 ```text
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const source = await readFile(new URL("../../beauo.style/wwwroot/toast.js", import.meta.url), "utf8");
+const swipeSource = await readFile(new URL("../../beauo.style/wwwroot/swipe.js", import.meta.url), "utf8");
+const swipeUrl = `data:text/javascript;base64,${Buffer.from(swipeSource).toString("base64")}`;
+const source = (await readFile(new URL("../../beauo.style/wwwroot/toast.js", import.meta.url), "utf8"))
+    .replace('"./swipe.js"', `"${swipeUrl}"`);
 const { attach } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
 function fixture() {
@@ -24270,6 +26748,7 @@ function fixture() {
         addEventListener: (name, handler) => listeners.set(name, handler),
         removeEventListener: name => listeners.delete(name),
         querySelector: () => progress,
+        matches: () => false,
         contains: () => false,
         setPointerCapture: () => { },
     };
@@ -24303,6 +26782,29 @@ test("timed toast pauses while hovered and resumes with remaining time", async (
     controller.dispose();
 });
 
+test("a toast already hovered when initialized does not count down", async () => {
+    const f = fixture();
+    f.element.matches = selector => selector === ":hover";
+    const controller = attach(f.element, f.dotnet, 40);
+    await sleep(70);
+    assert.equal(f.count(), 0);
+    f.fire("mouseleave");
+    await sleep(70);
+    assert.equal(f.count(), 1);
+    controller.dispose();
+});
+
+test("pausing near expiry restores full visibility", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 600);
+    await sleep(500);
+    f.fire("mouseenter");
+    assert.equal(Number(f.element.style.opacity || 1), 1);
+    await sleep(120);
+    assert.equal(f.count(), 0);
+    controller.dispose();
+});
+
 test("swipe dismisses only a completed horizontal touch gesture", () => {
     const f = fixture();
     const controller = attach(f.element, f.dotnet, null);
@@ -24312,7 +26814,7 @@ test("swipe dismisses only a completed horizontal touch gesture", () => {
     f.fire("pointerdown", event(0, 0));
     f.fire("pointerup", event(100, 100));
     f.fire("pointerdown", event(0, 0));
-    f.fire("pointercancel");
+    f.fire("pointercancel", event(0, 0));
     f.fire("pointerup", event(100, 0));
     assert.equal(f.count(), 0);
     f.fire("pointerdown", event(0, 0));
@@ -24320,6 +26822,63 @@ test("swipe dismisses only a completed horizontal touch gesture", () => {
     assert.equal(f.count(), 1);
     controller.dispose();
     assert.equal(f.listeners.size, 0);
+});
+
+test("dragging a toast moves and tilts it and a short swipe resets it", () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, null);
+    const event = (x, y) => ({ pointerType: "touch", pointerId: 1, clientX: x, clientY: y, target: { closest: () => null } });
+    f.fire("pointerdown", event(0, 0));
+    f.fire("pointermove", event(40, 4));
+    assert.match(f.element.style.transform, /translateX\(40px\)/);
+    assert.match(f.element.style.transform, /rotate\([^)]+deg\)/);
+    f.fire("pointerup", event(40, 4));
+    assert.equal(f.element.style.transform, "");
+    assert.equal(f.count(), 0);
+    controller.dispose();
+});
+
+test("reduced motion follows the drag without rotation", () => {
+    const f = fixture();
+    globalThis.window.matchMedia = () => ({ matches: true });
+    try {
+        const controller = attach(f.element, f.dotnet, null);
+        const event = x => ({ pointerType: "touch", pointerId: 1, clientX: x, clientY: 0, target: { closest: () => null } });
+        f.fire("pointerdown", event(0));
+        f.fire("pointermove", event(40));
+        assert.match(f.element.style.transform, /translateX\(40px\)/);
+        assert.doesNotMatch(f.element.style.transform, /rotate/);
+        f.fire("pointercancel", event(40));
+        assert.equal(f.element.style.transform, "");
+        controller.dispose();
+    } finally {
+        globalThis.window.matchMedia = () => ({ matches: false });
+    }
+});
+
+test("timed toast pauses while dragging and resumes when the gesture ends", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 40);
+    const event = x => ({ pointerType: "touch", pointerId: 1, clientX: x, clientY: 0, target: { closest: () => null } });
+    f.fire("pointerdown", event(0));
+    await sleep(70);
+    assert.equal(f.count(), 0);
+    f.fire("pointerup", event(20));
+    await sleep(70);
+    assert.equal(f.count(), 1);
+    controller.dispose();
+});
+
+test("a completed swipe cannot restart the timer before removal", async () => {
+    const f = fixture();
+    const controller = attach(f.element, f.dotnet, 30);
+    const event = x => ({ pointerType: "touch", pointerId: 1, clientX: x, clientY: 0, target: { closest: () => null } });
+    f.fire("pointerdown", event(0));
+    f.fire("pointerup", event(100));
+    f.fire("mouseleave");
+    await sleep(60);
+    assert.equal(f.count(), 1);
+    controller.dispose();
 });
 
 test("disposing a timed toast cancels the timeout", async () => {
@@ -24341,6 +26900,69 @@ test("keyboard focus pauses a countdown until focus leaves", async () => {
     assert.equal(f.count(), 1);
     controller.dispose();
 });
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6f6c7469702d6c61796f75742d62726f777365722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/tooltip-layout-browser.test.mjs
+
+Lines: 1-53
+
+```text
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const browser = process.env.CHROME_PATH;
+
+test("tooltip stays anchored to its trigger in stretched flex and grid layouts", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
+    const css = await readFile(new URL("../../beauo.style/Components/Feedback/Tooltip.razor.css", import.meta.url), "utf8");
+    const script = await readFile(new URL("../../beauo.style/wwwroot/tooltip.js", import.meta.url), "utf8");
+    const scriptUrl = `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`;
+    const html = `<!doctype html><style>${css}
+        .container { width: 500px; margin: 80px 0; }
+        .flex { display: flex; flex-direction: column; }
+        .grid { display: grid; }
+        button { width: 100px; height: 30px; }
+        </style>
+        <div class="container flex"><span class="tooltip-anchor"><button>Trigger</button><span class="tooltip" hidden>Helpful text</span></span></div>
+        <div class="container grid"><span class="tooltip-anchor"><button>Trigger</button><span class="tooltip" hidden>Helpful text</span></span></div>
+        <pre id="result">pending</pre>
+        <script type="module">
+        import { attach } from "${scriptUrl}";
+        const results = [...document.querySelectorAll('.tooltip-anchor')].map(root => {
+            const button = root.querySelector('button');
+            const popup = root.querySelector('.tooltip');
+            attach(root, popup);
+            root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+            const trigger = button.getBoundingClientRect();
+            const anchor = root.getBoundingClientRect();
+            const tooltip = popup.getBoundingClientRect();
+            return { triggerWidth: trigger.width, anchorWidth: anchor.width, triggerCenter: (trigger.left + trigger.right) / 2, tooltipCenter: (tooltip.left + tooltip.right) / 2 };
+        });
+        document.querySelector('#result').textContent = JSON.stringify(results);
+        </script>`;
+    const profile = await mkdtemp(join(tmpdir(), "beauo-tooltip-layout-"));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+        const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8" });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const states = JSON.parse(match[1]);
+        assert.equal(states.length, 2);
+        for (const state of states) {
+            assert.ok(Math.abs(state.anchorWidth - state.triggerWidth) < 1, JSON.stringify(state));
+            assert.ok(Math.abs(state.tooltipCenter - state.triggerCenter) < 1, JSON.stringify(state));
+        }
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
 ```
 
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6f6c7469702e746573742e6d6a73"></a>

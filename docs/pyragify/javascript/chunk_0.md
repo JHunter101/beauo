@@ -15299,11 +15299,24 @@ export function cancelAnimation(id) {
 }
 ```
 
+<a id="source-626561756f2e7374796c652f777777726f6f742f636865636b626f782e6a73"></a>
+
+### File: beauo.style/wwwroot/checkbox.js
+
+Lines: 1-3
+
+```javascript
+export function setIndeterminate(input, value) {
+    input.indeterminate = value;
+}
+
+```
+
 <a id="source-626561756f2e7374796c652f777777726f6f742f6469616c6f672e6a73"></a>
 
 ### File: beauo.style/wwwroot/dialog.js
 
-Lines: 1-14
+Lines: 1-28
 
 ```javascript
 export function setOpen(element, open) {
@@ -15320,6 +15333,21 @@ export function setOpen(element, open) {
         element.close();
     }
 }
+
+export function enableBackdropDismiss(element) {
+    if (!element)
+        return;
+    element.addEventListener("click", event => {
+        if (event.target !== element || !element.open)
+            return;
+
+        const bounds = element.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom)
+            element.close();
+    });
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f777777726f6f742f70616e656c2d67726f75702e6a73"></a>
@@ -15349,7 +15377,7 @@ export function attach(host, owner, dotnet) {
 
 ### File: beauo.style/wwwroot/resizable-panel-group.js
 
-Lines: 1-63
+Lines: 1-65
 
 ```javascript
 export function attach(group, dotnet) {
@@ -15364,12 +15392,14 @@ export function attach(group, dotnet) {
 
     function onPointerDown(event) {
         const handle = event.target.closest("[data-resizable-handle]");
-        if (!handle || (event.button !== 0 && event.pointerType !== "touch"))
+        if (!handle || handle.closest("[data-resizable-group]") !== group ||
+            (event.button !== 0 && event.pointerType !== "touch"))
             return;
 
         const bounds = group.getBoundingClientRect();
         const horizontal = group.classList.contains("horizontal");
         const handleSpace = Array.from(group.querySelectorAll("[data-resizable-handle]"))
+            .filter(item => item.closest("[data-resizable-group]") === group)
             .reduce((total, item) => total + (horizontal ? item.offsetWidth : item.offsetHeight), 0);
         dimension = (horizontal ? bounds.width : bounds.height) - handleSpace;
         if (dimension <= 0)
@@ -15415,6 +15445,73 @@ export function attach(group, dotnet) {
         }
     };
 }
+```
+
+<a id="source-626561756f2e7374796c652f777777726f6f742f73776970652e6a73"></a>
+
+### File: beauo.style/wwwroot/swipe.js
+
+Lines: 1-57
+
+```javascript
+export function attachSwipe(element, onSwipe, options = {}) {
+    const { axis = "horizontal", threshold = 80, dominance = 1.5,
+        ignoreSelector = "button, a, input, select, textarea, [contenteditable]:not([contenteditable='false'])",
+        onStart, onMove, onEnd } = options;
+    if (axis !== "horizontal" && axis !== "vertical")
+        throw new RangeError("Swipe axis must be horizontal or vertical.");
+    if (!Number.isFinite(threshold) || threshold <= 0 || !Number.isFinite(dominance) || dominance <= 0)
+        throw new RangeError("Swipe threshold and dominance must be positive finite numbers.");
+    if (typeof onSwipe !== "function")
+        throw new TypeError("A swipe callback is required.");
+
+    let pointer = null;
+    const position = event => ({ x: event.clientX - pointer.x, y: event.clientY - pointer.y });
+    const down = event => {
+        if (pointer || event.pointerType === "mouse" || event.isPrimary === false ||
+            (ignoreSelector && event.target.closest(ignoreSelector))) return;
+        pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        element.setPointerCapture(event.pointerId);
+        onStart?.();
+    };
+    const move = event => {
+        if (pointer?.id !== event.pointerId) return;
+        onMove?.(position(event));
+    };
+    const up = event => {
+        if (pointer?.id !== event.pointerId) return;
+        const offset = position(event);
+        pointer = null;
+        const primary = axis === "horizontal" ? offset.x : offset.y;
+        const secondary = axis === "horizontal" ? offset.y : offset.x;
+        const completed = Math.abs(primary) >= threshold && Math.abs(primary) > Math.abs(secondary) * dominance;
+        const direction = completed ? (axis === "horizontal" ? (primary < 0 ? "left" : "right") : (primary < 0 ? "up" : "down")) : null;
+        onEnd?.({ ...offset, direction, completed });
+        if (completed) onSwipe(direction);
+    };
+    const cancel = event => {
+        if (pointer?.id !== event.pointerId) return;
+        pointer = null;
+        onEnd?.({ x: 0, y: 0, direction: null, completed: false });
+    };
+
+    element.addEventListener("pointerdown", down);
+    element.addEventListener("pointermove", move);
+    element.addEventListener("pointerup", up);
+    element.addEventListener("pointercancel", cancel);
+    element.addEventListener("lostpointercapture", cancel);
+    return {
+        dispose() {
+            pointer = null;
+            element.removeEventListener("pointerdown", down);
+            element.removeEventListener("pointermove", move);
+            element.removeEventListener("pointerup", up);
+            element.removeEventListener("pointercancel", cancel);
+            element.removeEventListener("lostpointercapture", cancel);
+        }
+    };
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f777777726f6f742f746162732e6a73"></a>
@@ -15480,20 +15577,29 @@ export function attach(list, host, owner, dotnet) {
 
 ### File: beauo.style/wwwroot/toast.js
 
-Lines: 1-90
+Lines: 1-102
 
 ```javascript
+import { attachSwipe } from "./swipe.js";
+
 export function attach(element, dotnet, duration) {
     const progress = element.querySelector("[data-toast-progress]");
     let remaining = duration;
     let started = 0;
     let timer = null;
     let frame = null;
-    let hovered = false;
-    let focused = false;
-    let pointer = null;
+    let hovered = element.matches(":hover");
+    let focused = element.matches(":focus-within");
+    let swiping = false;
+    let dismissed = false;
     let disposed = false;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const dismiss = () => {
+        if (dismissed || disposed) return;
+        dismissed = true;
+        dotnet.invokeMethodAsync("Dismiss");
+    };
 
     const renderProgress = () => {
         if (disposed || timer === null) return;
@@ -15511,15 +15617,16 @@ export function attach(element, dotnet, duration) {
         cancelAnimationFrame(frame);
         timer = null;
         progress.style.transform = `scaleX(${remaining / duration})`;
+        element.style.opacity = "";
     };
 
     const resume = () => {
-        if (disposed || duration == null || hovered || focused || timer !== null) return;
+        if (disposed || dismissed || duration == null || hovered || focused || swiping || timer !== null) return;
         started = performance.now();
         timer = setTimeout(() => {
             timer = null;
             cancelAnimationFrame(frame);
-            dotnet.invokeMethodAsync("Dismiss");
+            dismiss();
         }, remaining);
         frame = requestAnimationFrame(renderProgress);
     };
@@ -15532,29 +15639,34 @@ export function attach(element, dotnet, duration) {
         focused = false;
         resume();
     };
-    const down = event => {
-        if (event.pointerType === "mouse" || event.target.closest("button")) return;
-        pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        element.setPointerCapture(event.pointerId);
-    };
-    const up = event => {
-        if (!pointer || pointer.id !== event.pointerId) return;
-        const dx = event.clientX - pointer.x;
-        const dy = event.clientY - pointer.y;
-        pointer = null;
-        if (Math.abs(dx) >= 80 && Math.abs(dx) > Math.abs(dy) * 1.5)
-            dotnet.invokeMethodAsync("Dismiss");
-    };
-    const cancel = () => { pointer = null; };
+    const swipe = attachSwipe(element, dismiss, {
+        onStart: () => {
+            if (dismissed) return;
+            swiping = true;
+            pause();
+            element.style.animation = "none";
+            element.style.transition = "none";
+        },
+        onMove: ({ x }) => {
+            if (dismissed) return;
+            const rotation = Math.max(-12, Math.min(12, x / 20));
+            element.style.transform = `translateX(${x}px)${reducedMotion ? "" : ` rotate(${rotation}deg)`}`;
+        },
+        onEnd: ({ completed }) => {
+            if (dismissed) return;
+            swiping = completed;
+            element.style.transition = "";
+            if (!completed) {
+                element.style.transform = "";
+                resume();
+            }
+        }
+    });
 
     element.addEventListener("mouseenter", enter);
     element.addEventListener("mouseleave", leave);
     element.addEventListener("focusin", focusIn);
     element.addEventListener("focusout", focusOut);
-    element.addEventListener("pointerdown", down);
-    element.addEventListener("pointerup", up);
-    element.addEventListener("pointercancel", cancel);
-    element.addEventListener("lostpointercapture", cancel);
     resume();
 
     return {
@@ -15562,14 +15674,11 @@ export function attach(element, dotnet, duration) {
             disposed = true;
             if (timer !== null) clearTimeout(timer);
             if (frame !== null) cancelAnimationFrame(frame);
+            swipe.dispose();
             element.removeEventListener("mouseenter", enter);
             element.removeEventListener("mouseleave", leave);
             element.removeEventListener("focusin", focusIn);
             element.removeEventListener("focusout", focusOut);
-            element.removeEventListener("pointerdown", down);
-            element.removeEventListener("pointerup", up);
-            element.removeEventListener("pointercancel", cancel);
-            element.removeEventListener("lostpointercapture", cancel);
         }
     };
 }
