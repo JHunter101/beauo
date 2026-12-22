@@ -19,7 +19,7 @@
     </script>
     <script>
         (function (location) {
-            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found", "svg-cheat-sheet"];
             var segments = location.pathname.split("/").filter(Boolean);
             var routeIndex = segments.findIndex(function (segment) {
                 return routeRoots.includes(segment);
@@ -62,6 +62,7 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+    <script src="theme.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 </html>

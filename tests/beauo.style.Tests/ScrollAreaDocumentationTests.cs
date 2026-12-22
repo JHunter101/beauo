@@ -1,9 +1,3 @@
-using Beauo.Components.Feedback;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Web.Client;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]

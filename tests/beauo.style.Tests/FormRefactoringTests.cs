@@ -1,24 +1,42 @@
-using Beauo.Components.Settings;
-using Bunit;
-using Microsoft.AspNetCore.Components.Forms;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
 public sealed class FormRefactoringTests
 {
     [TestMethod]
+    public void FieldsetDoesNotExposeAdditionalAttributesParameter()
+    {
+        Assert.IsNull(typeof(Fieldset).GetProperty("AdditionalAttributes"));
+    }
+
+    [TestMethod]
+    public void TextInputDoesNotExposeIdOrLabelContentParameters()
+    {
+        Assert.IsNull(typeof(TextInput).GetProperty("Id"));
+        Assert.IsNull(typeof(TextInput).GetProperty("LabelContent"));
+
+        using var context = new BunitContext();
+        IRenderedComponent<TextInput> input = context.Render<TextInput>(parameters => parameters
+            .Add(x => x.Label, "Name")
+            .AddChildContent("ignored child content"));
+
+        Assert.AreEqual("Name", input.Find("label").TextContent.Trim());
+        Assert.IsFalse(string.IsNullOrEmpty(input.Find("input").Id));
+        Assert.AreEqual(input.Find("input").Id, input.Find("label").GetAttribute("for"));
+    }
+
+    [TestMethod]
     public void CheckboxPlacesInputBeforeLabelWithoutReversingTheRow()
     {
         using var context = new BunitContext();
         IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
-            .Add(x => x.Label, "Accept").Add(x => x.Id, "accept"));
+            .AddChildContent("Accept"));
 
         var row = checkbox.Find(".field > div");
         Assert.AreEqual("INPUT", row.Children[0].TagName);
         Assert.AreEqual("LABEL", row.Children[1].TagName);
         Assert.IsFalse(row.ClassList.Contains("reverse"));
-        Assert.AreEqual("accept", row.Children[1].GetAttribute("for"));
+        Assert.AreEqual(row.Children[0].Id, row.Children[1].GetAttribute("for"));
     }
 
     [TestMethod]
@@ -45,11 +63,9 @@ public sealed class FormRefactoringTests
             .Add(x => x.For, "direct")
             .AddChildContent("Direct label"));
         IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
-            .Add(x => x.Label, "Accept")
-            .Add(x => x.Id, "accept"));
-        IRenderedComponent<Input> input = context.Render<Input>(parameters => parameters
-            .Add(x => x.Label, "Name")
-            .Add(x => x.Id, "name"));
+            .AddChildContent("Accept"));
+        IRenderedComponent<TextInput> input = context.Render<TextInput>(parameters => parameters
+            .Add(x => x.Label, "Name"));
 
         Assert.IsTrue(directLabel.Find("label").ClassList.Contains("form-label"));
         Assert.IsFalse(directLabel.Find("label").ClassList.Contains("form-label--control-before"));
@@ -60,18 +76,18 @@ public sealed class FormRefactoringTests
     }
 
     [TestMethod]
-    public void InputAndCheckboxAcceptStringLabelsAndExplicitIds()
+    public void InputAndCheckboxAssociateLabelsWithTheirInputs()
     {
         using var context = new BunitContext();
-        IRenderedComponent<Input> input = context.Render<Input>(parameters => parameters
-            .Add(x => x.Label, "Name").Add(x => x.Id, "person-name"));
+        IRenderedComponent<TextInput> input = context.Render<TextInput>(parameters => parameters
+            .Add(x => x.Label, "Name"));
         IRenderedComponent<Checkbox> checkbox = context.Render<Checkbox>(parameters => parameters
-            .Add(x => x.Label, "Accept").Add(x => x.Id, "accept"));
+            .AddChildContent("Accept"));
 
-        Assert.AreEqual("Name", input.Find("label[for=person-name]").TextContent.Trim());
-        Assert.AreEqual("person-name", input.Find("input").Id);
-        Assert.AreEqual("Accept", checkbox.Find("label[for=accept]").TextContent.Trim());
-        Assert.AreEqual("accept", checkbox.Find("input").Id);
+        Assert.AreEqual("Name", input.Find("label").TextContent.Trim());
+        Assert.AreEqual(input.Find("input").Id, input.Find("label").GetAttribute("for"));
+        Assert.AreEqual("Accept", checkbox.Find("label").TextContent.Trim());
+        Assert.AreEqual(checkbox.Find("input").Id, checkbox.Find("label").GetAttribute("for"));
     }
 
     [TestMethod]
@@ -117,7 +133,7 @@ public sealed class FormRefactoringTests
         var editContext = new EditContext(model);
         var field = FieldIdentifier.Create(() => model.Name);
         var messages = new ValidationMessageStore(editContext);
-        IRenderedComponent<Input> component = context.Render<Input>(parameters => parameters
+        IRenderedComponent<TextInput> component = context.Render<TextInput>(parameters => parameters
             .AddCascadingValue(editContext)
             .Add(x => x.Value, model.Name)
             .Add(x => x.ValueExpression, () => model.Name)

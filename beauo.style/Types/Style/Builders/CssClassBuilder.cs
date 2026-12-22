@@ -1,5 +1,3 @@
-using Beauo.Types.Style.Base;
-
 namespace Beauo.Types.Style.Builders;
 
 public sealed class CssClassBuilder

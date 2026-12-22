@@ -1,25 +1,23 @@
-@page "/components/feedback/alert"
-@using Beauo.Components.Feedback
 
 <DocumentationPage Title="Alert"
                    Description="Present persistent feedback in page content with severity, optional title, and optional dismissal.">
     <ComponentExample Id="alert-variants"
                       Title="Severity variants"
                       Description="Use information for neutral context, success for completed actions, warning for caution, and error for failures.">
-        <div class="demo-variant-set">
+        <Column Gap="GapClass.Medium">
             <Alert Severity="ToastSeverity.Information" Title="Information">
-                <p>The maintenance window begins tonight at 10 PM.</p>
+                <Paragraph>The maintenance window begins tonight at 10 PM.</Paragraph>
             </Alert>
             <Alert Severity="ToastSeverity.Success" Title="Changes saved">
-                <p>Your profile updates are live.</p>
+                <Paragraph>Your profile updates are live.</Paragraph>
             </Alert>
             <Alert Severity="ToastSeverity.Warning" Title="Review required" Dismissible="true">
-                <p>Complete the remaining fields before publishing.</p>
+                <Paragraph>Complete the remaining fields before publishing.</Paragraph>
             </Alert>
             <Alert Severity="ToastSeverity.Error" Title="Upload failed">
-                <p>Choose a new file and try again.</p>
+                <Paragraph>Choose a new file and try again.</Paragraph>
             </Alert>
-        </div>
+        </Column>
     </ComponentExample>
 </DocumentationPage>
 

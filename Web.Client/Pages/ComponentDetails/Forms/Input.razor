@@ -1,19 +1,15 @@
-@page "/components/forms/input"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
-@using Beauo
 @using FluentValidation
 
-<DocumentationPage Title="Input"
-				   Description="Use Input for a labeled text value controlled by the parent page.">
+<DocumentationPage Title="TextInput"
+				   Description="Use TextInput for a labeled text value controlled by the parent page.">
 	<ComponentExample Id="input-display-name"
 					 Title="Controlled text input"
 					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default.">
 		<Column Gap="GapClass.Small">
-			<Input @bind-Value="_displayName" Label="Display name" />
+			<TextInput @bind-Value="_displayName" Label="Display name" />
 			<Button Text="Reset input" OnClick="ResetInput" />
 		</Column>
-		<p role="status">Current value: @_displayName</p>
+		<Paragraph>Current value: @_displayName</Paragraph>
 	</ComponentExample>
 	<ComponentExample Id="input-validation"
 					 Title="FluentValidation"
@@ -22,11 +18,11 @@
 			<FluentValidationValidator TModel="NameModel" Validator="_validator" />
 			<Column Gap="GapClass.Small">
 				<ValidationSummary Model="_model" />
-				<Input @bind-Value="_model.Name" Label="Name" />
-				<Button Type="submit" Text="Save name" />
+				<TextInput @bind-Value="_model.Name" Label="Name" />
+				<Button type="submit" Text="Save name" />
 			</Column>
 		</EditForm>
-		<p role="status">@_validationStatus</p>
+		<Paragraph>@_validationStatus</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 

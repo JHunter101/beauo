@@ -1,36 +1,22 @@
-@page "/components/feedback/drawer"
-@using Beauo.Components.Feedback
+@inject DrawerService Drawers
 
 <DocumentationPage Title="Drawer"
 				   Description="Present contextual tools or settings in a panel that enters from a chosen edge of the screen.">
 	<ComponentExample Id="drawer-placement-example"
 					  Title="Choose a drawer placement"
-					  Description="Set Placement to Left, Right, Top, or Bottom. The open state remains controlled by the parent.">
-		<h3>Drawer placements</h3>
-		<div class="demo-variant-set">
+					  Description="Open a reusable drawer component through DrawerService, passing its placement as a parameter.">
+		<Heading Level="3">Drawer placements</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Open left drawer" OnClick="OpenLeftDrawer" />
 			<Button Text="Open right drawer" OnClick="OpenRightDrawer" />
-		</div>
-		<Drawer Open="_isOpen"
-				OpenChanged="SetOpen"
-				Title="Filters"
-				Placement="_placement">
-			<p>Choose the filters to apply to this view.</p>
-		</Drawer>
+		</Row>
 	</ComponentExample>
+	<DrawerHost />
 </DocumentationPage>
 
 @code {
-	private bool _isOpen;
-	private DrawerPlacement _placement = DrawerPlacement.Right;
-
 	private void OpenLeftDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Left);
 	private void OpenRightDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Right);
-	private void OpenDrawer(DrawerPlacement placement)
-	{
-		_placement = placement;
-		_isOpen = true;
-	}
-	private void SetOpen(bool open) => _isOpen = open;
-
+	private void OpenDrawer(DrawerPlacement placement) => Drawers.Show<FiltersDrawer>(
+		new Dictionary<string, object> { [nameof(FiltersDrawer.Placement)] = placement });
 }

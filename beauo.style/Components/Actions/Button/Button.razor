@@ -1,0 +1,103 @@
+@namespace Beauo.Components
+
+@{
+    RenderFragment primaryButton = @<button type="button" @attributes="AdditionalAttributes" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="HandleClickAsync" disabled="@(IsDisabled || _isLoading)" aria-busy="@AriaBusy">
+        <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
+            <Text Size="Size">
+                @Text
+            </Text>
+            @if (_isLoading)
+            {
+                <span class="button-spinner" aria-hidden="true"></span>
+            }
+            else if (Icon is not null)
+            {
+                @Icon
+            }
+        </Row>
+    </button>;
+}
+
+@if (AdditionalActions is null)
+{
+    @primaryButton
+}
+else
+{
+    <div class="split-button">
+        @primaryButton
+        <Dropdown ContainerClass="action-dropdown"
+                  TriggerLabel="More actions" TriggerClass="@($"action-toggle {ClassNames}")"
+                  PanelClass="action-list" PanelRole="group" PanelLabel="More actions"
+                  data-destructive="@(IsDestructive ? "true" : null)" BackdropLabel="Close actions"
+                  AriaHasPopup="@((string?)null)" IsDisabled="@(IsDisabled || _isLoading)"
+                  IsOpen="@_isOpen" IsOpenChanged="OnActionsOpenChanged" CloseOnContentClick="true">
+            <TriggerContent>
+                <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </TriggerContent>
+            <ChildContent>@AdditionalActions</ChildContent>
+        </Dropdown>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; }
+    [Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
+	[Parameter] public RenderFragment? Icon { get; set; }
+
+	[Parameter] public bool IconLeft { get; set; } = false;
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public bool IsDestructive { get; set; }
+	[Parameter] public RenderFragment? AdditionalActions { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+	[Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+	private bool _isOpen;
+	private bool _isLoading;
+
+	protected override void OnParametersSet()
+	{
+		if (IsDisabled || _isLoading || AdditionalActions is null)
+			_isOpen = false;
+	}
+
+	private async Task HandleClickAsync(MouseEventArgs args)
+	{
+		if (IsDisabled || _isLoading || !OnClick.HasDelegate)
+			return;
+
+		_isLoading = true;
+		_isOpen = false;
+		bool wasCanceled = false;
+		try
+		{
+			await OnClick.InvokeAsync(args);
+		}
+		catch (OperationCanceledException)
+		{
+			wasCanceled = true;
+			throw;
+		}
+		finally
+		{
+			_isLoading = false;
+			if (wasCanceled)
+				await InvokeAsync(StateHasChanged);
+		}
+	}
+
+	private Task OnActionsOpenChanged(bool isOpen)
+	{
+		_isOpen = isOpen;
+		return Task.CompletedTask;
+	}
+
+	private string? AriaBusy => _isLoading ? "true" : null;
+
+	private string ClassNames => new CssClassBuilder()
+        .Add(Size)
+        .ToString();
+}

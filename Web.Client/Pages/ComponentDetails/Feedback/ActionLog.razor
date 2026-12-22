@@ -1,6 +1,3 @@
-@page "/components/feedback/action-log"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Feedback
 @using Beauo.Services.State
 @implements IDisposable
 
@@ -9,12 +6,12 @@
 	<ComponentExample Id="action-log-events"
 					 Title="Connected action history"
 					 Description="Connect a SessionActionLog to an IActionSource. This example connects on initialization, records only user-triggered actions, and disposes the log with the page.">
-		<h3>History controls</h3>
-		<div class="demo-variant-set">
+		<Heading Level="3">History controls</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Record player action" OnClick="RecordAttack" />
 			<Button Text="Record system event" OnClick="RecordWeather" />
 			<Button Text="Clear action history" OnClick="ClearHistory" />
-		</div>
+		</Row>
 		<ActionLog Log="_history" />
 	</ComponentExample>
 </DocumentationPage>

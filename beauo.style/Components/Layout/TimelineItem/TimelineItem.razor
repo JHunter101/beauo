@@ -1,0 +1,22 @@
+@namespace Beauo.Components
+
+<article class="@SystemCssClass.TimelineItem" data-timeline-item>
+	<StackResponsive Gap="GapClass.Tiny">
+		<div class="@SystemCssClass.TimelineMeta">
+			@Date
+			@Extras
+		</div>
+
+		<Container Title="@Title" Subtitle="@Subtitle" ChildContent="@ExpandedContent" />
+	</StackResponsive>
+</article>
+
+<Separator/>
+
+@code {
+	[Parameter, EditorRequired] public RenderFragment Date { get; set; }
+	[Parameter, EditorRequired] public RenderFragment Title { get; set; }
+	[Parameter] public RenderFragment? Subtitle { get; set; }
+	[Parameter] public RenderFragment? ExpandedContent { get; set; }
+	[Parameter] public RenderFragment? Extras { get; set; }
+}

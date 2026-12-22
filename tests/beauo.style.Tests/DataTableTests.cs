@@ -1,12 +1,58 @@
 using Beauo.Components.Data;
-using Bunit;
-using Microsoft.AspNetCore.Components;
 
 namespace beauo.style.Tests;
 
 [TestClass]
 public sealed class DataTableTests
 {
+    [TestMethod]
+    public void ResetFiltersRestoresRowsWhenColumnFiltersHaveNoIntersection()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
+        var component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, people)
+            .Add(table => table.Searchable, true)
+            .Add(table => table.ChildContent, builder =>
+            {
+                builder.OpenComponent<DataTableColumn<Person>>(0);
+                builder.AddAttribute(1, "Header", "Name");
+                builder.AddAttribute(2, "Field", (Func<Person, object?>)(person => person.Name));
+                builder.CloseComponent();
+                builder.OpenComponent<DataTableColumn<Person>>(3);
+                builder.AddAttribute(4, "Header", "Status");
+                builder.AddAttribute(5, "Field", (Func<Person, object?>)(person => person.Status));
+                builder.CloseComponent();
+            }));
+
+        component.FindAll("th button[aria-haspopup]")[0].Click();
+        component.Find("th input[type=search]").Input("Grace");
+        component.Find("th .option-items input[type=checkbox]").Change(false);
+        component.FindAll("th button[aria-haspopup]")[1].Click();
+        component.FindAll("th input[type=search]")[1].Input("Active");
+        component.FindAll("th .option-items input[type=checkbox]")[1].Change(false);
+
+        StringAssert.Contains(component.Find("tbody").TextContent, "No matching rows");
+        component.Find("tbody button").Click();
+        CollectionAssert.AreEqual(new[] { "Ada", "Grace" },
+            component.FindAll("tbody tr").Select(row => row.QuerySelector("td")!.TextContent.Trim()).ToArray());
+    }
+
+    [TestMethod]
+    public void RowsAreStripedByDefault()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
+            .Add(table => table.Items, new[] { new Person("Ada", "Active") }));
+
+        Assert.AreEqual("true", component.Find(".data-table").GetAttribute("data-striped"));
+        component.Render(parameters => parameters.Add(table => table.Striped, false));
+        Assert.AreEqual("false", component.Find(".data-table").GetAttribute("data-striped"));
+        component.Render(parameters => parameters.Add(table => table.Striped, true));
+        Assert.AreEqual("true", component.Find(".data-table").GetAttribute("data-striped"));
+    }
+
     [TestMethod]
     public void SearchableColumnHeadingsContainTheirSearchControls()
     {
@@ -16,7 +62,7 @@ public sealed class DataTableTests
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.Searchable, true)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -49,7 +95,7 @@ public sealed class DataTableTests
 
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -83,7 +129,7 @@ public sealed class DataTableTests
 
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -109,7 +155,7 @@ public sealed class DataTableTests
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.SortChanged, (DataTableSortState? value) => sort = value)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Property),
@@ -159,7 +205,7 @@ public sealed class DataTableTests
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.SortChanged, (DataTableSortState? value) => sort = value)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -192,7 +238,7 @@ public sealed class DataTableTests
             .Add(table => table.SelectionMode, DataTableSelectionMode.Multiple)
             .Add(table => table.SelectedItems, new[] { people[0] })
             .Add(table => table.SelectedItemsChanged, (IReadOnlyCollection<Person> value) => selected = value)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -226,7 +272,7 @@ public sealed class DataTableTests
             .Add(table => table.SelectionMode, DataTableSelectionMode.Multiple)
             .Add(table => table.SelectedItems, System.Array.Empty<Person>())
             .Add(table => table.SelectedItemsChanged, (IReadOnlyCollection<Person> value) => selected = value)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -241,20 +287,19 @@ public sealed class DataTableTests
     }
 
     [TestMethod]
-    public void EmptyContentIsRenderedWhenThereAreNoItems()
+    public void DefaultMessageIsRenderedWhenThereAreNoItems()
     {
         using var context = new BunitContext();
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, System.Array.Empty<Person>())
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
                 builder.CloseComponent();
-            })
-            .Add(table => table.EmptyContent, builder => builder.AddContent(0, "No people found.")));
+            }));
 
-        Assert.AreEqual("No people found.", component.Find("tbody td").TextContent.Trim());
+        Assert.AreEqual("No data.", component.Find("tbody td").TextContent.Trim());
         Assert.AreEqual("1", component.Find("tbody td").GetAttribute("colspan"));
     }
 
@@ -266,7 +311,7 @@ public sealed class DataTableTests
 
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -313,7 +358,7 @@ public sealed class DataTableTests
         {
             builder.OpenComponent<DataTable<Person>>(0);
             builder.AddAttribute(1, "Items", people);
-            builder.AddAttribute(2, "Columns", columns);
+            builder.AddAttribute(2, "ChildContent", columns);
             builder.AddAttribute(3, "Searchable", true);
             builder.CloseComponent();
         });
@@ -352,7 +397,7 @@ public sealed class DataTableTests
         {
             builder.OpenComponent<DataTable<Person>>(0);
             builder.AddAttribute(1, "Items", people);
-            builder.AddAttribute(2, "Columns", columns);
+            builder.AddAttribute(2, "ChildContent", columns);
             builder.AddAttribute(3, "Searchable", true);
             builder.AddAttribute(4, "SelectionMode", DataTableSelectionMode.Multiple);
             builder.AddAttribute(5, "SelectedItems", new[] { people[1] });
@@ -378,8 +423,7 @@ public sealed class DataTableTests
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.Searchable, true)
-            .Add(table => table.SearchLabel, "Find a person")
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Field), (Person person) => person.Name);
@@ -391,7 +435,7 @@ public sealed class DataTableTests
             }));
 
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        Assert.AreEqual("Find a person", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
+        Assert.AreEqual("Search rows", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
         component.Find("th button[aria-haspopup]").Click();
         component.Find("input[type=search]").Input("(Blank)");
         component.Find("th .option-items input[type=checkbox]").Change(false);
@@ -408,7 +452,7 @@ public sealed class DataTableTests
         Person[] people = [new("Active", "Away"), new("Ada", "Active"), new("Alan", "Active")];
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, "Header", "Name");
@@ -435,14 +479,14 @@ public sealed class DataTableTests
     }
 
     [TestMethod]
-    public void ColumnSearchOverridesTableDefaultAndUsesCustomLabel()
+    public void ColumnSearchOverridesTableDefaultAndUsesDefaultLabel()
     {
         using var context = new BunitContext();
         Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.Searchable, true)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -452,13 +496,12 @@ public sealed class DataTableTests
                 builder.OpenComponent<DataTableColumn<Person>>(4);
                 builder.AddAttribute(5, nameof(DataTableColumn<Person>.Header), "Status");
                 builder.AddAttribute(6, nameof(DataTableColumn<Person>.Field), (Func<Person, object?>)(person => person.Status));
-                builder.AddAttribute(7, nameof(DataTableColumn<Person>.SearchLabel), "Filter status");
                 builder.CloseComponent();
             }));
 
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         Assert.AreEqual(1, component.FindAll("th button[aria-haspopup]").Count);
-        Assert.AreEqual("Filter status", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
+        Assert.AreEqual("Search rows: Status", component.Find("th button[aria-haspopup]").GetAttribute("aria-label"));
         component.Find("th button[aria-haspopup]").Click();
         component.Find("input[type=search]").Input("active");
         component.Find("th .option-items input[type=checkbox]").Change(false);
@@ -473,7 +516,7 @@ public sealed class DataTableTests
         Person[] people = [new("Ada", "Active"), new("Grace", "Away")];
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -501,7 +544,7 @@ public sealed class DataTableTests
         Person[] people = [new("Ada", "Active"), new("Alan", "Active"), new("Grace", "Away")];
         var component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Status");
@@ -528,7 +571,7 @@ public sealed class DataTableTests
         Person[] people = [new("Ada", "Active"), new("Alan", "Away"), new("Grace", "Busy")];
         var component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Status");
@@ -555,7 +598,7 @@ public sealed class DataTableTests
         var component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, people)
             .Add(table => table.Searchable, true)
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");
@@ -581,7 +624,7 @@ public sealed class DataTableTests
         using var context = new BunitContext();
         IRenderedComponent<DataTable<Person>> component = context.Render<DataTable<Person>>(parameters => parameters
             .Add(table => table.Items, new[] { new Person("Ada", "Active") })
-            .Add(table => table.Columns, builder =>
+            .Add(table => table.ChildContent, builder =>
             {
                 builder.OpenComponent<DataTableColumn<Person>>(0);
                 builder.AddAttribute(1, nameof(DataTableColumn<Person>.Header), "Name");

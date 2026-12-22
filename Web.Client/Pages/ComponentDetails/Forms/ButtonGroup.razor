@@ -1,0 +1,14 @@
+<DocumentationPage Title="ButtonGroup"
+					   Description="Use ButtonGroup for a single choice from a visually connected set of options.">
+	<ComponentExample Id="button-group-example"
+					  Title="Single selection"
+					  Description="Use the arrow keys or click to select an alignment.">
+		<ButtonGroup TValue="string" Label="Alignment" Options="_alignmentOptions" @bind-Value="_alignment" />
+		<Paragraph>Alignment: @_alignment</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _alignment = "Left";
+	private readonly string[] _alignmentOptions = ["Left", "Center", "Right"];
+}

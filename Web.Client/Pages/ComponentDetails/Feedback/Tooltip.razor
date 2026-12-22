@@ -1,18 +1,43 @@
-@page "/components/feedback/tooltip"
-@using Beauo.Components.Feedback
 
 <DocumentationPage Title="Tooltip"
-				   Description="Add a brief contextual hint to an interactive element without replacing its visible label.">
+				   Description="Explain a term in context without taking the reader away from the description.">
 	<ComponentExample Id="tooltip-example"
-					  Title="A focusable tooltip trigger"
-					  Description="The tooltip appears when its child receives focus or pointer hover. Connect the trigger to the generated tooltip id with aria-describedby.">
-		<Tooltip Text="Copies a link to this project">
+					  Title="Keywords in context"
+					  Description="Hover or focus a highlighted keyword to learn what it means. Press Escape to dismiss its tooltip.">
+		<Column Gap="GapClass.Small">
+			<Heading Level="3">Warden's Grasp</Heading>
+			<Paragraph>
+				Bind an enemy with spectral roots, dealing 12 spirit damage and applying
+				<Tooltip Text="Hindered creatures move 50% slower and cannot use movement abilities.">
+					<ChildContent Context="tooltipId">
+						<button type="button" class="ability-keyword" aria-describedby="@tooltipId">Hindered</button>
+					</ChildContent>
+				</Tooltip>
+				for 6 seconds. Against a
+				<Tooltip Text="A creature is Flanked when threatened by two opponents on opposite sides.">
+					<ChildContent Context="tooltipId">
+						<button type="button" class="ability-keyword" aria-describedby="@tooltipId">Flanked</button>
+					</ChildContent>
+				</Tooltip>
+				target, the grasp also interrupts its current action. The effect targets
+				<Tooltip Text="Fortitude represents resistance to physical effects such as poison, disease, and restraints.">
+					<ChildContent Context="tooltipId">
+						<button type="button" class="ability-keyword" aria-describedby="@tooltipId">Fortitude</button>
+					</ChildContent>
+				</Tooltip>.
+			</Paragraph>
+		</Column>
+	</ComponentExample>
+	<ComponentExample Id="tooltip-rich-content"
+					  Title="Icon trigger and rich content"
+					  Description="A focusable icon trigger can describe itself with custom, non-interactive tooltip content.">
+		<Tooltip>
 			<ChildContent Context="tooltipId">
-				<Button Text="Copy project link" aria-describedby="@tooltipId" />
+				<button type="button" aria-label="Save information" aria-describedby="@tooltipId">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 11v6m0-10v1" /></svg>
+				</button>
 			</ChildContent>
+			<TooltipContent><strong>Automatically saved.</strong> Your changes are kept as you work.</TooltipContent>
 		</Tooltip>
 	</ComponentExample>
 </DocumentationPage>
-
-@code {
-}

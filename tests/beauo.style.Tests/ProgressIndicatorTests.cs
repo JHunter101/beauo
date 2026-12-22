@@ -1,7 +1,4 @@
 using System.Globalization;
-using AngleSharp.Dom;
-using Beauo.Components.Feedback;
-using Bunit;
 
 namespace Beauo.Style.Tests;
 

@@ -1,6 +1,3 @@
-@page "/components/feedback/toast-host"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Feedback
 @inject ToastService Toasts
 
 <DocumentationPage Title="ToastHost"
@@ -8,19 +5,61 @@
 	<ComponentExample Id="toast-host-shared"
 					 Title="Shared notification host"
 					 Description="The documentation shell renders one shared host in MainLayout. These controls send notifications to it; this page does not create a second host.">
-		<h3>Show a notification in the shared host</h3>
+		<Heading Level="3">Show a notification in the shared host</Heading>
 		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Show timed notification" OnClick="ShowTimed" />
 			<Button Text="Show persistent notification" OnClick="ShowPersistent" />
 			<Button Text="Clear notifications" OnClick="ClearToasts" />
 		</Row>
-		<p role="status">@_status</p>
+		<Paragraph>@_status</Paragraph>
 	</ComponentExample>
+
+	<section class="docs-content-section">
+		<Heading Level="2">Register the service</Heading>
+		<Paragraph>Call <code>AddBeauoToasts</code> once during application startup to register <code>ToastService</code> with a scoped lifetime.</Paragraph>
+		<pre><code>@RegistrationExample</code></pre>
+	</section>
+
+	<section class="docs-content-section">
+		<Heading Level="2">Render the host</Heading>
+		<Paragraph>Render one <code>ToastHost</code> in the application layout. The host and components that publish notifications must share an interactive render mode and dependency-injection scope.</Paragraph>
+		<pre><code>@HostExample</code></pre>
+	</section>
+
+	<section class="docs-content-section">
+		<Heading Level="2">Publish and manage notifications</Heading>
+		<Paragraph>Inject <code>ToastService</code> where notifications are needed. <code>Show</code> returns a notification id for <code>Dismiss</code>; use <code>Clear</code> to remove every notification.</Paragraph>
+		<pre><code>@UsageExample</code></pre>
+	</section>
 </DocumentationPage>
 
 @code {
-	private string _status = "No notifications are active.";
+	private const string RegistrationExample = """
+		using Beauo.Components.Feedback;
 
+		builder.Services.AddBeauoToasts();
+		""";
+
+	private const string HostExample = """
+		@using Beauo.Components.Feedback
+
+		@Body
+		<ToastHost Placement="ToastPlacement.TopRight" />
+		""";
+
+	private const string UsageExample = """
+		@inject ToastService Toasts
+
+		void SaveCompleted()
+		{
+			Toasts.Show("Your changes were saved.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+		}
+
+		void DismissNotification(Guid id) => Toasts.Dismiss(id);
+		void ClearNotifications() => Toasts.Clear();
+		""";
+
+	private string _status = "No notifications are active.";
 
 	private void ShowPersistent(MouseEventArgs _)
 	{

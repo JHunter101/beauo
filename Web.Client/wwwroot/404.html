@@ -6,7 +6,7 @@
     <title>Redirecting to Beauo documentation</title>
     <script>
         (function (location) {
-            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found", "svg-cheat-sheet"];
             var segments = location.pathname.split("/").filter(Boolean);
             var routeIndex = segments.findIndex(function (segment) {
                 return routeRoots.includes(segment);
@@ -28,6 +28,6 @@
     </script>
 </head>
 <body>
-    <p>Redirecting to the requested Beauo documentation page...</p>
+    <Paragraph>Redirecting to the requested Beauo documentation page...</Paragraph>
 </body>
 </html>

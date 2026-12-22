@@ -1,36 +1,32 @@
-using AngleSharp.Dom;
-using Beauo.Components;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
 public sealed class TabsTests
 {
+    private enum TabId { profile, security, a, b, c, original, replacement, disabled, same, missing }
+
     [TestMethod]
     public void SelectingAnotherTabKeepsBothPanelsMounted()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Account sections")
             .Add(tabs => tabs.ChildContent, builder =>
             {
-                builder.OpenComponent<Tab>(0);
-                builder.AddAttribute(1, nameof(Tab.Id), "profile");
-                builder.AddAttribute(2, nameof(Tab.Label), "Profile");
-                builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child =>
+                builder.OpenComponent<Tab<TabId>>(0);
+                builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.profile);
+                builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Profile");
+                builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child =>
                 {
                     child.OpenComponent<Counter>(0);
                     child.CloseComponent();
                 }));
                 builder.CloseComponent();
-                builder.OpenComponent<Tab>(4);
-                builder.AddAttribute(5, nameof(Tab.Id), "security");
-                builder.AddAttribute(6, nameof(Tab.Label), "Security");
-                builder.AddAttribute(7, nameof(Tab.ChildContent), (RenderFragment)(child =>
+                builder.OpenComponent<Tab<TabId>>(4);
+                builder.AddAttribute(5, nameof(Tab<TabId>.Id), TabId.security);
+                builder.AddAttribute(6, nameof(Tab<TabId>.Label), "Security");
+                builder.AddAttribute(7, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child =>
                     child.AddContent(0, "Security content")));
                 builder.CloseComponent();
             }));
@@ -51,19 +47,19 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
-            .Add(tabs => tabs.SelectedId, "profile")
+            .Add(tabs => tabs.SelectedId, TabId.profile)
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
 
-        component.Render(parameters => parameters.Add(tabs => tabs.SelectedId, "security"));
+        component.Render(parameters => parameters.Add(tabs => tabs.SelectedId, TabId.security));
 
         Assert.AreEqual("true", component.FindAll("[role=tab]")[1].GetAttribute("aria-selected"));
         Assert.AreEqual(0, changes.Count);
         component.FindAll("[role=tab]")[0].Click();
-        CollectionAssert.AreEqual(new[] { "profile" }, changes);
+        CollectionAssert.AreEqual(new TabId?[] { TabId.profile }, changes);
     }
 
     [TestMethod]
@@ -71,11 +67,11 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
-            .Add(tabs => tabs.SelectedId, "security")
+            .Add(tabs => tabs.SelectedId, TabId.security)
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
 
         component.Render(parameters => parameters.Add(tabs => tabs.SelectedId, null));
@@ -89,8 +85,8 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
@@ -100,7 +96,7 @@ public sealed class TabsTests
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
         Assert.AreEqual("true", component.FindAll("[role=tab]")[1].GetAttribute("aria-selected"));
-        CollectionAssert.AreEqual(new[] { "security" }, changes);
+        CollectionAssert.AreEqual(new TabId?[] { TabId.security }, changes);
     }
 
     [TestMethod]
@@ -108,8 +104,8 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
@@ -119,7 +115,7 @@ public sealed class TabsTests
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
         Assert.AreEqual("true", component.Find("[role=tab]").GetAttribute("aria-selected"));
-        CollectionAssert.AreEqual(new[] { "security" }, changes);
+        CollectionAssert.AreEqual(new TabId?[] { TabId.security }, changes);
     }
 
     [TestMethod]
@@ -127,7 +123,7 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs()));
 
@@ -150,10 +146,10 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
-            .Add(tabs => tabs.SelectedId, "missing")));
+            .Add(tabs => tabs.SelectedId, TabId.missing)));
         StringAssert.Contains(error.Message, "missing");
     }
 
@@ -162,7 +158,7 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs()));
 
@@ -179,18 +175,18 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
-            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b", "c"))
+            .Add(tabs => tabs.ChildContent, OrderedTabs(TabId.a, TabId.b, TabId.c))
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
         component.FindAll("[role=tab]")[1].Click();
 
-        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs("c", "a")));
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs(TabId.c, TabId.a)));
         string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
-        CollectionAssert.AreEqual(new[] { "b", "c" }, changes);
+        CollectionAssert.AreEqual(new TabId?[] { TabId.b, TabId.c }, changes);
         Assert.AreEqual("c", component.Find("[role=tab][aria-selected=true]").TextContent.Trim());
     }
 
@@ -199,16 +195,16 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
-            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b", "c"))
-            .Add(tabs => tabs.SelectedId, "b")
+            .Add(tabs => tabs.ChildContent, OrderedTabs(TabId.a, TabId.b, TabId.c))
+            .Add(tabs => tabs.SelectedId, TabId.b)
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
 
         component.Render(parameters => parameters
             .Add(tabs => tabs.SelectedId, null)
-            .Add(tabs => tabs.ChildContent, OrderedTabs("c", "a", "b")));
+            .Add(tabs => tabs.ChildContent, OrderedTabs(TabId.c, TabId.a, TabId.b)));
         string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
@@ -221,12 +217,12 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
-            .Add(tabs => tabs.ChildContent, OrderedTabs("a", "b")));
+            .Add(tabs => tabs.ChildContent, OrderedTabs(TabId.a, TabId.b)));
         component.FindAll("[role=tab]")[1].Click();
 
-        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs("c", "a", "b")));
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, OrderedTabs(TabId.c, TabId.a, TabId.b)));
         string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
@@ -234,15 +230,15 @@ public sealed class TabsTests
         Assert.AreEqual("b", component.Find("[role=tab][aria-selected=true]").TextContent.Trim());
     }
 
-    private static RenderFragment OrderedTabs(params string[] ids) => builder =>
+    private static RenderFragment OrderedTabs(params TabId[] ids) => builder =>
     {
-        foreach (string id in ids)
+        foreach (TabId id in ids)
         {
-            builder.OpenComponent<Tab>(0);
+            builder.OpenComponent<Tab<TabId>>(0);
             builder.SetKey(id);
-            builder.AddAttribute(1, nameof(Tab.Id), id);
-            builder.AddAttribute(2, nameof(Tab.Label), id);
-            builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, id)));
+            builder.AddAttribute(1, nameof(Tab<TabId>.Id), id);
+            builder.AddAttribute(2, nameof(Tab<TabId>.Label), id.ToString());
+            builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, id.ToString())));
             builder.CloseComponent();
         }
     };
@@ -250,10 +246,10 @@ public sealed class TabsTests
     [TestMethod]
     public void DisposingTheGroupDoesNotNotifySelectionChanges()
     {
-        var changes = new List<string?>();
+        var changes = new List<TabId?>();
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Render<Tabs>(parameters => parameters
+        context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
@@ -268,7 +264,7 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, DisabledTab()));
 
@@ -283,18 +279,18 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
-            .Add(tabs => tabs.ChildContent, SingleTab("original"))
+            .Add(tabs => tabs.ChildContent, SingleTab(TabId.original))
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
 
-        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, SingleTab("replacement")));
+        component.Render(parameters => parameters.Add(tabs => tabs.ChildContent, SingleTab(TabId.replacement)));
         string[] panelIds = component.FindAll("[role=tabpanel]").Select(panel => panel.Id!).ToArray();
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(panelIds));
 
         Assert.AreEqual("true", component.Find("[role=tab]").GetAttribute("aria-selected"));
-        CollectionAssert.AreEqual(new[] { "replacement" }, changes);
+        CollectionAssert.AreEqual(new TabId?[] { TabId.replacement }, changes);
     }
 
     [TestMethod]
@@ -302,8 +298,8 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string?>();
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        var changes = new List<TabId?>();
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, TwoTabs())
             .Add(tabs => tabs.SelectedIdChanged, value => changes.Add(value)));
@@ -318,10 +314,10 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, DisabledTab())
-            .Add(tabs => tabs.SelectedId, "disabled")));
+            .Add(tabs => tabs.SelectedId, TabId.disabled)));
         StringAssert.Contains(error.Message, "disabled");
     }
 
@@ -330,7 +326,7 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs>(parameters => parameters
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, DuplicateTabs())));
         StringAssert.Contains(error.Message, "same");
@@ -341,7 +337,7 @@ public sealed class TabsTests
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<Tabs> component = context.Render<Tabs>(parameters => parameters
+        IRenderedComponent<Tabs<TabId>> component = context.Render<Tabs<TabId>>(parameters => parameters
             .Add(tabs => tabs.Label, "Sections")
             .Add(tabs => tabs.ChildContent, _ => { }));
 
@@ -370,90 +366,90 @@ public sealed class TabsTests
     {
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
-            builder.OpenComponent<Tabs>(0);
-            builder.AddAttribute(1, nameof(Tabs.Label), "First group");
-            builder.AddAttribute(2, nameof(Tabs.ChildContent), TwoTabs());
+            builder.OpenComponent<Tabs<TabId>>(0);
+            builder.AddAttribute(1, nameof(Tabs<TabId>.Label), "First group");
+            builder.AddAttribute(2, nameof(Tabs<TabId>.ChildContent), TwoTabs());
             builder.CloseComponent();
-            builder.OpenComponent<Tabs>(3);
-            builder.AddAttribute(4, nameof(Tabs.Label), "Second group");
-            builder.AddAttribute(5, nameof(Tabs.ChildContent), TwoTabs());
+            builder.OpenComponent<Tabs<TabId>>(3);
+            builder.AddAttribute(4, nameof(Tabs<TabId>.Label), "Second group");
+            builder.AddAttribute(5, nameof(Tabs<TabId>.ChildContent), TwoTabs());
             builder.CloseComponent();
         }
     }
 
     private static RenderFragment DuplicateTabs() => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.AddAttribute(1, nameof(Tab.Id), "same");
-        builder.AddAttribute(2, nameof(Tab.Label), "First");
-        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "First")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.same);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "First");
+        builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "First")));
         builder.CloseComponent();
-        builder.OpenComponent<Tab>(4);
-        builder.AddAttribute(5, nameof(Tab.Id), "same");
-        builder.AddAttribute(6, nameof(Tab.Label), "Second");
-        builder.AddAttribute(7, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Second")));
+        builder.OpenComponent<Tab<TabId>>(4);
+        builder.AddAttribute(5, nameof(Tab<TabId>.Id), TabId.same);
+        builder.AddAttribute(6, nameof(Tab<TabId>.Label), "Second");
+        builder.AddAttribute(7, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Second")));
         builder.CloseComponent();
     };
 
-    private static RenderFragment SingleTab(string id) => builder =>
+    private static RenderFragment SingleTab(TabId id) => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.AddAttribute(1, nameof(Tab.Id), id);
-        builder.AddAttribute(2, nameof(Tab.Label), "Only");
-        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), id);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Only");
+        builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
         builder.CloseComponent();
     };
 
     private static RenderFragment DisabledTab() => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.AddAttribute(1, nameof(Tab.Id), "disabled");
-        builder.AddAttribute(2, nameof(Tab.Label), "Disabled");
-        builder.AddAttribute(3, nameof(Tab.IsDisabled), true);
-        builder.AddAttribute(4, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.disabled);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Disabled");
+        builder.AddAttribute(3, nameof(Tab<TabId>.IsDisabled), true);
+        builder.AddAttribute(4, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Content")));
         builder.CloseComponent();
     };
 
     private static RenderFragment ReversedTabs() => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.SetKey("security");
-        builder.AddAttribute(1, nameof(Tab.Id), "security");
-        builder.AddAttribute(2, nameof(Tab.Label), "Security");
-        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.SetKey(TabId.security);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.security);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Security");
+        builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
         builder.CloseComponent();
-        builder.OpenComponent<Tab>(5);
-        builder.SetKey("profile");
-        builder.AddAttribute(6, nameof(Tab.Id), "profile");
-        builder.AddAttribute(7, nameof(Tab.Label), "Profile");
-        builder.AddAttribute(8, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
+        builder.OpenComponent<Tab<TabId>>(5);
+        builder.SetKey(TabId.profile);
+        builder.AddAttribute(6, nameof(Tab<TabId>.Id), TabId.profile);
+        builder.AddAttribute(7, nameof(Tab<TabId>.Label), "Profile");
+        builder.AddAttribute(8, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
         builder.CloseComponent();
     };
 
     private static RenderFragment OneTab() => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.SetKey("security");
-        builder.AddAttribute(1, nameof(Tab.Id), "security");
-        builder.AddAttribute(2, nameof(Tab.Label), "Security");
-        builder.AddAttribute(3, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.SetKey(TabId.security);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.security);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Security");
+        builder.AddAttribute(3, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
         builder.CloseComponent();
     };
 
     private static RenderFragment TwoTabs(bool disableProfile = false) => builder =>
     {
-        builder.OpenComponent<Tab>(0);
-        builder.SetKey("profile");
-        builder.AddAttribute(1, nameof(Tab.Id), "profile");
-        builder.AddAttribute(2, nameof(Tab.Label), "Profile");
-        builder.AddAttribute(3, nameof(Tab.IsDisabled), disableProfile);
-        builder.AddAttribute(4, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
+        builder.OpenComponent<Tab<TabId>>(0);
+        builder.SetKey(TabId.profile);
+        builder.AddAttribute(1, nameof(Tab<TabId>.Id), TabId.profile);
+        builder.AddAttribute(2, nameof(Tab<TabId>.Label), "Profile");
+        builder.AddAttribute(3, nameof(Tab<TabId>.IsDisabled), disableProfile);
+        builder.AddAttribute(4, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Profile")));
         builder.CloseComponent();
-        builder.OpenComponent<Tab>(5);
-        builder.SetKey("security");
-        builder.AddAttribute(6, nameof(Tab.Id), "security");
-        builder.AddAttribute(7, nameof(Tab.Label), "Security");
-        builder.AddAttribute(8, nameof(Tab.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
+        builder.OpenComponent<Tab<TabId>>(5);
+        builder.SetKey(TabId.security);
+        builder.AddAttribute(6, nameof(Tab<TabId>.Id), TabId.security);
+        builder.AddAttribute(7, nameof(Tab<TabId>.Label), "Security");
+        builder.AddAttribute(8, nameof(Tab<TabId>.ChildContent), (RenderFragment)(child => child.AddContent(0, "Security")));
         builder.CloseComponent();
     };
 

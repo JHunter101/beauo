@@ -1,0 +1,49 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    cursor: pointer;
+    accent-color: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+
+    &:indeterminate {
+        appearance: none;
+        border: 1px solid rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+        border-radius: 2px;
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+        background-image: linear-gradient(rgb(var(#{tokens.variable("FgColorVar", "AltMain")})), rgb(var(#{tokens.variable("FgColorVar", "AltMain")})));
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 55% 2px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+@media (forced-colors: active) {
+    input[type="checkbox"]:indeterminate {
+        appearance: auto;
+    }
+}
+
+.checkbox-tree-children {
+    margin: 0.25rem 0 0 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.35);
+}
+
+.checkbox-tree-children ::deep > .field {
+    position: relative;
+}
+
+.checkbox-tree-children ::deep > .field::before {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    left: -0.75rem;
+    width: 0.75rem;
+    border-top: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.35);
+}

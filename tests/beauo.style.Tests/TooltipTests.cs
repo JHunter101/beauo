@@ -1,8 +1,3 @@
-using AngleSharp.Dom;
-using Beauo.Components.Feedback;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
@@ -15,7 +10,7 @@ public sealed class TooltipTests
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         RenderFragment trigger(string id) => builder =>
         {
-            builder.OpenComponent<Beauo.Components.Button>(0);
+            builder.OpenComponent<Button>(0);
             builder.AddAttribute(1, "aria-describedby", id);
             builder.AddAttribute(2, "Text", "Help");
             builder.CloseComponent();
@@ -42,5 +37,60 @@ public sealed class TooltipTests
         Assert.ThrowsExactly<ArgumentException>(() => context.Render<Tooltip>(parameters => parameters
             .Add(component => component.Text, " ")
             .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help"))));
+    }
+
+    [TestMethod]
+    public void TooltipRendersRichContentForAnIconTrigger()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment<string> trigger = id => builder =>
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "aria-label", "Help");
+            builder.AddAttribute(2, "aria-describedby", id);
+            builder.OpenElement(3, "svg");
+            builder.AddAttribute(4, "aria-hidden", "true");
+            builder.CloseElement();
+            builder.CloseElement();
+        };
+        RenderFragment tooltipContent = builder =>
+        {
+            builder.OpenElement(0, "strong");
+            builder.AddContent(1, "Helpful information");
+            builder.CloseElement();
+        };
+
+        var tooltip = context.Render(builder =>
+        {
+            builder.OpenComponent<Tooltip>(0);
+            builder.AddAttribute(1, "ChildContent", trigger);
+            builder.AddAttribute(2, "TooltipContent", tooltipContent);
+            builder.CloseComponent();
+        });
+
+        IElement popup = tooltip.Find("[role=tooltip]");
+        Assert.AreEqual("Helpful information", popup.QuerySelector("strong")?.TextContent);
+        Assert.IsTrue(popup.HasAttribute("hidden"));
+        Assert.AreEqual(popup.Id, tooltip.Find("button").GetAttribute("aria-describedby"));
+        Assert.IsNotNull(tooltip.Find("button svg"));
+    }
+
+    [TestMethod]
+    public void RichContentTakesPrecedenceAndCanBeReplacedWithText()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment content = builder => builder.AddContent(0, "Rich description");
+        IRenderedComponent<Tooltip> tooltip = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Text description")
+            .Add(component => component.TooltipContent, content)
+            .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help")));
+
+        Assert.AreEqual("Rich description", tooltip.Find("[role=tooltip]").TextContent.Trim());
+
+        tooltip.Render(parameters => parameters.Add(component => component.TooltipContent, (RenderFragment?)null));
+
+        Assert.AreEqual("Text description", tooltip.Find("[role=tooltip]").TextContent.Trim());
     }
 }

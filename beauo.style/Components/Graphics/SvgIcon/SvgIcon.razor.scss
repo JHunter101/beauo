@@ -1,0 +1,8 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+.#{tokens.class-name("SystemCssClass", "SvgIcon")} {
+    display: inline-block;
+    flex: 0 0 auto;
+    object-fit: contain;
+    vertical-align: middle;
+}

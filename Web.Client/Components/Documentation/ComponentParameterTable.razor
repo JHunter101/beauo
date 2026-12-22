@@ -1,0 +1,43 @@
+@using Beauo.Components.Data
+@using Beauo.Types.Contents
+@using Beauo.Types.Style.Variables
+
+<div class="component-parameter-table" role="region" aria-label="@($"{Title} parameters")" tabindex="0">
+	@if (Parameters.Count == 0)
+	{
+		<p>This component has no public parameters.</p>
+	}
+	else
+	{
+		<DataTable TItem="ComponentParameterDocumentation" Items="Parameters" Striped="false">
+			<Caption><span class="visually-hidden">@Title parameters</span></Caption>
+			<ChildContent>
+				<DataTableColumn TItem="ComponentParameterDocumentation" Header="Parameter">
+					<CellTemplate Context="parameter">
+						<Shape Type="ShapeClass.Tag" Content="@(new ShapeContent(parameter.IsRequired ? BgColorVar.Green : BgColorVar.Grey, parameter.IsRequired ? "Required" : "Optional"))" />
+						<code class="parameter-type">@parameter.TypeName</code>
+						<code data-component="@parameter.ComponentName" data-parameter="@parameter.Name">@parameter.Name</code>
+					</CellTemplate>
+				</DataTableColumn>
+				<DataTableColumn TItem="ComponentParameterDocumentation" Header="Description" Field="@(parameter => parameter.Description)" />
+				<DataTableColumn TItem="ComponentParameterDocumentation" Header="Example">
+					<CellTemplate Context="parameter">
+						@if (parameter.ExampleHref is { } exampleHref)
+						{
+							<NavLink href="@exampleHref">View example</NavLink>
+						}
+						else
+						{
+							<span>No example available</span>
+						}
+					</CellTemplate>
+				</DataTableColumn>
+			</ChildContent>
+		</DataTable>
+	}
+</div>
+
+@code {
+	[Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IReadOnlyList<ComponentParameterDocumentation> Parameters { get; set; } = [];
+}

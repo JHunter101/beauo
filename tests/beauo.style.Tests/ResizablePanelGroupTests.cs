@@ -1,14 +1,6 @@
 using System.Reflection;
-using AngleSharp.Dom;
-using Beauo.Components;
-using Beauo.Components.Feedback;
 using Beauo.Components.Layout;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Web.Client;
 
 namespace Beauo.Style.Tests;
 

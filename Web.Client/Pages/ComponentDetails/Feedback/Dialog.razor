@@ -1,34 +1,15 @@
-@page "/components/feedback/dialog"
-@using Beauo.Components.Feedback
+@inject DialogService Dialogs
 
 <DocumentationPage Title="Dialog"
                    Description="Present flexible modal content with a title, body, and optional footer.">
     <ComponentExample Id="dialog-example"
                       Title="Edit a profile"
-                      Description="Control the open state from the parent and provide optional footer actions.">
+                      Description="Open a reusable dialog component through DialogService.">
         <Button Text="Open dialog" OnClick="OpenDialog" />
-        <Dialog Open="_dialogOpen"
-                OpenChanged="SetDialogOpen"
-                Title="Edit profile"
-                FooterContent="@DialogFooter">
-            <p>Update your display name and notification preferences.</p>
-        </Dialog>
     </ComponentExample>
+    <DialogHost />
 </DocumentationPage>
 
 @code {
-    private bool _dialogOpen;
-
-    private RenderFragment DialogFooter => builder =>
-    {
-        builder.OpenComponent<Button>(0);
-        builder.AddAttribute(1, "Text", "Save");
-        builder.AddAttribute(2, "OnClick", EventCallback.Factory.Create<MouseEventArgs>(this, CloseDialog));
-        builder.CloseComponent();
-    };
-
-    private void OpenDialog(MouseEventArgs _) => _dialogOpen = true;
-    private void CloseDialog(MouseEventArgs _) => _dialogOpen = false;
-    private void SetDialogOpen(bool open) => _dialogOpen = open;
-
+    private void OpenDialog(MouseEventArgs _) => Dialogs.Show<ProfileDialog>();
 }

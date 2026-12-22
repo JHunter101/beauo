@@ -1,0 +1,52 @@
+.component-family-index,
+.component-family-table {
+    max-width: 100%;
+}
+
+.component-family-table {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+    .component-family-table table {
+        width: 100%;
+        min-width: 45rem;
+        border-collapse: collapse;
+    }
+
+    .component-family-table th,
+    .component-family-table td {
+        padding: var(--size-4x) var(--size-12x);
+        border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .component-family-table thead th {
+        font-weight: 600;
+        background: rgba(var(--rgb-main-fg), 0.04);
+    }
+
+    .component-family-table tbody tr:nth-child(even) {
+        background: rgba(var(--rgb-main-fg), 0.04);
+    }
+
+    .component-family-table caption {
+        color: var(--docs-muted);
+        font-weight: 600;
+        padding: 0 0 0.65rem;
+        text-align: left;
+    }
+
+    .component-family-table tbody th[scope="row"] {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .component-family-table tbody td:nth-child(2) {
+        min-width: 26rem;
+    }
+
+    .component-family-table tbody td:last-child {
+        white-space: nowrap;
+    }

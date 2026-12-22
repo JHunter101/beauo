@@ -1,6 +1,3 @@
-@page "/components/feedback/toast-item"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Feedback
 @inject ToastService Toasts
 
 <DocumentationPage Title="ToastItem"
@@ -8,12 +5,12 @@
 	<ComponentExample Id="toast-item-through-host"
 					 Title="Create a notification item through the host"
 					 Description="Show a notification to see its ToastItem in the shared host. The host owns placement, dismissal, announcements, and timed behavior.">
-		<h3>Notification item behavior</h3>
-		<div class="demo-variant-set">
+		<Heading Level="3">Notification item behavior</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Show persistent item" OnClick="ShowPersistent" />
 			<Button Text="Clear notifications" OnClick="ClearToasts" />
-		</div>
-		<p role="status">@_status</p>
+		</Row>
+		<Paragraph>@_status</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 

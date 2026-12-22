@@ -92,7 +92,7 @@ code {
     background: var(--docs-code);
     border-radius: 0;
     font-size: 0.9em;
-    padding: 0.12em 0.3em;
+    padding: 4px 4px;
 }
 
 pre {
@@ -111,10 +111,6 @@ pre {
         font-size: 0.875rem;
         padding: 0;
     }
-
-.docs-content-section {
-    max-width: 72ch;
-}
 
     .docs-content-section h2 {
         font-size: 1.4rem;
@@ -144,13 +140,6 @@ pre {
         .docs-link-list a:focus-visible {
             background: var(--docs-hover);
         }
-
-.demo-variant-set {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-}
 
 .style-utility-sample {
     align-items: center;
@@ -195,7 +184,6 @@ pre {
     border: 1px solid var(--docs-line);
     border-radius: 0;
     margin-top: 1rem;
-    max-width: 32rem;
     padding: 1rem;
 }
 
@@ -205,24 +193,6 @@ pre {
     border-radius: 0;
     display: inline-block;
     padding: 0.55rem 0.75rem;
-}
-
-.type-size-samples,
-.type-date-samples {
-    display: grid;
-    gap: 0.5rem;
-}
-
-    .type-size-samples > *,
-    .type-date-samples p {
-        margin: 0;
-    }
-
-.demo-animation-row {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
 }
 
 .demo-animation-card {
@@ -322,32 +292,3 @@ pre {
         transition-duration: 0.01ms !important;
     }
 }
-
-.checkbox-tree-children {
-    list-style: none;
-    margin: 0.25rem 0 0 0.5rem;
-    padding: 0 0 0 0.75rem;
-    position: relative;
-}
-
-    .checkbox-tree-children::before {
-        border-left: 1px solid var(--docs-line);
-        bottom: 0.75rem;
-        content: "";
-        left: 0;
-        position: absolute;
-        top: 0;
-    }
-
-.checkbox-tree-branch {
-    position: relative;
-}
-
-    .checkbox-tree-branch::before {
-        border-top: 1px solid var(--docs-line);
-        content: "";
-        left: -0.75rem;
-        position: absolute;
-        top: 0.75rem;
-        width: 0.75rem;
-    }

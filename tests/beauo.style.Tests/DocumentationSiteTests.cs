@@ -1,12 +1,8 @@
-using Beauo.Components;
-using Beauo.Components.Feedback;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Shouldly;
-using Microsoft.Extensions.DependencyInjection;
-using Web.Client;
+using Data = Beauo.Components.Data;
+using Settings = Beauo.Components.Settings;
 using Web.Client.Components.Documentation;
 using Web.Client.Layout;
+using Web.Client.Pages.Components;
 
 namespace Beauo.Style.Tests;
 
@@ -22,11 +18,53 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IElement toggle = layout.Find("button[aria-controls='docs-navigation-links']");
         toggle.GetAttribute("aria-expanded").ShouldBe("false");
         layout.Find("nav#docs-navigation-links a[href='getting-started']").ShouldNotBeNull();
-        layout.Find("nav#docs-navigation-links .docs-nav-heading").TextContent.Trim().ShouldBe("Components");
-        layout.Find("nav#docs-navigation-links a[href='releases']").ShouldNotBeNull();
-        layout.FindAll("a.docs-nav-family-heading").Count.ShouldBe(0);
+        AngleSharp.Dom.IElement navigation = layout.Find("nav#docs-navigation-links");
+        AngleSharp.Dom.IElement[] headingElements = navigation.QuerySelectorAll(".docs-nav-heading").ToArray();
+        string[] headings = headingElements.Select(heading => heading.TextContent.Trim()).ToArray();
+        headings.ShouldNotContain("Components");
+        headings.ShouldContain("Actions");
+        headings.ShouldNotContain("Services");
+        headingElements.All(heading => heading.TagName == "SPAN").ShouldBeTrue();
+        navigation.QuerySelector("a[href='services/toast-service']").ShouldBeNull();
+        navigation.QuerySelector("a[href='releases']").ShouldBeNull();
+        layout.Find("header a[href='releases'][aria-label='Release history']").ShouldNotBeNull();
         toggle.Click();
         layout.Find("button[aria-controls='docs-navigation-links']").GetAttribute("aria-expanded").ShouldBe("true");
+    }
+
+    [TestMethod]
+    public void SidebarClosesAfterFollowingAComponentExampleLink()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+
+        layout.Find("button[aria-controls='docs-navigation-links']").Click();
+        layout.Find("nav a[href='components/actions/button']").Click();
+
+        layout.Find("button[aria-controls='docs-navigation-links']")
+            .GetAttribute("aria-expanded")
+            .ShouldBe("false");
+    }
+
+    [TestMethod]
+    public void ToastServiceInstructionsAreOnToastDemoAndNotInGettingStarted()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/toast-host");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("ToastHost and items"));
+        app.Find("main").TextContent.ShouldContain("AddBeauoToasts");
+        app.Find("main").TextContent.ShouldContain("Dismiss");
+        app.Find("main").TextContent.ShouldContain("ToastHost");
+
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/getting-started");
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Getting started"));
+        app.Find("main").TextContent.ShouldNotContain("AddBeauoToasts");
+        app.Find("nav a[href='services/toast-service']").ShouldBeNull();
     }
 
     [TestMethod]
@@ -40,15 +78,35 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("SVG icon cheat sheet"));
         app.Find("nav a[href='svg-cheat-sheet']").ShouldNotBeNull();
-        app.Find("main img[src='_content/beauo.style/icons/check.svg']").ShouldNotBeNull();
-        app.Find("#svg-cheat-sheet-icons .row").TextContent.Trim().ShouldBe("Check");
+        AngleSharp.Dom.IElement section = app.Find("section[aria-labelledby='svg-cheat-sheet-icons-heading']");
+        section.GetAttribute("id").ShouldBeNull();
+        app.Find("#svg-cheat-sheet-icons-heading").TextContent.Trim().ShouldBe("Bundled icons");
+        AngleSharp.Dom.IElement cell = section.QuerySelector("ul.icon-grid > li.icon-grid-cell")!;
+        cell.QuerySelector("img[src='_content/beauo.style/icons/check.svg'][alt='']").ShouldNotBeNull();
+        cell.QuerySelector("span").ShouldNotBeNull().TextContent.Trim().ShouldBe("Check");
+        cell.Children[0].TagName.ShouldBe("IMG");
+        cell.Children[1].TagName.ShouldBe("SPAN");
+    }
+
+    [TestMethod]
+    public void ComponentGroupMarkupOmitsClassesWithoutStylesOrNavigation()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
+        app.FindAll(".component-group-parameter-tables, .component-group-examples, .component-group-example")
+            .ShouldBeEmpty();
     }
 
     [TestMethod]
     public void NamedCheckIconRendersTheBundledAsset()
     {
         using var context = new BunitContext();
-        IRenderedComponent<SvgIcon> icon = context.Render<Beauo.Components.SvgIcon>(parameters => parameters
+        IRenderedComponent<SvgIcon> icon = context.Render<SvgIcon>(parameters => parameters
             .Add(component => component.Source, Beauo.Components.SvgIcon.Check));
 
         icon.Find("img").GetAttribute("src").ShouldBe("_content/beauo.style/icons/check.svg");
@@ -73,15 +131,60 @@ public sealed class DocumentationSiteTests
     public void ThemeControlSwitchesTheDocumentationAndExamplesTogether()
     {
         using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<string>("beauoTheme.getThemePreference").SetResult("light");
         context.Services.AddBeauoToasts();
         IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
             .Add(component => component.Body, builder => builder.AddContent(0, "Example")));
 
         layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBeNull();
-        layout.Find("button[aria-label='Use dark theme']").Click();
+        layout.Find("header button[aria-label='Settings']").Click();
+        layout.Find("header button[aria-label='Settings']").GetAttribute("aria-expanded").ShouldBe("true");
+        layout.Find(".docs-settings-menu").ShouldNotBeNull();
+        layout.Find("header input[role='switch']").Change(true);
         layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBe("dark");
-        layout.Find("button[aria-label='Use light theme']").Click();
+        layout.Find("header input[role='switch']").Change(false);
         layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBeNull();
+    }
+
+    [TestMethod]
+    public void ThemeDefaultsToPersistedDarkPreference()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<string>("beauoTheme.getThemePreference").SetResult("dark");
+        context.Services.AddBeauoToasts();
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+
+        layout.WaitForAssertion(() =>
+            layout.Find(".docs-layout").GetAttribute("data-theme").ShouldBe("dark"));
+    }
+
+    [TestMethod]
+    public void ThemeChoicePersistsExplicitPreference()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<string>("beauoTheme.getThemePreference").SetResult("light");
+        context.Services.AddBeauoToasts();
+
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+        layout.Find("header button[aria-label='Settings']").Click();
+        layout.Find("header input[role='switch']").Change(true);
+
+        context.JSInterop.VerifyInvoke("beauoTheme.setThemePreference");
+    }
+
+    [TestMethod]
+    public void ReleaseInformationDropdownLinksToReleaseHistory()
+    {
+        using var context = new BunitContext();
+        context.Services.AddBeauoToasts();
+        IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
+
+        layout.Find("header button[aria-label='Release information']").Click();
+        layout.Find(".docs-release-menu a[href='releases']").TextContent.Trim().ShouldBe("Release history");
     }
 
     [TestMethod]
@@ -108,7 +211,7 @@ public sealed class DocumentationSiteTests
             .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
 
         AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
-        AngleSharp.Dom.IElement? componentLink = navigation.QuerySelector("a[href$='components/forms/input']");
+        AngleSharp.Dom.IElement? componentLink = navigation.QuerySelector("a[href='components/forms/input']");
 
         componentLink.ShouldNotBeNull();
         componentLink.GetAttribute("href").ShouldBe("components/forms/input");
@@ -125,13 +228,10 @@ public sealed class DocumentationSiteTests
             .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Page heading</h1>")));
 
         AngleSharp.Dom.IElement navigation = layout.Find("nav[aria-label='Documentation']");
-        AngleSharp.Dom.IElement[] componentLinks = navigation.QuerySelectorAll("a[href^='components/']")
-            .Where(link => link.GetAttribute("href")!.Split('/').Length == 3)
-            .ToArray();
+        AngleSharp.Dom.IElement[] componentLinks = navigation.QuerySelectorAll(".docs-nav-items a").ToArray();
         string?[] componentHrefs = componentLinks.Select(link => link.GetAttribute("href")).ToArray();
 
         componentHrefs.Distinct().Count().ShouldBe(componentLinks.Length);
-        componentHrefs.ShouldNotContain("components/core/page-transition-page");
         componentHrefs.ShouldNotContain("components/feedback/toast-item");
         componentHrefs.ShouldNotContain("components/documentation/release");
         componentHrefs.ShouldContain("components/layout/resizable-panel-group");
@@ -141,17 +241,19 @@ public sealed class DocumentationSiteTests
         componentHrefs.ShouldContain("components/layout/breadcrumb");
         componentHrefs.ShouldContain("components/layout/scroll-area");
         componentHrefs.ShouldContain("components/layout/accordion");
-        componentHrefs.ShouldContain("components/layout/content-panel");
-        componentHrefs.ShouldContain("components/layout/header-panel");
-        componentHrefs.ShouldContain("components/layout/panel-group");
+        componentHrefs.ShouldNotContain("components/layout/content-panel");
+        componentHrefs.ShouldNotContain("components/layout/header-panel");
+        componentHrefs.ShouldNotContain("components/layout/panel-group");
         componentHrefs.ShouldContain("components/actions/button");
         componentHrefs.ShouldNotContain("components/actions/button-group");
-        componentLinks.Single(link => link.GetAttribute("href") == "components/actions/button").TextContent.Trim().ShouldBe("Button and ButtonGroup");
-        componentHrefs.ShouldContain("components/actions/toggle-button");
+        componentLinks.Single(link => link.GetAttribute("href") == "components/actions/button").TextContent.Trim().ShouldBe("Buttons");
+        componentHrefs.ShouldNotContain("components/actions/toggle-button");
         componentHrefs.ShouldContain("components/forms/checkbox");
         componentHrefs.ShouldNotContain("components/forms/checkbox-group");
-        componentLinks.Single(link => link.GetAttribute("href") == "components/forms/checkbox").TextContent.Trim().ShouldBe("Checkbox and CheckboxGroup");
-        componentHrefs.ShouldContain("components/forms/switch");
+        componentHrefs.ShouldNotContain("components/forms/field");
+        componentLinks.Single(link => link.GetAttribute("href") == "components/forms/checkbox").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles");
+        componentHrefs.ShouldNotContain("components/forms/switch");
+
         componentHrefs.ShouldContain("components/forms/form-label");
         componentHrefs.ShouldContain("components/feedback/alert");
         componentHrefs.ShouldContain("components/feedback/tooltip");
@@ -168,37 +270,16 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
 
         IRenderedComponent<MainLayout> layout = context.Render<MainLayout>(parameters => parameters
-            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>Input</h1>")));
+            .Add(component => component.Body, builder => builder.AddMarkupContent(0, "<h1>TextInput</h1>")));
         string?[] activeComponentHrefs = layout.FindAll("nav a.active[href^='components/']")
-            .Where(link => link.GetAttribute("href")!.Split('/').Length == 3)
             .Select(link => link.GetAttribute("href"))
             .ToArray();
 
         activeComponentHrefs.ShouldBe(new[] { "components/forms/input" });
     }
 
-[TestMethod]
-    public void FormLabelExamplePlacesLabelAndControlInTheSameRow()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/form-label");
-
-        IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("FormLabel"));
-
-        IRenderedComponent<Beauo.Components.Settings.Input> input = app.FindComponent<Beauo.Components.Settings.Input>();
-        AngleSharp.Dom.IElement exampleRow = app.Find("#form-label-example .field-row");
-        exampleRow.Children[0].TagName.ShouldBe("LABEL");
-        exampleRow.Children[1].TagName.ShouldBe("INPUT");
-        exampleRow.Children[0].GetAttribute("for").ShouldBe("project-name");
-        input.Find("input").Id.ShouldBe("project-name");
-        input.Find("input").GetAttribute("value").ShouldBe("Beauo docs");
-    }
-
     [TestMethod]
-    public void VisualsFamilyPageLinksToReferencesWithoutExamples()
+    public void ComponentFamilyIndexHasAccessibleRowHeadings()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -206,18 +287,47 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Graphics and shapes"));
-
-        AngleSharp.Dom.IElement main = app.Find("main");
-        main.QuerySelectorAll("a[href^='components/visuals/']")
-            .Select(link => link.GetAttribute("href"))
-            .ToArray()
-            .ShouldBeEquivalentTo(new[] { "components/visuals/shape", "components/visuals/svg-icon" });
-        main.QuerySelectorAll(".component-example").Length.ShouldBe(0);
+        app.FindAll(".component-family-table tbody th[scope='row']")
+            .Select(header => header.TextContent.Trim()).ToArray().ShouldBe(new[] { "Shape", "SvgIcon" });
     }
 
     [TestMethod]
-    public void DocumentationFamilyPageLinksToReferencesWithoutExamples()
+    public void VisualsFamilyPageShowsComponentRowsAndExampleLinks()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/visuals");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Visuals"));
+
+        AngleSharp.Dom.IElement table = app.Find(".component-family-table");
+        table.QuerySelectorAll("tbody th[scope='row']")
+            .Select(row => row.TextContent.Trim())
+            .ToArray()
+            .ShouldBe(new[] { "Shape", "SvgIcon" });
+        table.QuerySelector("a[href='components/visuals/shape']")!.TextContent.Trim().ShouldBe("View parameters and examples");
+        table.QuerySelector("a[href='components/visuals/svg-icon']")!.TextContent.Trim().ShouldBe("View parameters and examples");
+    }
+
+    [TestMethod]
+    public void ComponentParameterTableLinksToLiveExamplesOnTheSamePage()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        AngleSharp.Dom.IElement row = app.Find("code[data-component='Button'][data-parameter='IsDisabled']").ParentElement!.ParentElement!;
+        AngleSharp.Dom.IElement link = row.QuerySelector("a[href='components/actions/button#button-variants']")!;
+        link.TextContent.Trim().ShouldBe("View example");
+        app.Find("#button-variants button[disabled]").ShouldNotBeNull();
+    }
+
+    [TestMethod]
+    public void DocumentationFamilyPageLinksToTheReleaseComponentGroup()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -225,59 +335,229 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release components"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Releases"));
 
-        AngleSharp.Dom.IElement main = app.Find("main");
-        main.QuerySelectorAll("a[href^='components/documentation/']")
-            .Select(link => link.GetAttribute("href"))
-            .ToArray()
-            .ShouldBeEquivalentTo(new[] { "components/documentation/release-notes-timeline" });
-        main.QuerySelectorAll(".component-example").Length.ShouldBe(0);
+        AngleSharp.Dom.IElement row = app.Find(".component-family-table tbody tr");
+        row.QuerySelector("th[scope='row']")!.TextContent.Trim().ShouldBe("Release timeline and entries");
+        row.QuerySelector("td:nth-child(2)")!.TextContent.Trim().ShouldNotBeNullOrWhiteSpace();
+        row.QuerySelector("a[href='components/documentation/release-notes-timeline']")!.TextContent.Trim().ShouldBe("View parameters and examples");
+        app.FindAll("section[aria-label*='live examples'] > div[id]").ShouldBeEmpty();
     }
 
     [TestMethod]
-    public void EveryCatalogComponentRouteRendersItsOwnExample()
+    public void FamilyPagesListComponentGroupsAndLinkToTheirDocumentation()
     {
-        foreach (ComponentNavigationItem? component in ComponentNavigation.Groups.SelectMany(group => group.Components))
+        (string Route, string ExpectedRow)[] families =
+        [
+            ("/components/actions", "Buttons"),
+            ("/components/animation", "FlipWrapper"),
+            ("/components/core", "BeauoPage"),
+            ("/components/data", "DataTable and columns"),
+            ("/components/documentation", "Release timeline and entries"),
+            ("/components/feedback", "ActionLog"),
+            ("/components/forms", "Checkboxes, switches and toggles"),
+            ("/components/layout", "Accordion"),
+            ("/components/typography", "DateTimeText"),
+            ("/components/visuals", "Shape")
+        ];
+
+        foreach ((string route, string expectedRow) in families)
         {
             using var context = new BunitContext();
             context.JSInterop.Mode = JSRuntimeMode.Loose;
             context.Services.AddBeauoToasts();
-            context.Services.GetRequiredService<NavigationManager>().NavigateTo(component.Href);
-
+            context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
             IRenderedComponent<App> app = context.Render<App>();
-            string expectedTitle = component.Href switch
+            AngleSharp.Dom.IElement table = app.Find(".component-family-table");
+            table.QuerySelectorAll("thead th").Select(header => header.TextContent.Trim())
+                .ToArray().ShouldBe(new[] { "Component", "Description", "Documentation" });
+
+            AngleSharp.Dom.IElement[] rows = table.QuerySelectorAll("tbody tr").ToArray();
+            rows.Length.ShouldBeGreaterThan(0);
+            rows.Any(row => row.QuerySelector("th[scope='row']")?.TextContent.Trim() == expectedRow).ShouldBeTrue();
+            foreach (AngleSharp.Dom.IElement row in rows)
             {
-                "/components/actions/button" => "Button and ButtonGroup",
-                "/components/forms/checkbox" => "Checkbox and CheckboxGroup",
-                _ => component.Name
-            };
-            app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(expectedTitle));
-            AngleSharp.Dom.IElement[] examples = app.FindAll("main .component-example").ToArray();
-            examples.Length.ShouldBeGreaterThan(0);
-            foreach (AngleSharp.Dom.IElement example in examples)
-            {
-                AngleSharp.Dom.IElement? code = example.QuerySelector("pre code");
-                code.ShouldNotBeNull();
-                code!.TextContent.Trim().ShouldNotBeEmpty();
+                row.QuerySelector("td:nth-child(2)")?.TextContent.Trim().ShouldNotBeNullOrWhiteSpace();
+                AngleSharp.Dom.IElement? link = row.QuerySelector("td:nth-child(3) a");
+                link?.TextContent.Trim().ShouldBe("View parameters and examples");
+                string href = link?.GetAttribute("href") ?? string.Empty;
+                href.StartsWith("components/").ShouldBeTrue();
+                href.ShouldNotContain("#");
             }
+
+            app.FindAll("section[aria-label*='live examples'] > div[id]").ShouldBeEmpty();
         }
     }
 
     [TestMethod]
-    [DataRow("/components/layout/accordion", "Accordion")]
-    [DataRow("/components/layout/content-panel", "ContentPanel")]
-    [DataRow("/components/layout/header-panel", "HeaderPanel")]
-    [DataRow("/components/layout/panel-group", "PanelGroup")]
-    public void PanelReferencePagesAreReachable(string route, string title)
+    public void FamilyPagePreservesAdditionalLinks()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback");
+
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(title));
-        app.FindAll("main code").Count.ShouldBeGreaterThan(0);
+        app.Find(".component-family-table").ShouldNotBeNull();
+        app.Find("a[href='feedback-demo']").TextContent.Trim().ShouldBe("Combined interactive feedback demo");
+    }
+
+    [TestMethod]
+    public void FamilyPagesGroupRelatedComponents()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout");
+        IRenderedComponent<App> app = context.Render<App>();
+        AngleSharp.Dom.IElement layoutTable = app.Find(".component-family-table");
+        string[] layoutRows = layoutTable.QuerySelectorAll("tbody th[scope='row']")
+            .Select(row => row.TextContent.Trim()).ToArray();
+        layoutRows.ShouldContain("Tabs and Tab");
+        layoutRows.ShouldContain("Timeline and TimelineItem");
+        layoutRows.ShouldNotContain("Tab");
+        layoutRows.ShouldNotContain("TimelineItem");
+
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms");
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Forms"));
+        AngleSharp.Dom.IElement formsTable = app.Find(".component-family-table");
+        AngleSharp.Dom.IElement checkboxRow = formsTable.QuerySelectorAll("tbody tr")
+            .Single(row => row.QuerySelector("th")?.TextContent.Trim() == "Checkboxes, switches and toggles");
+        checkboxRow.QuerySelector("a[href='components/forms/checkbox']").ShouldNotBeNull();
+
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox");
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
+        app.FindAll(".component-parameter-table tbody code[data-component]")
+            .Select(row => row.GetAttribute("data-component"))
+            .Distinct()
+            .ShouldContain("Checkbox");
+        app.FindAll(".component-parameter-table tbody code[data-component]")
+            .Select(row => row.GetAttribute("data-component"))
+            .Distinct()
+            .ShouldContain("CheckboxGroup");
+    }
+
+    [TestMethod]
+    public void FamilyTableExampleLinksAreBaseRelative()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout");
+        IRenderedComponent<App> app = context.Render<App>();
+
+        AngleSharp.Dom.IElement[] links = app.FindAll(".component-family-table td:nth-child(3) a").ToArray();
+        links.Length.ShouldBeGreaterThan(0);
+        links.ShouldAllBe(link => !link.GetAttribute("href")!.StartsWith('/', StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void FamilyTableHasResponsiveOverflowWrapper()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout");
+        IRenderedComponent<App> app = context.Render<App>();
+
+        app.Find(".component-family-table[role='region'][tabindex='0'] > table").ShouldNotBeNull();
+    }
+
+    [TestMethod]
+    public void SelectionControlsShareOneDocumentationPage()
+    {
+        ComponentNavigationGroup forms = ComponentNavigation.Groups.Single(group => group.Href == "/components/forms");
+        ComponentNavigationItem[] selectionControls = ComponentNavigation.Examples(forms)
+            .Where(component => component.Href is "/components/forms/checkbox" or "/components/forms/switch" or "/components/actions/toggle-button")
+            .ToArray();
+
+        selectionControls.Length.ShouldBe(1);
+        selectionControls[0].Href.ShouldBe("/components/forms/checkbox");
+        selectionControls[0].Name.ShouldBe("Checkboxes, switches and toggles");
+
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/checkbox");
+        IRenderedComponent<App> app = context.Render<App>();
+
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
+        app.Find("#checkbox-states").ShouldNotBeNull();
+        app.Find("#switch-example").ShouldNotBeNull();
+        app.Find("#checkbox-toggle-button-example").ShouldNotBeNull();
+        string[] documentedComponents = app.FindAll(".component-parameter-table code[data-component]")
+            .Select(component => component.GetAttribute("data-component")!)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        documentedComponents.ShouldContain("Checkbox");
+        documentedComponents.ShouldContain("Switch");
+        documentedComponents.ShouldContain("ToggleButton");
+
+        foreach (string alias in new[] { "/components/forms/switch", "/components/actions/toggle-button" })
+        {
+            using var aliasContext = new BunitContext();
+            aliasContext.JSInterop.Mode = JSRuntimeMode.Loose;
+            aliasContext.Services.AddBeauoToasts();
+            NavigationManager navigation = aliasContext.Services.GetRequiredService<NavigationManager>();
+            navigation.NavigateTo(alias);
+            IRenderedComponent<App> aliasApp = aliasContext.Render<App>();
+
+            aliasApp.WaitForAssertion(() => aliasApp.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
+            navigation.Uri.ShouldEndWith("/components/forms/checkbox");
+        }
+    }
+
+    [TestMethod]
+    public void RemovedStaticPanelsAreAbsentFromTheComponentCatalog()
+    {
+        ComponentNavigation.Groups.SelectMany(group => group.Components)
+            .Select(component => component.Name)
+            .ShouldNotContain("ContentPanel");
+        ComponentNavigation.Groups.SelectMany(group => group.Components)
+            .Select(component => component.Name)
+            .ShouldNotContain("HeaderPanel");
+    }
+
+    [TestMethod]
+    public void GroupedChildComponentRoutesAreNotExposedSeparately()
+    {
+        string[] childRoutes =
+        [
+            "/components/actions/button-group",
+            "/components/data/data-table-column",
+            "/components/documentation/release",
+            "/components/feedback/toast-item",
+            "/components/forms/checkbox-group",
+            "/components/layout/panel-group",
+            "/components/layout/resizable-handle",
+            "/components/layout/resizable-panel",
+            "/components/layout/tab",
+            "/components/layout/timeline-item",
+            "/components/typography/inline-list-item"
+        ];
+
+        foreach (string route in childRoutes)
+        {
+            using var context = new BunitContext();
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            context.Services.AddBeauoToasts();
+            context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+
+            IRenderedComponent<App> app = context.Render<App>();
+            app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Page not found"));
+        }
+    }
+
+    [TestMethod]
+    public void AccordionPageIncludesPanelGroupExample()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/accordion");
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Accordion"));
+        app.Find("#panel-group-accordion").ShouldNotBeNull();
     }
 
     [TestMethod]
@@ -295,10 +575,9 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    [DataRow("/components/actions/toggle-button", "ToggleButton", "#toggle-button-example button", "Bold: on")]
-    [DataRow("/components/actions/button", "Button and ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
-    [DataRow("/components/actions/button-group", "Button and ButtonGroup", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
-    [DataRow("/components/forms/switch", "Switch", "#switch-example input[role=switch]", "Notifications: off")]
+    [DataRow("/components/forms/checkbox", "Checkboxes, switches and toggles", "#checkbox-toggle-button-example button", "Bold: on")]
+    [DataRow("/components/actions/button", "Buttons", "#button-group-example input[type=radio]:nth-of-type(1)", "Alignment: Center")]
+    [DataRow("/components/forms/checkbox", "Checkboxes, switches and toggles", "#switch-example input[role=switch]", "Notifications: off")]
     public void SelectionControlReferenceExamplesAreInteractive(string route, string title, string selector, string expected)
     {
         using var context = new BunitContext();
@@ -308,12 +587,13 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe(title));
 
-        if (title == "Button and ButtonGroup")
+        string exampleId = selector[..selector.IndexOf(' ')];
+        if (exampleId == "#button-group-example")
         {
             app.Find("#button-variants").TextContent.ShouldContain("Standard");
             app.FindAll("#button-group-example input[type=radio]")[1].Change(true);
         }
-        else if (title == "Switch")
+        else if (exampleId == "#switch-example")
         {
             app.Find(selector).Change(false);
         }
@@ -322,9 +602,7 @@ public sealed class DocumentationSiteTests
             app.Find(selector).Click();
         }
 
-        AngleSharp.Dom.IElement status = title == "Button and ButtonGroup"
-            ? app.Find("#button-group-example [role=status]")
-            : app.Find("main [role=status]");
+        AngleSharp.Dom.IElement status = app.Find($"{exampleId} [role=status]");
         status.TextContent.ShouldContain(expected);
     }
 
@@ -357,7 +635,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Button and ButtonGroup"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Buttons"));
 
         AngleSharp.Dom.IElement example = app.Find("#button-variants");
         AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> buttons = example.QuerySelectorAll("button");
@@ -384,7 +662,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/actions/button");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Button and ButtonGroup"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Buttons"));
         app.Find("#button-additional-actions button[aria-expanded]").Click();
         app.FindAll("#button-additional-actions button").Single(button => button.TextContent.Trim() == "Save a copy").Click();
 
@@ -407,39 +685,6 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void PageTransitionReferenceRouteExplainsComposition()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition");
-
-        IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("PageTransition"));
-
-        AngleSharp.Dom.IElement example = app.Find("#transition-panels");
-        example.TextContent.ShouldContain("Transition controls");
-        example.QuerySelectorAll(".demo-transition-panel").Length.ShouldBe(1);
-        example.QuerySelectorAll("button").Single(button => button.TextContent.Contains("Show details")).Click();
-        app.WaitForAssertion(() => example.TextContent.ShouldContain("Details panel"));
-        example.QuerySelector("code")!.TextContent.ShouldContain("PageTransitionPage");
-    }
-
-    [TestMethod]
-    public void PageTransitionPageReferenceUsesVisibleControlHeading()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/core/page-transition-page");
-
-        IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("PageTransitionPage"));
-
-        app.Find("#transition-page-composition").TextContent.ShouldContain("Panel controls");
-    }
-
-    [TestMethod]
     public void InputReferenceHasLabeledResettableExample()
     {
         using var context = new BunitContext();
@@ -448,11 +693,13 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Input"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TextInput"));
 
-        AngleSharp.Dom.IElement label = app.FindAll("label").Single(label => label.TextContent.Contains("Display name"));
-        label.GetAttribute("for").ShouldBe(app.Find("input[type='text']").Id);
-        app.FindAll("button").Any(button => button.TextContent.Contains("Reset input")).ShouldBeTrue();
+        AngleSharp.Dom.IElement example = app.Find("#input-display-name");
+        AngleSharp.Dom.IElement label = example.QuerySelectorAll("label")
+            .Single(label => label.TextContent.Contains("Display name"));
+        label.GetAttribute("for").ShouldBe(example.QuerySelector("input[type='text']")!.Id);
+        example.QuerySelectorAll("button").Any(button => button.TextContent.Contains("Reset input")).ShouldBeTrue();
     }
 
     [TestMethod]
@@ -481,7 +728,6 @@ public sealed class DocumentationSiteTests
 
     [TestMethod]
     [DataRow("/components/forms/checkbox")]
-    [DataRow("/components/forms/checkbox-group")]
     public void CheckboxAndCheckboxGroupReferencesHaveLabeledExamples(string route)
     {
         using var context = new BunitContext();
@@ -490,7 +736,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkbox and CheckboxGroup"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
         app.Find("#checkbox-states").TextContent.ShouldContain("Email updates");
         app.Find("#checkbox-group-options").TextContent.ShouldContain("Topics");
 
@@ -573,11 +819,13 @@ public sealed class DocumentationSiteTests
 
         AngleSharp.Dom.IElement example = app.Find("#tabs-composition");
         example.QuerySelector("h3")!.TextContent.Trim().ShouldBe("Workspace views");
-        app.FindAll("[role='tab']")
+        example.QuerySelectorAll("[role='tab']")
             .Select(tab => tab.TextContent.Trim())
             .ToArray()
             .ShouldBe(new[] { "Overview", "Details" });
-        example.QuerySelector("code")!.TextContent.ShouldContain("<Tab");
+        example.QuerySelectorAll("[role='tab']")[1].Click();
+        example.QuerySelectorAll("[role='tab']")[1].GetAttribute("aria-selected").ShouldBe("true");
+        example.QuerySelector("code")!.TextContent.ShouldContain("WorkspaceView.Details");
     }
 
     [TestMethod]
@@ -586,10 +834,10 @@ public sealed class DocumentationSiteTests
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/timeline-item");
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/layout/timeline");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TimelineItem"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Timeline and TimelineItem"));
 
         AngleSharp.Dom.IElement example = app.Find("#timeline-item-example");
         example.TextContent.ShouldContain("2026-07-19");
@@ -598,17 +846,18 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void DateTextReferenceUsesFixedFormattedDate()
+    public void DateTimeTextReferenceShowsDateAndTimeFormats()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddBeauoToasts();
-        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/date-text");
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/date-time-text");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DateText"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DateTimeText"));
 
-        app.Find("#date-text-example").TextContent.ShouldContain("2026-07-19");
+        app.Find("#date-time-text-example").TextContent.ShouldContain("2026-07-19");
+        app.Find("#date-time-text-example").TextContent.ShouldContain("09:30");
     }
 
     [TestMethod]
@@ -620,7 +869,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/input");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Input"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TextInput"));
 
         AngleSharp.Dom.IElement input = app.Find("#input-display-name input[type='text']");
         input.Change("Grace Hopper");
@@ -638,11 +887,13 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/feedback/toast-host");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("ToastHost"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("ToastHost and items"));
 
         AngleSharp.Dom.IElement example = app.Find("#toast-host-shared");
         example.TextContent.ShouldContain("one shared host");
         example.QuerySelector("code")!.TextContent.ShouldContain("Show timed notification");
+        app.Find("main").TextContent.ShouldContain("AddBeauoToasts");
+        app.Find("main").TextContent.ShouldContain("Dismiss");
     }
 
     [TestMethod]
@@ -662,7 +913,7 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void FeedbackIndexLinksToReferencesAndLegacyDemo()
+    public void FeedbackIndexLinksToComponentGroupsAndCombinedDemo()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -694,10 +945,15 @@ public sealed class DocumentationSiteTests
         app.Find("#toast-notifications").ShouldNotBeNull();
         app.Find("#action-history").ShouldNotBeNull();
         app.Find("#loader").ShouldNotBeNull();
-        app.FindAll(".demo-variant-set")
-            .Select(group => group.PreviousElementSibling?.TextContent.Trim() ?? string.Empty)
-            .ToArray()
-            .ShouldBeEquivalentTo(new[] { "Toast controls", "Action history controls", "Loader states" });
+        string[] controlRowHeadings = new[]
+        {
+            "#toast-notifications .component-example-demo .row",
+            "#action-history .component-example-demo .row",
+            "#loader .component-example-demo .row"
+        }
+            .Select(selector => app.Find(selector).PreviousElementSibling?.TextContent.Trim() ?? string.Empty)
+            .ToArray();
+        controlRowHeadings.ShouldBeEquivalentTo(new[] { "Toast controls", "Action history controls", "Loader states" });
 
         app.FindAll("button").Single(button => button.TextContent.Contains("Record player action")).Click();
         app.FindAll("#action-history [data-action-entry]").Count.ShouldBe(1);
@@ -748,12 +1004,32 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release timeline and entries"));
 
         AngleSharp.Dom.IElement example = app.Find("#release-component-example");
         example.TextContent.ShouldContain("0.1.0");
         example.TextContent.ShouldContain("2026-07-19");
         example.TextContent.ShouldContain("Initial beta release of beauo");
+        example.TextContent.ShouldContain("What's New");
+        example.TextContent.ShouldContain("What's Changed");
+        example.TextContent.ShouldContain("Fixes");
+    }
+
+    [TestMethod]
+    public void ReleaseNotesTimelineReferenceShowsMultipleReleases()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release-notes-timeline");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release timeline and entries"));
+
+        AngleSharp.Dom.IElement example = app.Find("#release-notes-timeline-example");
+        example.QuerySelectorAll("[data-release-entry]").Length.ShouldBe(2);
+        example.TextContent.ShouldContain("0.2.0");
+        example.TextContent.ShouldContain("0.1.0");
     }
 
     [TestMethod]

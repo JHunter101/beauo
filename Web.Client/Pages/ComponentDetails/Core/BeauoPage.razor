@@ -1,5 +1,3 @@
-@page "/components/core/beauo-page"
-@using Beauo.Components.Core
 
 <DocumentationPage Title="BeauoPage"
 				   Description="Wrap page content in Beauo's page container. Set NoScroll when the page itself owns scrolling.">
@@ -7,8 +5,8 @@
 					  Title="Page content"
 					  Description="BeauoPage renders its child content inside the library's page container.">
 		<BeauoPage>
-			<h2>Account overview</h2>
-			<p>This content is rendered inside the Beauo page container.</p>
+			<Heading Level="2">Account overview</Heading>
+			<Paragraph>This content is rendered inside the Beauo page container.</Paragraph>
 		</BeauoPage>
 	</ComponentExample>
 
@@ -16,8 +14,8 @@
 					  Title="Page-managed scrolling"
 					  Description="Set NoScroll when a page transition viewport or another parent owns scrolling.">
 		<BeauoPage NoScroll="true">
-			<h2>Transition panel</h2>
-			<p>The containing view manages scrolling.</p>
+			<Heading Level="2">Transition panel</Heading>
+			<Paragraph>The containing view manages scrolling.</Paragraph>
 		</BeauoPage>
 	</ComponentExample>
 </DocumentationPage>

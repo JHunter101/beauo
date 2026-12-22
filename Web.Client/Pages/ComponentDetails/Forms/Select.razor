@@ -1,6 +1,3 @@
-@page "/components/forms/select"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
 
 <DocumentationPage Title="Select"
 				   Description="Use Select for a labeled choice from searchable options.">
@@ -14,7 +11,7 @@
 					Options="_deliveryOptions" />
 			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
 		</Column>
-		<p role="status">Selected speed: @_delivery</p>
+		<Paragraph>Selected speed: @_delivery</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 

@@ -1,0 +1,29 @@
+
+<DocumentationPage Title="DateTimeText"
+					   Description="Use DateTimeText to format DateOnly, DateTime, DateTimeOffset, and TimeOnly values consistently.">
+	<ComponentExample Id="date-time-text-example"
+					 Title="Date and time formats"
+					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones.">
+		<Column Gap="GapClass.Small">
+			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
+				<DateTimeText Value="@(new DateOnly(2026, 7, 19))" />
+				<Text>date</Text>
+			</Row>
+			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
+				<DateTimeText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" />
+				<Text>date and time</Text>
+			</Row>
+			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
+				<DateTimeText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" />
+				<Text>date with offset</Text>
+			</Row>
+			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
+				<DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" />
+				<Text>time</Text>
+			</Row>
+		</Column>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

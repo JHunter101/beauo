@@ -1,21 +1,20 @@
 @page "/components/styling"
 @using Beauo.Types.Style
 @using Beauo.Types.Style.Base
-@using Beauo.Types.Style.Classes
 @using Beauo.Types.Style.Builders
 @using Beauo.Types.Style.Variables
 
 <DocumentationPage Title="Styling and design tokens"
                    Description="Compose library classes and inline CSS from typed utilities, variables, and generated design tokens.">
     <section class="docs-content-section">
-        <h2>Token families</h2>
+        <Heading Level="2">Token families</Heading>
         <ul>
             <li>Spacing variables run from <code>SizeVar.Size2</code> through <code>SizeVar.Size128</code>; generated spacing utilities use the same scale.</li>
             <li>Text sizes range from <code>TextSizeClass.Tiny</code> to <code>TextSizeClass.Billboard</code>, with separate alignment classes.</li>
             <li>Foreground and background colors include semantic main/contrast pairs, neutral colors, and light, base, and dark hue variants.</li>
             <li>Layout classes cover gaps, alignment, justification, text alignment, and system states such as active and exiting.</li>
         </ul>
-        <p><code>BgColorVar</code> exposes its paired foreground token through <code>Accent</code>. Use it when text sits on the matching background color.</p>
+        <Paragraph><code>BgColorVar</code> exposes its paired foreground token through <code>Accent</code>. Use it when text sits on the matching background color.</Paragraph>
     </section>
 
     <ComponentExample Id="css-class-builder"
@@ -25,7 +24,7 @@
             <span>Blue token background</span>
             <span>Composed layout classes</span>
         </div>
-        <p>Generated class string: <code>@UtilityClasses</code></p>
+        <Paragraph>Generated class string: <code>@UtilityClasses</code></Paragraph>
     </ComponentExample>
 
     <ComponentExample Id="css-style-builder"
@@ -38,8 +37,8 @@
     </ComponentExample>
 
     <section class="docs-content-section">
-        <h2>Available style properties</h2>
-        <p>The current <code>CssProperty</code> tokens cover grid-template-columns, width, height, background-color, and color. Spacing utility prefixes cover margin and padding directions, height, and gap.</p>
+        <Heading Level="2">Available style properties</Heading>
+        <Paragraph>The current <code>CssProperty</code> tokens cover grid-template-columns, width, height, background-color, and color. Spacing utility prefixes cover margin and padding directions, height, and gap.</Paragraph>
     </section>
 </DocumentationPage>
 

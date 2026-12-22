@@ -1,6 +1,3 @@
-using Beauo.Components.Settings;
-using Bunit;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
@@ -196,11 +193,35 @@ public sealed class MultiSelectTests
     }
 
     [TestMethod]
+    public void SelectAllEmitsOneCompleteSelectionWithoutChangingControlledValues()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var selected = new HashSet<string> { "Hidden" };
+        var emissions = new List<HashSet<string>>();
+        var component = context.Render<MultiSelect<string>>(parameters => parameters
+            .Add(control => control.Values, selected)
+            .Add(control => control.ValuesChanged, value => emissions.Add(value))
+            .Add(control => control.Label, "Fruit")
+            .Add(control => control.Options, new[] { "Apple", "Apricot", "Locked", "Hidden" })
+            .Add(control => control.IsOptionDisabled, option => option == "Locked"));
+
+        component.Find("button[aria-haspopup]").Click();
+        component.Find("input[type=search]").Input("ap");
+        component.Find(".select-all input[type=checkbox]").Change(true);
+
+        Assert.AreEqual(1, emissions.Count);
+        Assert.IsTrue(emissions[0].SetEquals(new[] { "Apple", "Apricot", "Hidden" }));
+        Assert.IsTrue(selected.SetEquals(new[] { "Hidden" }));
+    }
+
+    [TestMethod]
     public void SelectAllReflectsUncheckedMixedAndCheckedEnabledOptions()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js").Mode = JSRuntimeMode.Loose;
+        BunitJSModuleInterop module = context.JSInterop.SetupModule("./_content/beauo.style/checkbox.js");
+        module.Mode = JSRuntimeMode.Loose;
         var component = context.Render<MultiSelect<string>>(parameters => parameters
             .Add(control => control.Values, new HashSet<string>())
             .Add(control => control.ValuesChanged, _ => { })
@@ -213,9 +234,11 @@ public sealed class MultiSelectTests
         Assert.IsNull(component.Find(".select-all input").GetAttribute("aria-checked"));
         component.Render(parameters => parameters.Add(control => control.Values, new HashSet<string> { "Apple" }));
         Assert.AreEqual("mixed", component.Find(".select-all input").GetAttribute("aria-checked"));
+        Assert.AreEqual(true, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
         component.Render(parameters => parameters.Add(control => control.Values, new HashSet<string> { "Apple", "Pear" }));
         Assert.IsTrue(component.Find(".select-all input").HasAttribute("checked"));
         Assert.IsNull(component.Find(".select-all input").GetAttribute("aria-checked"));
+        Assert.AreEqual(false, module.Invocations.Last(call => call.Identifier == "setIndeterminate").Arguments[1]);
         component.Find("input[type=search]").Input("Locked");
         Assert.IsTrue(component.Find(".select-all input").HasAttribute("disabled"));
     }

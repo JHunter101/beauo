@@ -1,21 +1,16 @@
-@page "/components/actions/button"
-@page "/components/actions/button-group"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Types.Style.Classes
-
-<DocumentationPage Title="Button and ButtonGroup"
-				   Description="Use Button to trigger actions and ButtonGroup when people choose one option from a related set.">
+<DocumentationPage Title="Button"
+					   Description="Use Button to trigger an action.">
 	<ComponentExample Id="button-variants"
 					  Title="Button variants and sizes"
-					  Description="Standard buttons are active. Disabled and loading examples cannot be activated; loading also shows a progress indicator. The size parameter uses Beauo text-size tokens.">
-		<h3>Variants</h3>
+					  Description="Standard buttons are active. Disabled examples cannot be activated; an asynchronous click shows a progress indicator while pending. The size parameter uses Beauo text-size tokens.">
+		<Heading Level="3">Variants</Heading>
 		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Standard" OnClick="RecordButtonClick" />
 			<Button Text="Destructive" IsDestructive="true" OnClick="RecordButtonClick" />
 			<Button Text="Disabled" IsDisabled="true" OnClick="RecordButtonClick" />
-			<Button Text="Loading" IsLoading="true" OnClick="RecordButtonClick" />
+			<Button Text="Loading" OnClick="RecordLoadingButtonClick" />
 		</Row>
-		<h3>Icons</h3>
+		<Heading Level="3">Icons</Heading>
 		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Add item" IconLeft="true" OnClick="RecordButtonClick">
 				<Icon>
@@ -28,7 +23,7 @@
 				</Icon>
 			</Button>
 		</Row>
-		<h3>Sizes</h3>
+		<Heading Level="3">Sizes</Heading>
 		<Row Gap="GapClass.Small" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Tiny" Size="TextSizeClass.Tiny" OnClick="RecordButtonClick" />
 			<Button Text="Small" Size="TextSizeClass.Small" OnClick="RecordButtonClick" />
@@ -37,29 +32,29 @@
 			<Button Text="Huge" Size="TextSizeClass.Huge" OnClick="RecordButtonClick" />
 			<Button Text="Billboard" Size="TextSizeClass.Billboard" OnClick="RecordButtonClick" />
 		</Row>
-		<p class="demo-status" role="status">@_lastAction</p>
+		<Paragraph class="demo-status" role="status">@_lastAction</Paragraph>
 	</ComponentExample>
 	<ComponentExample Id="button-additional-actions"
 					  Title="Additional actions"
 					  Description="Keep the primary action visible and place related actions in a dropdown.">
-		<Button Text="Save" OnClick="@(() => _lastAction = "Saved.")" AdditionalActionsLabel="More save actions">
+		<Button Text="Save" OnClick="@(() => _lastAction = "Saved.")">
 			<AdditionalActions>
 				<Button Text="Save a copy" OnClick="@(() => _lastAction = "Saved a copy.")" />
 				<Button Text="Save as draft" OnClick="@(() => _lastAction = "Saved as draft.")" />
 			</AdditionalActions>
 		</Button>
-		<p class="demo-status" role="status">@_lastAction</p>
-	</ComponentExample>
-	<ComponentExample Id="button-group-example" Title="Single selection" Description="Use the arrow keys or click to select an alignment.">
-		<ButtonGroup TValue="string" Label="Alignment" Options="_alignmentOptions" @bind-Value="_alignment" />
-		<p role="status">Alignment: @_alignment</p>
+		<Paragraph class="demo-status" role="status">@_lastAction</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 
 @code {
 	private string _lastAction = "No button has been pressed.";
-	private string _alignment = "Left";
-	private readonly string[] _alignmentOptions = ["Left", "Center", "Right"];
 
 	private void RecordButtonClick(MouseEventArgs _) => _lastAction = "Button activated.";
+
+	private async Task RecordLoadingButtonClick(MouseEventArgs _)
+	{
+		await Task.Delay(500);
+		_lastAction = "Loading action completed.";
+	}
 }

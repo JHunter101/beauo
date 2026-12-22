@@ -1,9 +1,3 @@
-using AngleSharp.Dom;
-using Beauo.Components;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
@@ -12,17 +6,16 @@ public sealed class PanelTests
     private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
 
     [TestMethod]
-    public void AccordionTogglesAccessiblePanelAndNotifies()
+    public void AccordionTogglesAccessiblePanelAndAllowsActivation()
     {
         using var context = new BunitContext();
-        var changes = new List<bool>();
         IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p
             .Add(x => x.Header, Text("Account"))
-            .Add(x => x.ChildContent, Text("Details"))
-            .Add(x => x.IsExpandedChanged, value => changes.Add(value)));
+            .Add(x => x.ChildContent, Text("Details")));
 
         var button = component.Find("button");
         var panel = component.Find("#" + button.GetAttribute("aria-controls"));
+        Assert.IsFalse(button.HasAttribute("disabled"));
         Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
         Assert.IsTrue(panel.HasAttribute("inert"));
         Assert.AreEqual("true", panel.GetAttribute("aria-hidden"));
@@ -33,7 +26,7 @@ public sealed class PanelTests
         Assert.AreEqual("false", panel.GetAttribute("aria-hidden"));
         Assert.IsTrue(panel.ClassList.Contains("expanded"));
         button.Click();
-        CollectionAssert.AreEqual(new[] { true, false }, changes);
+        Assert.AreEqual("false", button.GetAttribute("aria-expanded"));
     }
 
     [TestMethod]
@@ -45,17 +38,6 @@ public sealed class PanelTests
             .Add(x => x.ChildContent, Text("Body")));
 
         Assert.AreEqual("Body", component.Find(".panel-content > .panel-content-inner > .panel-content-body").TextContent);
-    }
-
-    [TestMethod]
-    public void StaticPanelsRenderContentWithoutButtons()
-    {
-        using var context = new BunitContext();
-        IRenderedComponent<ContentPanel> panel = context.Render<ContentPanel>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")));
-        IRenderedComponent<HeaderPanel> header = context.Render<HeaderPanel>(p => p.Add(x => x.Header, Text("Only title")));
-        StringAssert.Contains(panel.Markup, "Body");
-        StringAssert.Contains(header.Markup, "Only title");
-        Assert.AreEqual(0, panel.FindAll("button").Count + header.FindAll("button").Count);
     }
 
     [TestMethod]
@@ -85,71 +67,11 @@ public sealed class PanelTests
     }
 
     [TestMethod]
-    public void SingleGroupClosesInitiallyExpandedLaterItemsAndNotifies()
+    public void BorderDefaultsAndOverridesAreExposedOnAccordionAndGroup()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string>();
-        void content(RenderTreeBuilder builder)
-        {
-            AddExpandedAccordion(builder, 0, "One", true, value => changes.Add("One:" + value));
-            AddExpandedAccordion(builder, 5, "Two", true, value => changes.Add("Two:" + value));
-        }
-
-        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, content));
-        component.WaitForAssertion(() => CollectionAssert.AreEqual(new[] { "true", "false" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray()));
-        CollectionAssert.AreEqual(new[] { "Two:False" }, changes);
-    }
-
-    [TestMethod]
-    public void ExternalOpeningDisplacesExpandedItemWithoutEchoingTheNewValue()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string>();
-        RenderFragment Items(bool secondOpen) => builder =>
-        {
-            AddExpandedAccordion(builder, 0, "One", true, value => changes.Add("One:" + value));
-            AddExpandedAccordion(builder, 5, "Two", secondOpen, value => changes.Add("Two:" + value));
-        };
-        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, Items(false)));
-        component.Render(p => p.Add(x => x.ChildContent, Items(true)));
-        component.WaitForAssertion(() => CollectionAssert.AreEqual(new[] { "false", "true" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray()));
-        CollectionAssert.AreEqual(new[] { "One:False" }, changes);
-    }
-
-    [TestMethod]
-    public void MixingPanelTypesIsRejected()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        static void content(RenderTreeBuilder builder)
-        {
-            AddAccordion(builder, 0, "One");
-            builder.OpenComponent<HeaderPanel>(5);
-            builder.AddAttribute(6, nameof(HeaderPanel.Header), Text("Other"));
-            builder.CloseComponent();
-        }
-
-        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, content)));
-        StringAssert.Contains(exception.Message, "mixed");
-    }
-
-    [TestMethod]
-    public void DisablingAccordionPreventsActivation()
-    {
-        using var context = new BunitContext();
-        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.IsDisabled, true));
-        Assert.IsTrue(component.Find("button").HasAttribute("disabled"));
-        Assert.AreEqual("false", component.Find("button").GetAttribute("aria-expanded"));
-    }
-
-    [TestMethod]
-    public void BorderDefaultsAndOverridesAreExposedOnStandaloneAndGroup()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<HeaderPanel> standalone = context.Render<HeaderPanel>(p => p.Add(x => x.Header, Text("Title")));
+        IRenderedComponent<Accordion> standalone = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")));
         Assert.IsTrue(standalone.Find("section").ClassList.Contains("bordered"));
         standalone.Render(p => p.Add(x => x.Bordered, false));
         Assert.IsFalse(standalone.Find("section").ClassList.Contains("bordered"));
@@ -188,11 +110,12 @@ public sealed class PanelTests
                 builder.SetKey(label);
                 builder.AddAttribute(1, nameof(Accordion.Header), Text(label));
                 builder.AddAttribute(2, nameof(Accordion.ChildContent), Text("Body"));
-                builder.AddAttribute(3, nameof(Accordion.IsExpanded), true);
                 builder.CloseComponent();
             }
         };
         IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, Items(false)));
+        component.FindAll("button")[0].Click();
+        component.FindAll("button")[1].Click();
         component.Render(p => p.Add(x => x.ChildContent, Items(true)).Add(x => x.AllowMultiple, false));
         string[] ids = component.FindAll("section[data-beauo-panel]").Select(item => item.GetAttribute("data-beauo-panel")!).ToArray();
         await component.InvokeAsync(() => component.Instance.SynchronizeOrder(ids));
@@ -227,30 +150,6 @@ public sealed class PanelTests
     }
 
     [TestMethod]
-    public void OpeningAnotherAccordionClosesDisabledExpandedItemAndNotifiesBoth()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        var changes = new List<string>();
-        void content(RenderTreeBuilder builder)
-        {
-            builder.OpenComponent<Accordion>(0);
-            builder.AddAttribute(1, nameof(Accordion.Header), Text("Disabled"));
-            builder.AddAttribute(2, nameof(Accordion.ChildContent), Text("Body"));
-            builder.AddAttribute(3, nameof(Accordion.IsExpanded), true);
-            builder.AddAttribute(4, nameof(Accordion.IsDisabled), true);
-            builder.AddAttribute(5, nameof(Accordion.IsExpandedChanged), EventCallback.Factory.Create<bool>(this, value => changes.Add("Disabled:" + value)));
-            builder.CloseComponent();
-            AddExpandedAccordion(builder, 6, "Enabled", false, value => changes.Add("Enabled:" + value));
-        }
-
-        IRenderedComponent<PanelGroup> component = context.Render<PanelGroup>(p => p.Add(x => x.AllowMultiple, false).Add(x => x.ChildContent, content));
-        component.FindAll("button")[1].Click();
-        CollectionAssert.AreEqual(new[] { "false", "true" }, component.FindAll("button").Select(x => x.GetAttribute("aria-expanded")).ToArray());
-        CollectionAssert.AreEqual(new[] { "Disabled:False", "Enabled:True" }, changes);
-    }
-
-    [TestMethod]
     public void UnrelatedRerenderDoesNotResetUnboundExpansion()
     {
         using var context = new BunitContext();
@@ -275,23 +174,23 @@ public sealed class PanelTests
     }
 
     [TestMethod]
-    public void AccordionHeadingLevelIsConfigurableAndValidated()
+    public void AccordionHeaderCanProvideItsOwnHeadingSemantics()
     {
         using var context = new BunitContext();
-        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.HeadingLevel, 2));
-        Assert.AreEqual("2", component.Find("[role=heading]").GetAttribute("aria-level"));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.Render<Accordion>(p => p.Add(x => x.Header, Text("Title")).Add(x => x.ChildContent, Text("Body")).Add(x => x.HeadingLevel, 7)));
-    }
+        IRenderedComponent<Accordion> component = context.Render<Accordion>(p => p
+            .Add(x => x.Header, builder =>
+            {
+                builder.OpenElement(0, "span");
+                builder.AddAttribute(1, "role", "heading");
+                builder.AddAttribute(2, "aria-level", "2");
+                builder.AddContent(3, "Title");
+                builder.CloseElement();
+            })
+            .Add(x => x.ChildContent, Text("Body")));
 
-    [TestMethod]
-    public void BoundGroupSurvivesParentRendersDuringDisplacementCallbacks()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<BoundGroupHost> host = context.Render<BoundGroupHost>();
-        host.FindAll("button")[1].Click();
-        CollectionAssert.AreEqual(new[] { "false", "true" }, host.FindAll("button").Select(button => button.GetAttribute("aria-expanded")).ToArray());
-        CollectionAssert.AreEqual(new[] { "first:False", "second:True" }, host.Instance.Changes);
+        Assert.IsNull(component.Find(".panel-heading").GetAttribute("role"));
+        Assert.AreEqual("2", component.Find(".panel-heading span[role=heading]").GetAttribute("aria-level"));
+        Assert.AreEqual("Title", component.Find(".panel-heading").TextContent.Trim());
     }
 
     [TestMethod]
@@ -315,28 +214,6 @@ public sealed class PanelTests
         Assert.AreEqual("false", group.Find("button").GetAttribute("aria-expanded"));
     }
 
-    [TestMethod]
-    public void PanelContentCanContainAnIndependentPanelOfAnotherType()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        IRenderedComponent<PanelGroup> group = context.Render<PanelGroup>(p => p.Add(x => x.ChildContent, builder =>
-        {
-            builder.OpenComponent<ContentPanel>(0);
-            builder.AddAttribute(1, nameof(ContentPanel.Header), Text("Outer"));
-            builder.AddAttribute(2, nameof(ContentPanel.ChildContent), (RenderFragment)(child =>
-            {
-                child.OpenComponent<Accordion>(0);
-                child.AddAttribute(1, nameof(Accordion.Header), Text("Inner"));
-                child.AddAttribute(2, nameof(Accordion.ChildContent), Text("Nested content"));
-                child.CloseComponent();
-            }));
-            builder.CloseComponent();
-        }));
-        group.Find("button").Click();
-        Assert.AreEqual("true", group.Find("button").GetAttribute("aria-expanded"));
-    }
-
     private static RenderFragment TwoAccordions() => builder =>
     {
         AddAccordion(builder, 0, "One");
@@ -351,16 +228,6 @@ public sealed class PanelTests
         builder.CloseComponent();
     }
 
-    private static void AddExpandedAccordion(RenderTreeBuilder builder, int sequence, string label, bool expanded, Action<bool> changed)
-    {
-        builder.OpenComponent<Accordion>(sequence);
-        builder.AddAttribute(sequence + 1, nameof(Accordion.Header), Text(label));
-        builder.AddAttribute(sequence + 2, nameof(Accordion.ChildContent), Text(label + " content"));
-        builder.AddAttribute(sequence + 3, nameof(Accordion.IsExpanded), expanded);
-        builder.AddAttribute(sequence + 4, nameof(Accordion.IsExpandedChanged), EventCallback.Factory.Create<bool>(new object(), changed));
-        builder.CloseComponent();
-    }
-
     private sealed class Counter : ComponentBase
     {
         private int _value;
@@ -372,35 +239,6 @@ public sealed class PanelTests
             builder.AddAttribute(2, "onclick", EventCallback.Factory.Create(this, () => _value++));
             builder.AddContent(3, _value);
             builder.CloseElement();
-        }
-    }
-
-    private sealed class BoundGroupHost : ComponentBase
-    {
-        private bool _first = true;
-        private bool _second;
-        public List<string> Changes { get; } = [];
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            builder.OpenComponent<PanelGroup>(0);
-            builder.AddAttribute(1, nameof(PanelGroup.AllowMultiple), false);
-            builder.AddAttribute(2, nameof(PanelGroup.ChildContent), (RenderFragment)(child =>
-            {
-                AddExpandedAccordion(child, 0, "One", _first, value =>
-                {
-                    _first = value;
-                    Changes.Add("first:" + value);
-                    StateHasChanged();
-                });
-                AddExpandedAccordion(child, 5, "Two", _second, value =>
-                {
-                    _second = value;
-                    Changes.Add("second:" + value);
-                    StateHasChanged();
-                });
-            }));
-            builder.CloseComponent();
         }
     }
 }

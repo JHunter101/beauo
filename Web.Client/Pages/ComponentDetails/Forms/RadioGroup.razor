@@ -1,0 +1,15 @@
+
+<DocumentationPage Title="RadioGroup"
+				   Description="Use RadioGroup when someone must choose one option from a labeled set.">
+	<ComponentExample Id="radio-group-choice"
+					  Title="Choose a plan"
+					  Description="Select one plan to see the current value update.">
+		<RadioGroup TValue="string" Label="Plan" Options="_plans" @bind-Value="_selectedPlan" />
+		<Paragraph>Selected plan: @_selectedPlan</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly string[] _plans = ["Standard", "Plus"];
+	private string _selectedPlan = "Standard";
+}

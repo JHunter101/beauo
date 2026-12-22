@@ -1,0 +1,89 @@
+@namespace Beauo.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="@ContainerClassNames" @onkeydown="HandleKeyDown">
+	<button @ref="_trigger" @attributes="AdditionalAttributes" id="@TriggerId" type="button" class="@TriggerClassNames"
+			aria-label="@TriggerLabel" aria-haspopup="@AriaHasPopup"
+			aria-expanded="@(IsOpen && !IsDisabled ? "true" : "false")"
+			aria-controls="@(IsOpen && !IsDisabled ? _panelId : null)"
+			aria-invalid="@AriaInvalid" aria-describedby="@AriaDescribedBy"
+			disabled="@IsDisabled" @onclick="ToggleAsync">
+		@TriggerContent
+	</button>
+	@if (IsOpen && !IsDisabled)
+	{
+		<button type="button" class="dropdown-backdrop" tabindex="-1"
+				aria-label="@BackdropLabel" @onclick="CloseAsync"></button>
+		<div id="@_panelId" class="@PanelClassNames" role="@PanelRole" aria-label="@PanelLabel"
+				 @onclick="HandlePanelClickAsync">
+			@ChildContent
+		</div>
+	}
+</div>
+
+@code {
+	[Parameter, EditorRequired] public RenderFragment TriggerContent { get; set; } = default!;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter, EditorRequired] public string TriggerLabel { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string TriggerClass { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public string PanelClass { get; set; } = string.Empty;
+	[Parameter] public string? ContainerClass { get; set; }
+	[Parameter] public string? AriaHasPopup { get; set; } = "dialog";
+	[Parameter] public string PanelRole { get; set; } = "dialog";
+	[Parameter] public string? PanelLabel { get; set; }
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? TriggerId { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+	[Parameter] public string? AriaInvalid { get; set; }
+	[Parameter] public string? AriaDescribedBy { get; set; }
+	[Parameter] public string BackdropLabel { get; set; } = "Close options";
+	[Parameter] public bool CloseOnContentClick { get; set; }
+	[Parameter] public bool IsOpen { get; set; }
+	[Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+
+	private readonly string _panelId = $"dropdown-panel-{Guid.NewGuid():N}";
+	private ElementReference _trigger;
+	private bool _wasOpen;
+	private bool _focusTrigger;
+
+	private string ContainerClassNames => string.IsNullOrWhiteSpace(ContainerClass)
+		? "dropdown-container"
+		: $"dropdown-container {ContainerClass}";
+
+	private string TriggerClassNames => $"dropdown-trigger {TriggerClass}";
+
+	private string PanelClassNames => $"dropdown-panel {PanelClass}";
+
+	protected override void OnParametersSet()
+	{
+		if (_wasOpen && !IsOpen)
+			_focusTrigger = true;
+
+		_wasOpen = IsOpen;
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusTrigger)
+		{
+			_focusTrigger = false;
+			if (!IsDisabled)
+				await _trigger.FocusAsync();
+		}
+	}
+
+	private Task ToggleAsync() => IsDisabled
+		? Task.CompletedTask
+		: IsOpenChanged.InvokeAsync(!IsOpen);
+
+	private Task CloseAsync() => IsOpen
+		? IsOpenChanged.InvokeAsync(false)
+		: Task.CompletedTask;
+
+	private Task HandlePanelClickAsync() => CloseOnContentClick
+		? CloseAsync()
+		: Task.CompletedTask;
+
+	private Task HandleKeyDown(KeyboardEventArgs args) =>
+		IsOpen && args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+}

@@ -1,0 +1,185 @@
+@namespace Beauo.Components.Settings
+@using System.Linq.Expressions
+
+@typeparam TValue where TValue : notnull
+@inherits FormValueBase<HashSet<TValue>>
+
+@{
+	RenderFragment controls = @<div class="multi-select-controls @(Compact ? "compact" : null)">
+		<Dropdown TriggerLabel="@Label" TriggerClass="multi-select-trigger" PanelClass="multi-select-panel"
+				  PanelRole="dialog" PanelLabel="@($"{Label} options")" BackdropLabel="Close options"
+				  AriaInvalid="@(HasErrors ? "true" : null)"
+				  AriaDescribedBy="@(Compact ? (HasErrors ? ErrorId : null) : (HasErrors ? $"{_valueId} {ErrorId}" : _valueId))"
+				  IsDisabled="@(IsDisabled || !Options.Any())" IsOpen="@_isOpen"
+				  IsOpenChanged="OnDropdownOpenChanged">
+			<TriggerContent>
+				@if (Compact)
+				{
+					<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5" /><path d="M11 11l3 3" /></svg>
+				}
+				else
+				{
+					<span id="@_valueId">@(Values.Count == 0 ? "None selected" : $"{Values.Count} selected")</span>
+					<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+				}
+			</TriggerContent>
+			<ChildContent>
+				@{
+					var filteredOptions = GetFilteredOptions();
+				}
+				<input @ref="_search" type="search" aria-label="@($"Search {Label} options")"
+					   placeholder="Search options..." @bind="_searchText" @bind:event="oninput" />
+				@if (filteredOptions.Count == 0)
+				{
+					<span class="no-matches" role="status">No options match this search.</span>
+				}
+				else
+				{
+					var enabledOptions = filteredOptions.Where(option => !(IsOptionDisabled?.Invoke(option) ?? false)).ToList();
+					<div class="multi-select-options">
+						<CascadingValue TValue="EditContext" Value="@((EditContext?)null)" IsFixed="true">
+						<CascadingValue TValue="Checkbox" Value="@((Checkbox?)null)" IsFixed="true">
+						<CascadingValue Name="CheckboxBulkSelection" Value="@((Func<bool, Task>)SelectAll)">
+						<div class="select-all">
+							<Checkbox IsDisabled="@(enabledOptions.Count == 0)">
+								<ChildContent>Select all</ChildContent>
+								<Children>
+								<div class="option-items">
+								@foreach (var option in filteredOptions)
+								{
+									var currentOption = option;
+									<Checkbox Value="@Values.Contains(currentOption)"
+											ValueChanged="@(selected => ToggleOption(currentOption, selected))"
+											IsDisabled="@(IsDisabled || (IsOptionDisabled?.Invoke(currentOption) ?? false))">
+										@if (ChildContent != null) { @ChildContent(currentOption) } else { @currentOption.ToString() }
+									</Checkbox>
+								}
+								</div>
+								</Children>
+							</Checkbox>
+						</div>
+						</CascadingValue>
+						</CascadingValue>
+						</CascadingValue>
+					</div>
+				}
+			</ChildContent>
+		</Dropdown>
+	</div>;
+}
+@if (Compact)
+{
+	@controls
+}
+else
+{
+	<Fieldset Label="@Label" IsDisabled="@IsDisabled"
+			  AriaInvalid="@(HasErrors ? "true" : null)" AriaDescribedBy="@(HasErrors ? ErrorId : null)">
+		@controls
+	</Fieldset>
+}
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
+
+@code {
+	[Parameter, EditorRequired] public HashSet<TValue> Values { get; set; } = [];
+	[Parameter, EditorRequired] public EventCallback<HashSet<TValue>> ValuesChanged { get; set; }
+	[Parameter] public Expression<Func<HashSet<TValue>>>? ValuesExpression { get; set; }
+
+	[Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
+
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public bool Compact { get; set; }
+	[Parameter] public Func<TValue, bool>? IsOptionDisabled { get; set; }
+	[Parameter] public Func<TValue, string>? SearchTextSelector { get; set; }
+	[Parameter] public RenderFragment<TValue>? ChildContent { get; set; }
+
+	private string _searchText = string.Empty;
+	private bool _isOpen;
+	private bool _focusSearch;
+	private ElementReference _search;
+	private readonly string _valueId = $"multi-select-value-{Guid.NewGuid():N}";
+
+	protected override void OnParametersSet()
+	{
+		Value = Values;
+		ValueChanged = ValuesChanged;
+		ValueExpression = ValuesExpression;
+		base.OnParametersSet();
+		if (IsDisabled || !Options.Any())
+		{
+			_isOpen = false;
+			_searchText = string.Empty;
+			_focusSearch = false;
+		}
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusSearch && _isOpen && !IsDisabled)
+		{
+			_focusSearch = false;
+			await _search.FocusAsync();
+		}
+	}
+
+	private Task OnDropdownOpenChanged(bool isOpen)
+	{
+		_isOpen = isOpen;
+		if (isOpen)
+		{
+			_focusSearch = true;
+		}
+		else
+		{
+			_searchText = string.Empty;
+			_focusSearch = false;
+		}
+
+		return Task.CompletedTask;
+	}
+
+	private List<TValue> GetFilteredOptions() =>
+		Options
+			.Where(option => string.IsNullOrEmpty(_searchText) ||
+				GetSearchText(option).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+
+	private string GetSearchText(TValue option) =>
+		SearchTextSelector?.Invoke(option) ?? option.ToString() ?? string.Empty;
+
+	private async Task SelectAll(bool selected)
+	{
+		if (IsDisabled)
+			return;
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
+		var enabledOptions = GetFilteredOptions().Where(option => !(IsOptionDisabled?.Invoke(option) ?? false));
+		if (selected)
+			newValues.UnionWith(enabledOptions);
+		else
+			newValues.ExceptWith(enabledOptions);
+		if (!newValues.SetEquals(Values))
+			await SetValueAsync(newValues);
+	}
+
+	private async Task ToggleOption(TValue option, bool selected)
+	{
+		if (IsDisabled || (IsOptionDisabled?.Invoke(option) ?? false))
+		{
+			return;
+		}
+
+		var newValues = new HashSet<TValue>(Values, Values.Comparer);
+
+		if (selected)
+		{
+			newValues.Add(option);
+		}
+		else
+		{
+			newValues.Remove(option);
+		}
+
+		await SetValueAsync(newValues);
+	}
+}

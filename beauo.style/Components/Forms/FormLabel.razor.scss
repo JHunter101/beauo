@@ -1,9 +1,0 @@
-@use "form-label" as form-label;
-
-.form-label {
-    @include form-label.inline-end;
-
-    &.form-label--control-before {
-        @include form-label.inline-start;
-    }
-}

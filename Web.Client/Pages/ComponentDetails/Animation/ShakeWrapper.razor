@@ -1,5 +1,3 @@
-@page "/components/animation/shake-wrapper"
-@using Microsoft.AspNetCore.Components.Web
 @using Beauo.Components.Animations
 
 <DocumentationPage Title="ShakeWrapper"
@@ -7,7 +5,7 @@
 	<ComponentExample Id="shake-wrapper-replay"
 					 Title="Replay with stagger"
 					 Description="The initial token does not animate on page load. Change the token to replay the animation; Index and Stagger can offset multiple wrappers.">
-		<div class="demo-animation-row">
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<ShakeWrapper AnimationToken="@_animationToken"
 						  Duration="@TimeSpan.FromMilliseconds(500)"
 						  Stagger="@TimeSpan.FromMilliseconds(80)"
@@ -15,8 +13,8 @@
 				<div class="demo-animation-card">Shake example</div>
 			</ShakeWrapper>
 			<Button Text="Replay shake" OnClick="ReplayShake" />
-		</div>
-		<p>Motion respects the user's reduced-motion preference.</p>
+		</Row>
+		<Paragraph>Motion respects the user's reduced-motion preference.</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 

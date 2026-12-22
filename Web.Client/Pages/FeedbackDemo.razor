@@ -1,6 +1,4 @@
 @page "/feedback-demo"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Feedback
 @using Beauo.Services.State
 @implements IDisposable
 @inject ToastService Toasts
@@ -10,48 +8,52 @@
     <ComponentExample Id="toast-notifications"
                      Title="Toast notifications"
                      Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost.">
-        <h3>Toast controls</h3>
-        <div class="demo-variant-set">
+        <Heading Level="3">Toast controls</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Show persistent notification" OnClick="ShowPersistent" />
             <Button Text="Show timed notification" OnClick="ShowTimed" />
             <Button Text="Clear notifications" OnClick="ClearToasts" />
-        </div>
-        <p class="demo-status" role="status">@_toastStatus</p>
+        </Row>
+        <Paragraph class="demo-status" role="status">@_toastStatus</Paragraph>
     </ComponentExample>
 
     <ComponentExample Id="toast-host"
                      Title="ToastHost and ToastItem"
                      Description="Register one toast host in the app layout. ToastHost manages placement, announcements, and dismissal; it creates a ToastItem for each notification.">
-        <p>Use the controls above to see a toast appear in the shared host at the edge of the page.</p>
-        <p>Each item can be dismissed manually. Timed notifications pause while hovered or focused.</p>
+        <Paragraph>Use the controls above to see a toast appear in the shared host at the edge of the page.</Paragraph>
+        <Paragraph>Each item can be dismissed manually. Timed notifications pause while hovered or focused.</Paragraph>
     </ComponentExample>
 
     <ComponentExample Id="action-history"
                      Title="ActionLog"
                      Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared.">
-        <h3>Action history controls</h3>
-        <div class="demo-variant-set">
+        <Heading Level="3">Action history controls</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Record player action" OnClick="RecordAttack" />
             <Button Text="Record system event" OnClick="RecordWeather" />
             <Button Text="Clear action history" OnClick="ClearHistory" />
-        </div>
+        </Row>
         <ActionLog Log="_history" />
     </ComponentExample>
 
     <ComponentExample Id="loader"
                      Title="Loader"
-                     Description="Render loading content while Value is null, then render the supplied content with the value. The example changes state only when you activate a control.">
-        <h3>Loader states</h3>
-        <div class="demo-variant-set">
-            <Button Text="Load sample report" OnClick="LoadReport" />
+                     Description="Load a sample report to see loading content for three seconds before the report appears. Reset at any time to try again.">
+        <Heading Level="3">Loader states</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+            <Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
             <Button Text="Reset loader" OnClick="ResetLoader" />
-        </div>
+        </Row>
         <Loader T="string" Value="@_report">
             <LoadingContent>
-                <p class="demo-status" role="status">Waiting for a report.</p>
+                @if (_isLoading)
+                {
+                    <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+                }
+                <Paragraph class="demo-status" role="status">@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Paragraph>
             </LoadingContent>
             <ChildContent Context="report">
-                <p class="demo-status" role="status">Loaded report: @report</p>
+                <Paragraph class="demo-status" role="status">Loaded report: @report</Paragraph>
             </ChildContent>
         </Loader>
     </ComponentExample>
@@ -61,6 +63,8 @@
     private readonly SessionActionLog _history = new();
     private readonly ActionReporter _actions = new();
     private string? _report;
+    private bool _isLoading;
+    private int _loadVersion;
     private string _toastStatus = "No notifications are active.";
 
 
@@ -94,8 +98,30 @@
         => _actions.Report("Weather", "Rain started.");
 
     private void ClearHistory(MouseEventArgs _) => _history.Clear();
-    private void LoadReport(MouseEventArgs _) => _report = "Today's service is available.";
-    private void ResetLoader(MouseEventArgs _) => _report = null;
 
-    public void Dispose() => _history.Dispose();
+    private async Task LoadReport(MouseEventArgs _)
+    {
+        int version = ++_loadVersion;
+        _report = null;
+        _isLoading = true;
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (version == _loadVersion)
+        {
+            _report = "Today's service is available.";
+            _isLoading = false;
+        }
+    }
+
+    private void ResetLoader(MouseEventArgs _)
+    {
+        _loadVersion++;
+        _report = null;
+        _isLoading = false;
+    }
+
+    public void Dispose()
+    {
+        _loadVersion++;
+        _history.Dispose();
+    }
 }

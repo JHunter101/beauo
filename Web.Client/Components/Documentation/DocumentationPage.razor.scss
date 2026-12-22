@@ -1,12 +1,10 @@
 .docs-page {
     margin-inline: auto;
-    max-width: 76rem;
 }
 
 .docs-page-header {
     border-bottom: 1px solid var(--docs-line);
     margin-bottom: 1.5rem;
-    max-width: 70ch;
     padding-bottom: 1rem;
 }
 
@@ -21,7 +19,6 @@
         color: var(--docs-muted);
         font-size: 1.1rem;
         margin: 1rem 0 0;
-        max-width: 62ch;
     }
 
 .docs-page-content {

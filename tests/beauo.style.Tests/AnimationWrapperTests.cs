@@ -1,8 +1,6 @@
 using System.Globalization;
 using Beauo.Components.Animation;
 using Beauo.Components.Animations;
-using Bunit;
-using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Beauo.Style.Tests;
 

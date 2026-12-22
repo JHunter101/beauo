@@ -1,6 +1,3 @@
-@page "/components/forms/multi-select"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
 
 <DocumentationPage Title="MultiSelect"
 				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
@@ -13,7 +10,7 @@
 						 Options="_frameworks" />
 			<Button Text="Reset selection" OnClick="ResetSelection" />
 		</Column>
-		<p role="status">Selected frameworks: @SelectedFrameworks</p>
+		<Paragraph>Selected frameworks: @SelectedFrameworks</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 

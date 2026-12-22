@@ -1,0 +1,24 @@
+@namespace Beauo.Components
+
+<CascadingValue Name="@CascadeName" Value="@EffectiveLevel">
+	@ChildContent
+</CascadingValue>
+
+@code {
+	internal const string CascadeName = "BeauoHeadingLevel";
+
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter] public int? Level { get; set; }
+	[CascadingParameter(Name = CascadeName)] private int ParentLevel { get; set; }
+
+	private int EffectiveLevel => Level ?? Math.Min((ParentLevel == 0 ? 1 : ParentLevel) + 1, 6);
+
+	protected override void OnParametersSet()
+	{
+		if (Level is int level)
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(level, 1, nameof(Level));
+			ArgumentOutOfRangeException.ThrowIfGreaterThan(level, 6, nameof(Level));
+		}
+	}
+}

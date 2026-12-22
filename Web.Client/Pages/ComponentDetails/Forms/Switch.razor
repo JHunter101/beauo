@@ -1,16 +1,7 @@
 @page "/components/forms/switch"
-@using Beauo.Components.Settings
-
-<DocumentationPage Title="Switch" Description="Use a switch for an on or off setting.">
-	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting.">
-		<Column Gap="GapClass.Small">
-			<Switch @bind-Value="_notifications">Notifications</Switch>
-			<Switch Value="true" IsDisabled="true">Required setting</Switch>
-		</Column>
-		<p role="status">Notifications: @(_notifications ? "on" : "off")</p>
-	</ComponentExample>
-</DocumentationPage>
+@inject NavigationManager NavigationManager
 
 @code {
-	private bool _notifications = true;
+	protected override void OnInitialized()
+		=> NavigationManager.NavigateTo("/components/forms/checkbox", replace: true);
 }

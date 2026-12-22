@@ -1,11 +1,15 @@
-using Beauo.Components.Feedback;
-using Bunit;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
 public sealed class AlertTests
 {
+    [TestMethod]
+    public void AlertDoesNotExposeAnnouncementOrDismissCallbacks()
+    {
+        Assert.IsNull(typeof(Alert).GetProperty("Announce"));
+        Assert.IsNull(typeof(Alert).GetProperty("OnDismiss"));
+    }
+
     [TestMethod]
     public void AlertRendersSeverityTitleAndContent()
     {
@@ -57,19 +61,16 @@ public sealed class AlertTests
     }
 
     [TestMethod]
-    public void DismissibleAlertCallsCallbackAndDisappears()
+    public void DismissibleAlertHidesWhenDismissed()
     {
         using var context = new BunitContext();
-        bool dismissed = false;
 
         IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
             .Add(x => x.Dismissible, true)
-            .Add(x => x.OnDismiss, () => dismissed = true)
             .AddChildContent("Temporary message."));
 
         alert.Find("button").Click();
 
-        Assert.IsTrue(dismissed);
         Assert.AreEqual(0, alert.FindAll(".alert").Count);
     }
 }

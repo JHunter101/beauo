@@ -76,7 +76,7 @@ public sealed class ComponentExampleSourceTests
     {
         string markup = ComponentExampleSource.GetMarkup("shape-tag-variants");
 
-        StringAssert.Contains(markup, "<h3>Color tokens</h3>");
+        StringAssert.Contains(markup, "<Heading Level=\"3\">Color tokens</Heading>");
         StringAssert.Contains(markup, "<Shape Type=\"ShapeClass.Tag\"");
     }
 

@@ -1,16 +1,14 @@
-@page "/components/data/data-table-column"
 @using Beauo.Components.Data
 
 <DocumentationPage Title="DataTableColumn"
 				   Description="Define typed headers, cell values, sorting behavior, and custom cell content for DataTable.">
 	<ComponentExample Id="data-table-column-example"
 					  Title="Typed and sortable columns"
-					  Description="Use Property to infer a header and display value, Field for a value selector, or CellTemplate for custom markup. Set Header explicitly for calculated expressions. Enable Searchable on a column and use SearchSelector to supply searchable text for a custom cell. SearchLabel can customize its accessible label.">
+					  Description="Use Property to infer a header and display value, Field for a value selector, or CellTemplate for custom markup. Set Header explicitly for calculated expressions. Enable Searchable on a column and use SearchSelector to supply searchable text for a custom cell.">
 		<DataTable TItem="TeamMember" Items="_members">
-			<Columns>
+			<ChildContent>
 				<DataTableColumn TItem="TeamMember"
 								 Header="Name"
-								 SortKey="name"
 								 SortSelector="@(member => member.Name)"
 								 Sortable="true" />
 				<DataTableColumn TItem="TeamMember"
@@ -20,7 +18,7 @@
 						<strong>@member.Role</strong>
 					</CellTemplate>
 				</DataTableColumn>
-			</Columns>
+			</ChildContent>
 		</DataTable>
 	</ComponentExample>
 </DocumentationPage>

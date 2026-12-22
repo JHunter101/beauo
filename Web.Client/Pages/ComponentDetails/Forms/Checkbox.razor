@@ -1,31 +1,28 @@
-@page "/components/forms/checkbox"
-@page "/components/forms/checkbox-group"
-@using Microsoft.AspNetCore.Components.Web
-@using Beauo.Components.Settings
 
-<DocumentationPage Title="Checkbox and CheckboxGroup"
-				   Description="Use Checkbox for an individual setting and CheckboxGroup for multiple choices from a labeled set.">
+<DocumentationPage Title="Checkboxes, switches and toggles"
+				   Description="Compare checkboxes, switches, and toggle buttons for selectable settings and actions.">
 	<ComponentExample Id="checkbox-states"
 					 Title="Checkbox states"
 					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state.">
 		<Column Gap="GapClass.Small">
-			<Checkbox @bind-Value="_emailUpdates" Label="Email updates" />
-			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true" Label="Required setting" />
+			<Checkbox @bind-Value="_emailUpdates">Email updates</Checkbox>
+			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true">Required setting</Checkbox>
 			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
 		</Column>
-		<p role="status">Email updates: @(_emailUpdates ? "on" : "off")</p>
+		<Paragraph>Email updates: @(_emailUpdates ? "on" : "off")</Paragraph>
 	</ComponentExample>
 	<ComponentExample Id="checkbox-nested"
 					 Title="Nested selection"
 					 Description="Select all notification types or choose them individually. A dash indicates a partial selection.">
-		<fieldset class="checkbox-tree">
+		<fieldset>
 			<legend>Notification types</legend>
-			<Checkbox Label="All notifications" Value="@(_productUpdates && _securityAlerts)"
-					  ValueChanged="SetAllNotifications" IsIndeterminate="@(_productUpdates != _securityAlerts)" />
-			<ul class="checkbox-tree-children">
-				<li class="checkbox-tree-branch"><Checkbox Label="Product updates" @bind-Value="_productUpdates" /></li>
-				<li class="checkbox-tree-branch"><Checkbox Label="Security alerts" @bind-Value="_securityAlerts" /></li>
-			</ul>
+			<Checkbox>
+				<ChildContent>All notifications</ChildContent>
+				<Children>
+					<Checkbox @bind-Value="_productUpdates">Product updates</Checkbox>
+					<Checkbox @bind-Value="_securityAlerts">Security alerts</Checkbox>
+				</Children>
+			</Checkbox>
 		</fieldset>
 	</ComponentExample>
 	<ComponentExample Id="checkbox-group-options"
@@ -38,7 +35,21 @@
 						   Options="_topicOptions" />
 			<Button Text="Reset topics" OnClick="ResetTopics" />
 		</Column>
-		<p role="status">Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</p>
+		<Paragraph>Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</Paragraph>
+	</ComponentExample>
+	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting.">
+		<Column Gap="GapClass.Small">
+			<Switch @bind-Value="_notifications">Notifications</Switch>
+			<Switch Value="true" IsDisabled="true">Required setting</Switch>
+		</Column>
+		<Paragraph>Notifications: @(_notifications ? "on" : "off")</Paragraph>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state.">
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<ToggleButton Text="Bold" @bind-Value="_bold" />
+			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
+		</Row>
+		<Paragraph>Bold: @(_bold ? "on" : "off")</Paragraph>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -47,14 +58,10 @@
 	private bool _termsAccepted = true;
 	private bool _productUpdates = true;
 	private bool _securityAlerts;
+	private bool _notifications = true;
+	private bool _bold;
 	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
 	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
-
-	private void SetAllNotifications(bool selected)
-	{
-		_productUpdates = selected;
-		_securityAlerts = selected;
-	}
 
 	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
 

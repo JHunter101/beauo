@@ -1,5 +1,3 @@
-@page "/components/typography/heading"
-@using Beauo.Types.Style.Classes
 
 <DocumentationPage Title="Heading"
 				   Description="Use Heading for semantic section headings, choosing the level from document structure rather than appearance.">
@@ -10,6 +8,19 @@
 		<Heading Level="4" Size="TextSizeClass.Medium">Nested heading</Heading>
 		<Heading Level="5" Size="TextSizeClass.Small">Supporting heading</Heading>
 	</ComponentExample>
+	<ComponentExample Id="heading-scopes"
+					 Title="Automatic levels"
+					 Description="HeadingScope assigns a level to its headings. Nested scopes advance one level, up to 6. Set the first scope's Level to match its position in the page; an explicit Heading Level always takes precedence.">
+		<HeadingScope Level="3">
+			<Heading>Section heading</Heading>
+			<section>
+				<HeadingScope>
+					<Heading>Nested heading</Heading>
+				</HeadingScope>
+			</section>
+		</HeadingScope>
+	</ComponentExample>
+	<Paragraph>Outside a scope, headings default to level 1. A scope without an explicit level starts at 2 or advances its parent scope by one. Scopes do not render HTML elements or infer levels from HTML sections; wrap content in semantic elements as needed.</Paragraph>
 </DocumentationPage>
 
 @code {

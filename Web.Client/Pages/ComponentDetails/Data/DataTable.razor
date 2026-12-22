@@ -1,6 +1,4 @@
-@page "/components/data/data-table"
 @using Beauo.Components.Data
-@using Microsoft.AspNetCore.Components.Web
 
 <DocumentationPage Title="DataTable"
 				   Description="Use DataTable for typed rows, sortable columns, search, custom cells, selection, and empty states.">
@@ -13,6 +11,14 @@
 			<DataTableColumn Property="@(person => person.Status)" />
 		</DataTable>
 	</ComponentExample>
+	<ComponentExample Id="data-table-unstriped"
+					 Title="Unstriped rows"
+					 Description="Disable alternating row backgrounds when the cell content has its own styling.">
+		<DataTable Items="_people" Striped="false">
+			<DataTableColumn Property="@(person => person.Name)" />
+			<DataTableColumn Property="@(person => person.Role)" />
+		</DataTable>
+	</ComponentExample>
 	<ComponentExample Id="data-table-team"
 					 Title="Team directory"
 					 Description="Open a column filter to choose values; search narrows the available choices and filters from different columns combine. Selecting no values leaves that column unfiltered. Select all rows affects visible rows while preserving hidden selections. Custom cells can supply SearchSelector; otherwise Field, Property, or SortSelector provides the filter value.">
@@ -23,10 +29,9 @@
 				   SelectedItemsChanged="OnSelectedChanged"
 				   Sort="_sort"
 				   SortChanged="OnSortChanged">
-			<Columns>
+			<ChildContent>
 				<DataTableColumn TItem="Person"
 								 Header="Name"
-								 SortKey="name"
 								 SortSelector="@(person => person.Name)"
 								 Sortable="true"
 								 Searchable="true" />
@@ -47,15 +52,12 @@
 						<span>@person.Status</span>
 					</CellTemplate>
 				</DataTableColumn>
-			</Columns>
-			<EmptyContent>
-				<span>No team members found.</span>
-			</EmptyContent>
+			</ChildContent>
 		</DataTable>
-		<p role="status">Selected: @_selected.Count</p>
+		<Paragraph>Selected: @_selected.Count</Paragraph>
 		<Button Text="Clear selection" OnClick="ClearSelection" />
 	</ComponentExample>
-	<p>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. SearchLabel on a column overrides its search input label.</p>
+	<Paragraph>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. Sort state uses the column heading by default; set a unique SortKey when headings can change or repeat.</Paragraph>
 </DocumentationPage>
 
 @code {

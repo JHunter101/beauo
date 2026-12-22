@@ -1,6 +1,3 @@
-using Beauo.Components.Feedback;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]

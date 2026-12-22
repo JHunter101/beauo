@@ -1,0 +1,58 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+.tooltip-anchor {
+    display: inline-block;
+    align-self: flex-start;
+    justify-self: start;
+}
+
+.tooltip {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+    overflow-wrap: anywhere;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+    }
+
+    &[data-side="top"]::before {
+        top: 100%;
+        left: 0;
+        width: 100%;
+        height: 8px;
+    }
+
+    &[data-side="bottom"]::before {
+        bottom: 100%;
+        left: 0;
+        width: 100%;
+        height: 8px;
+    }
+
+    &[data-side="left"]::before {
+        left: 100%;
+        top: 0;
+        width: 8px;
+        height: 100%;
+    }
+
+    &[data-side="right"]::before {
+        right: 100%;
+        top: 0;
+        width: 8px;
+        height: 100%;
+    }
+}

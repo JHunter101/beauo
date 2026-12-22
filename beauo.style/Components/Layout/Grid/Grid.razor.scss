@@ -1,0 +1,5 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+.#{tokens.class-name("SystemCssClass", "Grid")} {
+    display: grid;
+}

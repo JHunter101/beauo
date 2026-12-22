@@ -1,6 +1,4 @@
-@page "/components/visuals/shape"
 @using Beauo.Types.Contents
-@using Beauo.Types.Style.Classes
 @using Beauo.Types.Style.Variables
 
 <DocumentationPage Title="Shape"
@@ -8,12 +6,12 @@
 	<ComponentExample Id="shape-tag-variants"
 					  Title="Tag color variants"
 					  Description="Pass ShapeContent with a named background token. The matching accent color keeps each label legible.">
-		<h3>Color tokens</h3>
-		<div class="demo-variant-set">
+		<Heading Level="3">Color tokens</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<Shape Type="ShapeClass.Tag" Content="@_newTag" />
 			<Shape Type="ShapeClass.Tag" Content="@_technicalTag" />
 			<Shape Type="ShapeClass.Tag" Content="@_patchTag" />
-		</div>
+		</Row>
 	</ComponentExample>
 </DocumentationPage>
 

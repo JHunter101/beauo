@@ -18,6 +18,8 @@ export function attach(element, dotnet, duration) {
         dismissed = true;
         dotnet.invokeMethodAsync("Dismiss");
     };
+    const closeButton = element.querySelector(".alert-close");
+    if (closeButton) closeButton.addEventListener("click", dismiss);
 
     const renderProgress = () => {
         if (disposed || timer === null) return;
@@ -93,6 +95,7 @@ export function attach(element, dotnet, duration) {
             if (timer !== null) clearTimeout(timer);
             if (frame !== null) cancelAnimationFrame(frame);
             swipe.dispose();
+            if (closeButton) closeButton.removeEventListener("click", dismiss);
             element.removeEventListener("mouseenter", enter);
             element.removeEventListener("mouseleave", leave);
             element.removeEventListener("focusin", focusIn);

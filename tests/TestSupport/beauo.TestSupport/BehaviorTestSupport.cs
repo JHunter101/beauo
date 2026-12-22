@@ -1,5 +1,3 @@
-using Shouldly;
-
 namespace Test.Shared;
 
 public static class BehaviorTestSupport

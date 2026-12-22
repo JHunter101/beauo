@@ -1,7 +1,4 @@
 using Beauo.Components.Core.TransitionPage;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Beauo.Style.Tests;
 

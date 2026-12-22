@@ -1,29 +1,26 @@
 <div class="docs-navigation">
 	<button class="docs-navigation-toggle" type="button" aria-controls="docs-navigation-links" aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleNavigation">Browse documentation</button>
-	<nav id="docs-navigation-links" class="@(_open ? "is-open" : null)" aria-label="Documentation">
+	<nav id="docs-navigation-links" class="@(_open ? "is-open" : null)" aria-label="Documentation" @onclick="CloseNavigation">
 		<div class="docs-nav-group">
 			<NavLink href="./" Match="NavLinkMatch.All">Overview</NavLink>
 			<NavLink href="getting-started">Getting started</NavLink>
 			<NavLink href="svg-cheat-sheet">SVG icon cheat sheet</NavLink>
 		</div>
-		<div class="docs-nav-group">
-			<span class="docs-nav-heading">Components</span>
-			@foreach (var group in ComponentNavigation.Groups)
-			{
-				<div class="docs-nav-family">
-					<span class="docs-nav-family-heading">@group.Name</span>
-					<div class="docs-nav-family-items">
-						@foreach (var component in ComponentNavigation.Examples(group))
-						{
-							<NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink>
-						}
-					</div>
+		@foreach (var group in ComponentNavigation.Groups)
+		{
+			<div class="docs-nav-group">
+				<span class="docs-nav-heading">@group.Name</span>
+				<div class="docs-nav-items">
+					@foreach (var component in ComponentNavigation.Examples(group))
+					{
+						<NavLink href="@ComponentNavigation.ToDocumentationHref(component)">@component.Name</NavLink>
+					}
 				</div>
-			}
-			<NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.StylingHref)">Styling and tokens</NavLink>
-		</div>
+			</div>
+		}
 		<div class="docs-nav-group">
-			<NavLink href="releases">Release history</NavLink>
+			<span class="docs-nav-heading">Styling</span>
+			<NavLink href="@ComponentNavigation.ToBaseRelativeHref(ComponentNavigation.STYLING_HREF)">Styling and tokens</NavLink>
 		</div>
 	</nav>
 </div>
@@ -32,4 +29,6 @@
 	private bool _open;
 
 	private void ToggleNavigation() => _open = !_open;
+
+	private void CloseNavigation() => _open = false;
 }

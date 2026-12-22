@@ -1,6 +1,0 @@
-@use "control";
-
-input[type="text"] {
-    @include control.control;
-    padding-inline: 8px;
-}

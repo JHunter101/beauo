@@ -1,11 +1,14 @@
-using Beauo.Components.Settings;
-using Bunit;
-
 namespace beauo.style.Tests;
 
 [TestClass]
 public sealed class SelectTests
 {
+    [TestMethod]
+    public void DoesNotExposeIdParameter()
+    {
+        Assert.IsNull(typeof(Select<string>).GetProperty("Id"));
+    }
+
     [TestMethod]
     public void OpeningSelectRevealsSearchAndSelectingFilteredOptionClosesIt()
     {

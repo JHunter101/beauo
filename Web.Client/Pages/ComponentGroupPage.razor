@@ -1,0 +1,54 @@
+@page "/components/{Category}/{Component}"
+@using Web.Client.Pages
+
+@if (Page is { } documentationPage)
+{
+	<DocumentationPage Title="@documentationPage.Name" Description="@documentationPage.Description">
+		<section class="docs-content-section">
+			@foreach (ComponentParameterSection componentSection in documentationPage.Sections)
+			{
+				<PanelGroup>
+					<Accordion @key="componentSection.Name">
+						<Header><span role="heading" aria-level="2">@componentSection.Name parameters</span></Header>
+						<HeaderActions>
+							<a href="@ComponentParameterDocumentationCatalog.SourceHrefFor(documentationPage.Href, componentSection.Name)"
+							   aria-label="@($"View {componentSection.Name} source on GitHub")">View source</a>
+						</HeaderActions>
+						<ChildContent>
+							<ComponentParameterTable Title="@componentSection.Name"
+											 Parameters="@componentSection.Parameters" />
+						</ChildContent>
+					</Accordion>
+				</PanelGroup>
+			}
+		</section>
+		<section class="docs-content-section" aria-label="@($"{documentationPage.Name} live examples")">
+			@foreach (ComponentExamplePage example in documentationPage.Examples)
+			{
+				<div id="@example.DemoId">
+					<CascadingValue Name="IsFamilyExample" Value="true">
+						<DynamicComponent Type="@example.ComponentType" />
+					</CascadingValue>
+				</div>
+			}
+		</section>
+	</DocumentationPage>
+}
+else
+{
+	<NotFound />
+}
+
+@code {
+	[Parameter] public string Category { get; set; } = string.Empty;
+	[Parameter] public string Component { get; set; } = string.Empty;
+
+	private ComponentParameterPage? Page
+	{
+		get => ComponentParameterDocumentationCatalog.TryFor(
+			$"/components/{Category}/{Component}",
+			out ComponentParameterPage? page)
+			? page
+			: null;
+	}
+}

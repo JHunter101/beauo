@@ -1,0 +1,101 @@
+﻿@use "../Shared/panel";
+@use "../../../Styles/tokens" as tokens;
+
+@include panel.panel;
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    padding: 0;
+}
+
+.panel-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.panel-header-actions {
+    flex: none;
+    padding-inline: var(#{tokens.variable("SizeVar", "Size16")});
+}
+
+button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(#{tokens.variable("SizeVar", "Size8")});
+    width: 100%;
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size16")});
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    button:hover {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
+    }
+
+    button[aria-expanded="true"] {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
+    }
+
+    button:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: -2px;
+    }
+
+.panel-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    padding: 0;
+    opacity: 0;
+    transition:
+        grid-template-rows 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.16s ease-out,
+        border-color 0.16s ease-out;
+}
+
+.panel-content.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.panel-content-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.panel-content-body {
+    padding: var(#{tokens.variable("SizeVar", "Size4")}) var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size8")});
+}
+
+.panel.bordered > .panel-content.expanded,
+.panel-group.bordered > .panel > .panel-content.expanded {
+    border-top: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
+}
+
+.panel.bordered > .panel-content.expanded .panel-content-body,
+.panel-group.bordered > .panel > .panel-content.expanded .panel-content-body {
+    padding-top: var(#{tokens.variable("SizeVar", "Size8")});
+}
+
+.chevron {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    transition: transform 0.18s ease;
+}
+
+    .chevron.expanded {
+        transform: rotate(180deg);
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .chevron,
+    .panel-content {
+        transition: none;
+    }
+}

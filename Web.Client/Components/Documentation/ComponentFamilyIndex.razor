@@ -1,15 +1,34 @@
 @using System.Linq
+@using Beauo.Components.Data
 
 <DocumentationPage Title="@Title" Description="@Description">
-	<section class="docs-content-section">
-		<ul class="docs-link-list">
-			@foreach (var component in ComponentNavigation.Examples(Group))
-			{
-				<li><NavLink href="@ComponentNavigation.ToBaseRelativeHref(component.Href)">@component.Name</NavLink></li>
-			}
-			@AdditionalLinks
-		</ul>
+	<section class="docs-content-section component-family-index">
+		<div class="component-family-table" role="region" aria-label="@($"{Title} component examples")" tabindex="0">
+			<table>
+				<caption>Components in @Title</caption>
+				<thead><tr><th scope="col">Component</th><th scope="col">Description</th><th scope="col">Documentation</th></tr></thead>
+				<tbody>
+					@foreach (var component in ComponentNavigation.Examples(Group))
+					{
+						<tr>
+							<th scope="row">@component.Name</th>
+							<td>@component.Description</td>
+							<td><NavLink href="@ComponentNavigation.ToDocumentationHref(component)">View parameters and examples</NavLink></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
 	</section>
+	@if (AdditionalLinks is not null)
+	{
+		<section class="docs-content-section">
+			<Heading Level="2">Additional examples</Heading>
+			<ul class="docs-link-list">
+				@AdditionalLinks
+			</ul>
+		</section>
+	}
 </DocumentationPage>
 
 @code {

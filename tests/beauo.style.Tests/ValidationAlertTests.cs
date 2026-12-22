@@ -1,15 +1,10 @@
-using Beauo.Components.Settings;
-using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
 public sealed class ValidationAlertTests
 {
     [TestMethod]
-    [DataRow("Input")]
+    [DataRow("TextInput")]
     [DataRow("Checkbox")]
     [DataRow("Switch")]
     [DataRow("Select")]
@@ -32,8 +27,8 @@ public sealed class ValidationAlertTests
         };
         IRenderedComponent<IComponent> component = kind switch
         {
-            "Input" => context.Render<Input>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.ValueExpression, () => model.Name)),
-            "Checkbox" => context.Render<Checkbox>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Accept").Add(x => x.ValueExpression, () => model.Accepted)),
+            "TextInput" => context.Render<TextInput>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.ValueExpression, () => model.Name)),
+            "Checkbox" => context.Render<Checkbox>(p => p.AddCascadingValue(editContext).AddChildContent("Accept").Add(x => x.ValueExpression, () => model.Accepted)),
             "Switch" => context.Render<Switch>(p => p.AddCascadingValue(editContext).AddChildContent("Accept").Add(x => x.ValueExpression, () => model.Accepted)),
             "Select" => context.Render<Select<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Name").Add(x => x.Options, new[] { "One" }).Add(x => x.ValueExpression, () => model.Name)),
             "CheckboxGroup" => context.Render<CheckboxGroup<string>>(p => p.AddCascadingValue(editContext).Add(x => x.Label, "Items").Add(x => x.Values, model.Items).Add(x => x.Options, new[] { "One" }).Add(x => x.ValuesExpression, () => model.Items)),

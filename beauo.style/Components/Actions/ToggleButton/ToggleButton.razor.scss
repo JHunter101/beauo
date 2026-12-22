@@ -1,0 +1,41 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+button {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.4);
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+
+    &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
+        padding-block: var(#{tokens.variable("SizeVar", "Size8")});
+    }
+
+    &[aria-pressed="true"] {
+        color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+        background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+    }
+
+    &:hover:not(:disabled):not([aria-pressed="true"]) {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+    ::deep svg {
+        height: 1lh;
+    }
+}

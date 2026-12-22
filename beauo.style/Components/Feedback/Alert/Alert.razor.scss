@@ -1,0 +1,118 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+.alert {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid var(--alert-border);
+    border-left-width: 0.25rem;
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Dark")}));
+    background: var(--alert-background);
+}
+
+    .alert.information {
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "BlueBorder")}));
+        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+    }
+
+    .alert.success {
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "GreenBorder")}));
+        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Green")}));
+    }
+
+    .alert.warning {
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "YellowBorder")}));
+        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Yellow")}));
+    }
+
+    .alert.error {
+        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "RedBorder")}));
+        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Red")}));
+    }
+
+.alert-marker {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+
+    svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .alert-icon-surface {
+        fill: var(--alert-icon);
+    }
+
+    .alert-icon-symbol {
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.alert-body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.alert-title {
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.alert-content {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+.alert-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(var(#{tokens.variable("BgColorVar", "Blue")}), 0.42);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    svg {
+        width: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+}

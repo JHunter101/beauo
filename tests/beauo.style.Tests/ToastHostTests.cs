@@ -1,14 +1,10 @@
-using Beauo.Components.Feedback;
-using Bunit;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Beauo.Style.Tests;
 
 [TestClass]
 public sealed class ToastHostTests
 {
     [TestMethod]
-    public void HostShowsEveryToastNewestFirstAndDismissesSelectedToast()
+    public async Task HostShowsEveryToastNewestFirstAndDismissesSelectedToast()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -25,7 +21,8 @@ public sealed class ToastHostTests
         StringAssert.Contains(items[0].TextContent, "Fourth");
         StringAssert.Contains(items[3].TextContent, "First");
         Assert.IsNotNull(items[0].QuerySelector("[data-toast-progress]"));
-        items[0].QuerySelector("button")!.Click();
+        Assert.IsNotNull(items[0].QuerySelector("button"));
+        await host.InvokeAsync(() => host.FindComponent<ToastItem>().Instance.Dismiss());
         host.WaitForAssertion(() => Assert.AreEqual(3, host.FindAll("[data-toast]").Count));
         Assert.IsFalse(host.Markup.Contains("Fourth"));
     }
@@ -39,12 +36,12 @@ public sealed class ToastHostTests
         ToastService service = context.Services.GetRequiredService<ToastService>();
         IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
         service.Show("Persistent");
-        service.Show("Timed", duration: TimeSpan.FromSeconds(5));
+        service.Show("Timed", ToastSeverity.Error, duration: TimeSpan.FromSeconds(5));
         host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast]").Count));
         Assert.IsNotNull(host.FindAll("[data-toast]")[0].QuerySelector(".alert [data-toast-progress]"));
         Assert.IsNull(host.FindAll("[data-toast]")[1].QuerySelector("[data-toast-progress]"));
-        Assert.IsNotNull(host.Find("[aria-live=polite]"));
-        Assert.IsNotNull(host.Find("[aria-live=assertive]"));
+        Assert.IsNotNull(host.Find("[data-toast] [aria-live=polite]"));
+        Assert.IsNotNull(host.Find("[data-toast] [aria-live=assertive]"));
     }
 
     [TestMethod]
@@ -64,7 +61,7 @@ public sealed class ToastHostTests
     }
 
     [TestMethod]
-    public void ToastsUseMatchingAlertsWithoutDuplicateLiveRegions()
+    public void ToastAlertsAnnounceWithMatchingSeverityWithoutDuplicateLiveRegions()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -76,13 +73,13 @@ public sealed class ToastHostTests
         service.Show("Caution", ToastSeverity.Warning);
         service.Show("Failed", ToastSeverity.Error);
         host.WaitForAssertion(() => Assert.AreEqual(4, host.FindAll("[data-toast] [data-alert]").Count));
-        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.information").Count);
-        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.success").Count);
-        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.warning").Count);
-        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.error").Count);
-        Assert.AreEqual(0, host.FindAll("[data-toast] [aria-live]").Count);
-        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Saved");
-        StringAssert.Contains(host.Find("[aria-live=assertive]").TextContent, "Failed");
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.information[role=status][aria-live=polite]").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.success[role=status][aria-live=polite]").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.warning[role=status][aria-live=polite]").Count);
+        Assert.AreEqual(1, host.FindAll("[data-toast] .alert.error[role=alert][aria-live=assertive]").Count);
+        Assert.AreEqual(0, host.FindAll(".toast-announcement").Count);
+        StringAssert.Contains(host.Find("[data-toast] .alert.success[aria-live=polite]").TextContent, "Saved");
+        StringAssert.Contains(host.Find("[data-toast] .alert.error[aria-live=assertive]").TextContent, "Failed");
     }
 
     [TestMethod]
@@ -95,11 +92,11 @@ public sealed class ToastHostTests
         IRenderedComponent<ToastHost> host = context.Render<ToastHost>();
         Guid first = service.Show("First", ToastSeverity.Information);
         service.Show("Second", ToastSeverity.Information);
-        host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[aria-live=polite] span").Count));
-        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "First");
-        StringAssert.Contains(host.Find("[aria-live=polite]").TextContent, "Second");
+        host.WaitForAssertion(() => Assert.AreEqual(2, host.FindAll("[data-toast] [aria-live=polite]").Count));
+        StringAssert.Contains(host.FindAll("[data-toast] [aria-live=polite]")[0].TextContent, "Second");
+        StringAssert.Contains(host.FindAll("[data-toast] [aria-live=polite]")[1].TextContent, "First");
         service.Dismiss(first);
-        host.WaitForAssertion(() => Assert.AreEqual(1, host.FindAll("[aria-live=polite] span").Count));
-        Assert.IsFalse(host.Find("[aria-live=polite]").TextContent.Contains("First"));
+        host.WaitForAssertion(() => Assert.AreEqual(1, host.FindAll("[data-toast] [aria-live=polite]").Count));
+        Assert.IsFalse(host.Markup.Contains("First"));
     }
 }

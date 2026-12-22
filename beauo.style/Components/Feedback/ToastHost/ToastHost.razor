@@ -1,0 +1,53 @@
+@namespace Beauo.Components.Feedback
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toast-host @PlacementClass" aria-label="Notifications">
+    @foreach (var toast in Visible)
+    {
+        <ToastItem @key="toast.Id" Notification="toast" OnDismiss="Dismiss" />
+    }
+</div>
+
+@code {
+    [Parameter] public ToastPlacement Placement { get; set; } = ToastPlacement.TopRight;
+    [Parameter] public int MaxVisible { get; set; } = 3;
+
+    private bool _disposed;
+
+    private IEnumerable<ToastNotification> Visible => Toasts.Notifications.Reverse();
+
+    private string PlacementClass => Placement switch
+    {
+        ToastPlacement.TopRight => "top right",
+        ToastPlacement.TopLeft => "top left",
+        ToastPlacement.TopCenter => "top center",
+        ToastPlacement.BottomRight => "bottom right",
+        ToastPlacement.BottomLeft => "bottom left",
+        ToastPlacement.BottomCenter => "bottom center",
+        _ => throw new ArgumentOutOfRangeException(nameof(Placement))
+    };
+
+    protected override void OnInitialized() => Toasts.Changed += OnChanged;
+
+    protected override void OnParametersSet()
+    {
+        if (!Enum.IsDefined(Placement))
+            throw new ArgumentOutOfRangeException(nameof(Placement));
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
+            return;
+        StateHasChanged();
+    });
+
+    private void Dismiss(Guid id) => Toasts.Dismiss(id);
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Toasts.Changed -= OnChanged;
+    }
+}
