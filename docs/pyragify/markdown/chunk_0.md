@@ -15688,7 +15688,7 @@ var styles = new CssStyleBuilder()
 
 ### File: beauo.style.fluentvalidation/README.md
 
-Lines: 1-75
+Lines: 1-77
 
 ````markdown
 # Beauo.Style FluentValidation
@@ -15710,7 +15710,7 @@ rules on submit; `OnValidSubmit` runs only after validation succeeds.
 
 <EditForm Model="model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
     <FluentValidationValidator TModel="Profile" Validator="validator" />
-    <ValidationSummary />
+    <ValidationSummary Model="model" />
     <Input Label="Name" @bind-Value="model.Name" />
     <Checkbox Label="Accept terms" @bind-Value="model.Accepted" />
     <button type="submit">Save</button>
@@ -15752,8 +15752,10 @@ rules on submit; `OnValidSubmit` runs only after validation succeeds.
 
 The validator can instead be injected from dependency injection; its lifetime
 must remain valid for the form. `@bind-Value` and `@bind-Values` supply the
-expressions identifying fields. Messages are shown next to Beauo controls and
-can also be displayed with Blazor's `ValidationSummary`.
+expressions identifying fields. Field messages appear in an alert below each
+Beauo control or fieldset. Use `ValidationSummary Model="model"` for model-level
+errors without repeating the field messages; an unfiltered `ValidationSummary`
+shows all messages, including those already displayed by the controls.
 
 When using `OnSubmit` instead of `OnValidSubmit`, call and await
 `editContext.ValidateAsync()` yourself. Check `IsValidationPending()` to
@@ -15773,7 +15775,7 @@ binding and other Blazor validators. FluentValidation is not a dependency of
 
 ### File: beauo.style/README.md
 
-Lines: 1-364
+Lines: 1-426
 
 ````markdown
 # Beauo.Style
@@ -15787,6 +15789,32 @@ dotnet add package beauo.style
 ```
 
 The `beauo.style` package depends on `beauo` for framework-independent collections, primitives, and services.
+
+Base chromatic and grey background tokens use pale Google Sheets-style light 3
+shades with dark text accents. Colored shapes and alerts use matching light 2
+border shades; foreground color tokens remain independent for text and controls.
+Explicit light and dark background variants remain available separately.
+
+Buttons expose `IsLoading` for pending actions. A loading button stays labeled,
+shows a progress indicator, reports `aria-busy`, and cannot be activated. The
+indicator remains stationary when reduced motion is requested. Additional HTML
+attributes, such as `aria-describedby`, are applied to the primary button.
+Set `IsDestructive="true"` for destructive actions; both halves of a split
+button use the destructive appearance. `Type` still controls the HTML button type.
+
+## SVG icons
+
+Use named bundled icons without hard-coding their asset paths, or supply your
+own SVG path as `Source`:
+
+```razor
+@using Beauo.Components
+
+<SvgIcon Source="@SvgIcon.Check" Alt="Task complete" />
+```
+
+Use an empty `Alt` when the icon is decorative. Bundled icon paths are relative
+to the application base and are supplied by the `beauo.style` package.
 
 ## Form controls
 
@@ -15802,6 +15830,13 @@ labels remain supported on `Input` and `Checkbox`.
 <Checkbox Label="Email updates" @bind-Value="emailUpdates" />
 <Select Label="Theme" @bind-Value="theme" Options="themes" />
 ```
+
+For nested selections, derive a parent checkbox's `Value` from whether all
+children are selected and set `IsIndeterminate` when only some are selected.
+Handle `ValueChanged` to select or clear the children. `IsIndeterminate` is a
+presentation state, separate from the boolean value; the caller must update it
+when the selection changes. The native mixed state requires interactive rendering.
+The Checkbox documentation includes a complete nested example.
 
 `RadioGroup` and `CheckboxGroup` accept ordered `IEnumerable<T>` options;
 checkbox selections remain a `HashSet<T>` and retain their comparer. Use
@@ -15921,7 +15956,7 @@ with the description:
 @using Beauo.Components.Feedback
 
 <Tooltip Text="Changes are saved automatically." Context="tooltipId">
-    <button type="button" aria-describedby="@tooltipId">Save information</button>
+    <Button Text="Save information" aria-describedby="@tooltipId" />
 </Tooltip>
 ```
 
@@ -15941,13 +15976,13 @@ Provide `AdditionalActions` to add a dropdown alongside the primary button:
 ```razor
 <Button Text="Save" OnClick="Save" AdditionalActionsLabel="More save actions">
     <AdditionalActions>
-        <button type="button" @onclick="SaveCopy">Save a copy</button>
-        <button type="button" @onclick="SaveDraft">Save as draft</button>
+        <Button Text="Save a copy" OnClick="SaveCopy" />
+        <Button Text="Save as draft" OnClick="SaveDraft" />
     </AdditionalActions>
 </Button>
 ```
 
-Use native `button type="button"` elements for the additional actions. Their
+Use `Button` components or native `button type="button"` elements for the additional actions. Their
 click handlers run independently of the primary action. The list closes when
 an action is selected, when clicking outside it, or when pressing Escape.
 `AdditionalActionsLabel` supplies the accessible name of the toggle and list;
@@ -16073,7 +16108,7 @@ Render one host in your application's interactive layout:
 @using Beauo.Components.Feedback
 
 @Body
-<ToastHost Placement="ToastPlacement.TopRight" MaxVisible="3" />
+<ToastHost Placement="ToastPlacement.TopRight" />
 ```
 
 For Blazor Web Apps, the host and components calling the service must share an
@@ -16099,16 +16134,45 @@ Inject `ToastService` in an interactive component and show a message:
 
 `Show` returns an ID that can be passed to `Dismiss`; `Clear` removes all
 notifications. Omitting the duration keeps a toast visible until dismissed.
-Timed toasts show a remaining-time bar and pause while hovered or focused.
-The host displays up to `MaxVisible` notifications and queues the rest in
-arrival order. The newest visible toast is nearest the selected top or bottom
-edge. Placement supports top or bottom, left, center or right. Every toast
-has a close button and also supports horizontal touch or pen swipes.
-Use persistent messages for important information users may need more time
-to read. Toasts are not a replacement for inline validation or error messages.
+Timed toasts show a remaining-time bar matching the alert border color and pause
+while hovered or focused. The host displays every notification as the
+corresponding alert type, with the newest nearest the selected top or bottom
+edge. The host scrolls vertically when needed. `MaxVisible` remains available for compatibility but no longer limits
+notifications. Placement supports top or bottom, left, center or right. Every
+toast has a close button and also supports horizontal touch or pen swipes.
+Toasts follow and tilt with a drag; a short or cancelled swipe returns the toast
+and a completed swipe dismisses it. The timer pauses during a drag. Reduced-motion
+preferences remove the tilt and return animation. Use persistent messages for
+important information users may need more time to read. Toasts are not a
+replacement for inline validation or error messages.
 
 The `Web.Client` demo includes a `/feedback-demo` page with persistent and
 timed notification examples.
+
+### Reusable swipe gestures
+
+The `./_content/beauo.style/swipe.js` JavaScript module exports `attachSwipe`
+for other touch or pen interactions. Pass an element and a callback receiving
+`left`, `right`, `up`, or `down`; call `dispose()` when the element is removed:
+
+```javascript
+const { attachSwipe } = await import("./_content/beauo.style/swipe.js");
+const swipe = attachSwipe(element, direction => performAction(direction), {
+    axis: "horizontal", // or "vertical"
+    threshold: 80,
+    onMove: ({ x, y }) => updateDrag(x, y),
+    onEnd: ({ completed }) => finishDrag(completed)
+});
+// Later: swipe.dispose();
+```
+
+The default horizontal gesture requires 80 pixels and movement 1.5 times greater
+than the vertical movement. `axis`, `threshold`, `dominance`, `ignoreSelector`,
+`onStart`, `onMove`, and `onEnd` can be supplied as options. Interactive elements
+are ignored by default; mouse input is not interpreted as a swipe. Set an
+appropriate CSS `touch-action` on the element (for example `pan-y` for horizontal
+swipes) to preserve scrolling on the other axis. Provide an accessible button or
+other non-gesture alternative for the same action.
 
 ## Action history
 
@@ -16191,6 +16255,124 @@ disconnects all sources. This history is separate from the store's existing
 snapshot log and is not saved with it.
 
 ````
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d6175746f2d64656d6f2d636f64652e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-auto-demo-code.md
+
+Lines: 1-108
+
+```markdown
+# Auto-generated Demo Code Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Make every component demo show code derived from the Razor markup that actually renders it, without hand-maintained duplicate code strings.
+
+**Architecture:** Embed component-detail Razor pages as assembly resources and resolve each `ComponentExample`'s source by its existing literal ID. Extract and normalize its inner markup for `CodeBlock`. Keep the existing demo rendering and page structure; leave the legacy `Code` parameter optional for source compatibility, but do not use it to render snippets.
+
+**Tech Stack:** .NET 11 Blazor WebAssembly, Razor, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-auto-demo-code-design.md`
+
+## Global Constraints
+
+- The client project remains Blazor WebAssembly.
+- Keep existing Razor authoring and demo behavior.
+- Generated markup comes from source inside the matching `ComponentExample`.
+- The legacy `Code` parameter remains optional for source compatibility but does not control displayed snippets.
+- Do not add a new runtime or test dependency.
+
+## Review Focus
+
+- Example IDs that are missing, dynamic, or duplicated must produce an explicit diagnostic rather than blank code; test missing and duplicate IDs.
+- Attribute values containing `>` and nested child markup must not truncate extraction; test both in one sample.
+- Tabs/newlines and common indentation must normalize without altering markup content; assert the exact extracted string.
+- Embedded resources must be available to the WebAssembly client and bUnit; render real component-demo routes and assert generated code is present.
+- Stateful examples with bindings must display the exact source markup rather than their old handwritten snippet; verify a bound example.
+
+---
+
+### Task 1: Resolve and extract example markup from Razor source
+
+**Files:**
+- Create: `Web.Client\Components\Documentation\ComponentExampleSource.cs`
+- Create: `Web.Client\AssemblyInfo.cs`
+- Modify: `Web.Client\Web.Client.csproj`
+- Test: `tests\beauo.style.Tests\ComponentExampleSourceTests.cs`
+
+**Interfaces:**
+- Produces: `ComponentExampleSource.GetMarkup(string id) -> string`, which returns normalized inner markup for exactly one matching literal example ID and throws a descriptive `InvalidOperationException` if the match is absent or ambiguous.
+
+- [ ] **Step 1: Add failing extraction tests**
+
+Add tests for extracting an example body with nested tags, an attribute value containing `>`, and common indentation; add missing-ID and duplicate-ID assertions for the source parser.
+
+- [ ] **Step 2: Run the focused tests and verify they fail**
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --filter FullyQualifiedName~ComponentExampleSource`
+Expected: FAIL because the source extractor is not implemented.
+
+- [ ] **Step 3: Implement source inclusion and extraction**
+
+Include `Pages\ComponentDetails\**\*.razor` as embedded resources. Implement the lookup/parser in `ComponentExampleSource.cs`; match literal IDs, find the corresponding component boundary, and return whitespace-normalized inner markup. Fail explicitly on no or multiple matches.
+
+- [ ] **Step 4: Run the focused tests**
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --filter FullyQualifiedName~ComponentExampleSource`
+Expected: PASS.
+
+### Task 2: Make generated markup the default for all demos
+
+**Files:**
+- Modify: `Web.Client\Components\Documentation\ComponentExample.razor`
+- Test: `tests\beauo.style.Tests\ComponentExampleRenderingTests.cs`
+
+**Interfaces:**
+- Consumes: `ComponentExampleSource.GetMarkup(string id) -> string` from Task 1.
+- Produces: `ComponentExample` renders extracted markup in its existing code disclosure; its legacy `Code` parameter is optional and does not override the generated snippet.
+
+- [ ] **Step 1: Add failing component-rendering tests**
+
+Render the Shape and Accordion documentation routes. Assert the displayed code includes their actual child markup and excludes the Accordion page's old manually supplied `@code` snippet.
+
+- [ ] **Step 2: Run the focused tests and verify they fail**
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --filter FullyQualifiedName~GeneratedComponentExampleCode`
+Expected: FAIL because `ComponentExample` still displays its `Code` parameter.
+
+- [ ] **Step 3: Integrate generated code and migrate the demo pages**
+
+Have `ComponentExample` retrieve and display code using its `Id`, regardless of a legacy `Code` value. Keep the existing `Code` parameter optional so current pages remain source-compatible; new demo pages need not supply it. Preserve each live demo fragment, interaction, title, and description.
+
+- [ ] **Step 4: Run the focused component-rendering tests**
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj --filter FullyQualifiedName~GeneratedComponentExampleCode`
+Expected: PASS for both real routes, with generated snippets matching their live markup.
+
+### Task 3: Verify component-demo coverage and client build
+
+**Files:**
+- Test: `tests\beauo.style.Tests\DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes: generated snippet behavior from Task 2.
+
+- [ ] **Step 1: Add a catalog-wide snippet assertion**
+
+Extend the existing component-route rendering test to assert every catalog page exposes at least one non-empty generated snippet.
+
+- [ ] **Step 2: Run the documentation test project**
+
+Run: `dotnet test tests\beauo.style.Tests\beauo.style.Tests.csproj`
+Expected: PASS, including all component routes and their code disclosures.
+
+- [ ] **Step 3: Build the WebAssembly client**
+
+Run: `dotnet build Web.Client\Web.Client.csproj`
+Expected: Build succeeds with embedded page resources and no compilation errors.
+
+```
 
 <a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d636f6d706f6e656e742d7265666572656e63652d6e617669676174696f6e2e6d64"></a>
 
@@ -16399,6 +16581,160 @@ Lines: 1-197
 
 ```
 
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d6469616c6f672d617474656e74696f6e2d7072696f726974792e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-dialog-attention-priority.md
+
+Lines: 1-52
+
+```markdown
+# Dialog Attention Priority Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add an opt-in attention-priority mode to `Dialog` that uses the alert-dialog role and omits the close icon.
+
+**Architecture:** Keep `Dialog` as the flexible component and add a boolean parameter defaulting to false. Bind both semantic role and close-icon rendering to that parameter; leave the specialized `AlertDialog` and all existing close-state handling unchanged.
+
+**Tech Stack:** .NET 11, Blazor, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-dialog-attention-priority-design.md`
+
+## Global Constraints
+
+- Preserve existing default dialog behavior and its close callbacks.
+- Keep Escape/native-close behavior unchanged.
+- Do not alter the specialized `AlertDialog`.
+
+## Review Focus
+
+- Default priority must remain false, keeping `role="dialog"` and the close icon; the existing test verifies the close interaction.
+- Attention priority must produce `role="alertdialog"` and no close-icon button; the new focused test verifies both outputs.
+
+---
+
+### Task 1: Add Dialog attention-priority mode
+
+**Files:**
+- Modify: `beauo.style/Components/Feedback/Dialog.razor`
+- Test: `tests/beauo.style.Tests/DialogTests.cs`
+
+**Interfaces:**
+- Consumes: Existing `Dialog` parameters and markup.
+- Produces: `[Parameter] public bool PriorityOfAttention { get; set; }`, default `false`.
+
+- [x] **Step 1: Add the regression test**
+
+Add `DialogPriorityOfAttentionUsesAlertDialogRoleAndOmitsCloseButton` to `DialogTests`. Render `Dialog` with `PriorityOfAttention = true`; assert the `<dialog>` role is `alertdialog` and that no `button.dialog-close` is rendered. Also assert the existing default-dialog test still sees `role="dialog"` and the close button.
+
+- [x] **Step 2: Run the focused test and confirm it fails**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DialogTests"`
+Expected: FAIL because `Dialog` does not yet expose `PriorityOfAttention`.
+
+- [x] **Step 3: Implement the parameter in `Dialog.razor`**
+
+Add `PriorityOfAttention` defaulting to `false`; render `role="alertdialog"` when true and `role="dialog"` otherwise; render the existing close button only when false. Do not change close event handlers.
+
+- [x] **Step 4: Run the focused tests**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DialogTests"`
+Expected: PASS for priority mode and existing default dialog behavior.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d666f726d2d6c6162656c2d73706163696e672e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-form-label-spacing.md
+
+Lines: 1-82
+
+```markdown
+# Form Label Spacing Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Make `FormLabel` own the consistent label/control gap and let legend outliers reuse its spacing rule.
+
+**Architecture:** Add one Sass partial with logical inline and block spacing mixins. `FormLabel` applies inline spacing according to whether the control precedes it; field and select rows retain centered flex layout without an additional row gap. Fieldset and button-group legends reuse the partial's block spacing.
+
+**Tech Stack:** Blazor Razor components, isolated Sass, MSTest with bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-form-label-spacing-design.md`
+
+## Global Constraints
+
+- Use the existing medium horizontal gap (`Size12`, equivalent to `GapClass.Medium`).
+- Reversed fields must put the same gap between the control and label.
+- Legends apply the shared gap below the legend.
+- Preserve current visual ordering, alignment, typography, and control behavior.
+- Preserve existing uncommitted workspace changes.
+
+## Review Focus
+
+- Control-before-label spacing must remain on the label's leading inline edge in RTL as well as LTR; test the rendered control-before-label modifier.
+- Normal labels must retain the trailing inline gap; test the default FormLabel class.
+- Removing generic row gaps must preserve centered flex row layout; build the style project and run FormRefactoringTests.
+- Fieldset and button-group legends must use block-end spacing from the shared partial; ensure both Sass files compile in the project build.
+- Existing FormLabel consumers without Field wrappers must still receive the default gap; cover direct FormLabel rendering in the focused test.
+
+---
+
+### Task 1: FormLabel spacing and legend reuse
+
+**Files:**
+- Create: `beauo.style/Components/Forms/_form-label.scss`
+- Create: `beauo.style/Components/Forms/FormLabel.razor.scss`
+- Modify: `beauo.style/Components/Forms/FormLabel.razor`
+- Modify: `beauo.style/Components/Forms/Field.razor`
+- Modify: `beauo.style/Components/Forms/Field.razor.scss`
+- Modify: `beauo.style/Components/Forms/Select.razor`
+- Modify: `beauo.style/Components/Forms/Select.razor.scss`
+- Modify: `beauo.style/Components/Forms/Fieldset.razor.scss`
+- Modify: `beauo.style/Components/Actions/ButtonGroup.razor.scss`
+- Modify: `Web.Client/Pages/ComponentDetails/Forms/FormLabel.razor`
+- Modify: `Web.Client/Pages/ComponentDetails/Forms/FormLabel.razor.scss`
+- Test: `tests/beauo.style.Tests/FormRefactoringTests.cs`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- `FormLabel` gains `[Parameter] public bool ControlBeforeLabel { get; set; }`.
+- `Field` passes `InputFirst` to `FormLabel.ControlBeforeLabel`.
+- Sass partial exposes inline-end, inline-start, and block-end spacing mixins using `Size12`.
+
+- [x] **Step 1: Write a failing orientation test**
+
+Add `FormLabelUsesConsistentGapForEitherControlOrder` to `FormRefactoringTests`. Render a plain `FormLabel`, a checkbox, and an `Input`; assert the plain label and `Input` label have only `form-label`, while the checkbox label has both `form-label` and `form-label--control-before`. Add `FormLabelExamplePlacesLabelAndControlInTheSameRow` to `DocumentationSiteTests` and assert the live example places the associated label and input in its horizontal wrapper.
+
+- [x] **Step 2: Run the focused test and confirm it fails**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter FullyQualifiedName~FormLabelUsesConsistentGapForEitherControlOrder`
+Expected: FAIL because FormLabel does not yet emit the class or accept the control-order parameter.
+
+- [x] **Step 3: Implement FormLabel and field/select row spacing**
+
+Add the `ControlBeforeLabel` parameter and classes to `FormLabel.razor`. In `Field.razor`, pass `InputFirst` through and replace the generic `Row` with a centered `.row.field-row` flex container that has no gap utility. In `Select.razor`, replace its generic `Row` with a centered `.row.select-row` flex container that has no gap utility. Define those row styles in their isolated Sass files. Add `FormLabel.razor.scss` that applies the shared partial's inline-end gap by default and inline-start gap for `form-label--control-before`. Update the FormLabel component page to document the gap behavior and use a horizontal `.form-label-example` layout so the margin is visible.
+
+- [x] **Step 4: Add shared spacing mixins and reuse them for legends**
+
+Create `_form-label.scss` with inline-end, inline-start, and block-end mixins, each using `tokens.variable("SizeVar", "Size12")`. Include the block-end mixin in the nested fieldset legend styles and the button-group legend styles, replacing their independent bottom-spacing rule.
+
+- [x] **Step 5: Run focused test and project build**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter FullyQualifiedName~FormLabelUsesConsistentGapForEitherControlOrder`
+Expected: PASS.
+Run: `dotnet build beauo.style/beauo.style.csproj`
+Expected: PASS with Sass styles compiled successfully.
+
+- [x] **Step 6: Run related form regression tests**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter FullyQualifiedName~FormRefactoringTests`
+Expected: PASS, including checkbox ordering and select label association coverage. Also run `ValidationAlertTests` and `FormLabelExamplePlacesLabelAndControlInTheSameRow` to verify the retained `.row` hook and the visible horizontal gap example.
+
+Final verification: the focused form, validation, and documentation tests passed (21/21); the rebuilt full style suite passed (213/213).
+
+```
+
 <a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d6d756c746973656c6563742e6d64"></a>
 
 ### File: docs/superpowers/plans/2026-12-19-multiselect.md
@@ -16470,6 +16806,181 @@ Expected: all tests pass.
 
 Run: `dotnet build Web.Client\Web.Client.csproj --no-restore`
 Expected: build succeeds.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d726573697a61626c652d68616e646c652d6d696e696d616c2e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-resizable-handle-minimal.md
+
+Lines: 1-57
+
+```markdown
+# Resizable Handle Minimalist Treatment Implementation Plan
+
+> **For agentic workers:** Follow the plan task-by-task in the current session.
+
+**Goal:** Make the resizable-panel divider match Beauo's flat, minimalist component styling.
+
+**Architecture:** Keep the existing handle markup, hit area, and interaction behavior. Simplify only the pseudo-element styling in the handle SCSS to a subtle divider that strengthens on hover and keyboard focus.
+
+**Tech Stack:** .NET 11, Blazor, SCSS, Design Tokens.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-resizable-handle-minimal-design.md`
+
+## Global Constraints
+
+- Keep the 24px handle hit area and all existing ARIA, pointer, and keyboard behavior.
+- Limit production changes to `beauo.style/Components/Layout/ResizableHandle.razor.scss`; add only the focused stylesheet regression test.
+- Use existing `GreyLight` and `Blue` foreground tokens; do not introduce a grip, icon, or animation.
+
+## Review Focus
+
+- Horizontal and vertical handles must both center their divider and show the stronger state on hover/focus.
+- Keyboard focus must retain its visible outline.
+- The 24px target and component behavior must remain unchanged.
+
+---
+
+### Task 1: Refine resizable handle appearance
+
+**Files:**
+- Test: `tests/beauo.style.Tests/resizable-handle-style.test.mjs`
+- Modify: `beauo.style/Components/Layout/ResizableHandle.razor.scss`
+
+**Interfaces:**
+- Consumes: Existing `.resizable-handle` classes `vertical` and `horizontal` and existing `GreyLight` and `Blue` foreground tokens.
+- Produces: A quiet 1px separator at rest, slightly stronger in blue on hover or keyboard focus; existing handle semantics and 24px hit area remain untouched.
+
+- [x] **Step 1: Write a failing stylesheet contract test**
+
+Assert that the source has a 24px hit area, no decorative `::after` grip, centered 1px divider rules for both orientations, a blue 2px hover/focus state, and the existing focus outline.
+
+- [x] **Step 2: Run the test to verify it fails**
+
+Run: `node --test tests/beauo.style.Tests/resizable-handle-style.test.mjs`
+Expected: FAIL because the current stylesheet still contains the grip and lacks the specified minimal divider states.
+
+- [x] **Step 3: Replace the bordered grip with a single quiet divider**
+
+Remove the `::after` grip styling. Center the `::before` divider across the 24px handle area, use the `GreyLight` foreground token at rest, and strengthen it to 2px in the `Blue` foreground token on `:hover` and `:focus-visible`. Keep horizontal and vertical variants oriented correctly and retain the current focus outline.
+
+- [x] **Step 4: Run the stylesheet test and build the style project**
+
+Run: `node --test tests/beauo.style.Tests/resizable-handle-style.test.mjs` and `dotnet build beauo.style/beauo.style.csproj`
+Expected: The test passes and the build succeeds with SCSS compilation complete.
+
+- [x] **Step 5: Review generated CSS and the diff**
+
+Confirm generated handle styles contain only the centered divider treatment, both directions, the hover/focus state, and the unchanged focus outline. Confirm no component markup, interaction, or unrelated files changed.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d31392d7371756172652d6465636f7261746976652d636f726e6572732e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-19-square-decorative-corners.md
+
+Lines: 1-63
+
+```markdown
+# Square Decorative Corners Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Make decorative component and documentation corners rectangular while preserving intentional circular/pill controls.
+
+**Architecture:** Edit existing SCSS sources only and let the Sass build regenerate scoped CSS. Apply the same square-corner direction to the component library and the documentation site.
+
+**Tech Stack:** SCSS, Blazor scoped CSS, .NET build and MSTest.
+
+**Spec:** `docs/superpowers/specs/2026-12-19-square-decorative-corners-design.md`
+
+## Global Constraints
+
+- Preserve intentional circular/pill geometry for switches, progress indicators, and button spinners.
+- Preserve interaction, spacing, focus states, and existing colors.
+- Do not use a blanket CSS override.
+
+## Review Focus
+
+- Circular controls remain circular: confirm the switch, progress, and spinner CSS keeps its existing pill/50% radii.
+- Every decorative rounded surface is squared: search updated SCSS sources and inspect regenerated scoped CSS after build.
+- Both light/dark documentation styles and component styles continue to compile: build the affected projects and run the style test project.
+
+---
+
+### Task 1: Square component-library surfaces
+
+**Files:**
+- Modify: `beauo.style/Components/Actions/Button.razor.scss`
+- Modify: `beauo.style/Components/Actions/Link.razor.scss`
+- Modify: `beauo.style/Components/Actions/ToggleButton.razor.scss`
+- Modify: `beauo.style/Components/Feedback/ActionLog.razor.scss`
+- Modify: `beauo.style/Components/Feedback/Alert.razor.scss`
+- Modify: `beauo.style/Components/Feedback/AlertDialog.razor.scss`
+- Modify: `beauo.style/Components/Feedback/Dialog.razor.scss`
+- Modify: `beauo.style/Components/Feedback/Drawer.razor.scss`
+- Modify: `beauo.style/Components/Feedback/ToastItem.razor.scss`
+- Modify: `beauo.style/Components/Feedback/Tooltip.razor.scss`
+- Modify: `beauo.style/Components/Forms/_control.scss`
+- Modify: `beauo.style/Components/Forms/_select-dropdown.scss`
+- Modify: `beauo.style/Components/Forms/Fieldset.razor.scss`
+- Modify: `beauo.style/Components/Forms/Select.razor.scss`
+- Modify: `beauo.style/Components/Layout/PanelGroup.razor.scss`
+- Modify: `beauo.style/Components/Layout/_panel.scss`
+- Verify: generated scoped CSS and preserved circular-control styles.
+
+- [x] Replace decorative radii with `0`, keeping spinner/circular geometry unchanged.
+- [x] Build `beauo.style/beauo.style.csproj` and inspect generated CSS for squared surfaces and retained round controls.
+
+### Task 2: Square documentation surfaces
+
+**Files:**
+- Modify: `Web.Client/Styles/app.scss`
+- Modify: `Web.Client/Layout/MainLayout.razor.scss`
+- Modify: `Web.Client/Components/Documentation/ComponentExample.razor.scss`
+- Modify: `Web.Client/Components/Documentation/Sidebar.razor.scss`
+- Verify: generated scoped CSS.
+
+- [x] Replace decorative radii with `0` without changing layout or focus styling.
+- [x] Build `Web.Client/Web.Client.csproj` in an alternate output folder and run the style test project.
+
+Validation: the full style suite compiled but had five failures in existing documentation/form tests (four recurring and one varying between runs); the 37 relevant component behavior tests passed. The normal client output was locked by the active Visual Studio debug session.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d6175746f2d64656d6f2d636f64652d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-auto-demo-code-design.md
+
+Lines: 1-25
+
+```markdown
+# Auto-generated demo code design
+
+## Intent
+Make documentation examples easier to maintain: the code shown with each live demo should come from the Razor markup that actually renders it, rather than a separately maintained string.
+
+## Goals
+- Generate snippets for component demos from the source markup inside each `ComponentExample`.
+- Keep the existing Razor authoring model and demo behavior.
+- Do not require demo authors to maintain a separate code snippet.
+
+## Non-goals
+- Redesign the documentation site's visual style or component API.
+- Rebuild every demo around a new shared data model.
+- Change how the demo components behave.
+
+## Constraints
+Blazor renders `RenderFragment` content and does not expose its original Razor source at runtime. The client project is WebAssembly, so source must be made available as part of the build output; runtime-rendered HTML is not a suitable source for API examples.
+
+## Approaches
+1. Embed the documentation page Razor sources and extract the matching `ComponentExample` body by its existing literal `Id` (chosen). This preserves page authoring and keeps displayed code tied to the live markup.
+2. Replace demos with a shared declarative model that generates both rendering and snippets. Rejected because it would require a broad rewrite and constrain arbitrary Razor examples.
+3. Keep hand-written code strings. Rejected because it preserves the duplication the request is intended to remove.
+
+## Design
+Add a source lookup/extraction helper that maps each unique example ID to its inner Razor markup, trims common indentation, and reports a clear error if an example cannot be found. `ComponentExample` displays this generated markup regardless of any legacy `Code` attribute, which remains optional for source compatibility. New examples need no code string; existing examples and their interactions remain unchanged.
 
 ```
 
@@ -16554,6 +17065,70 @@ On narrow screens, preserve the current accessible navigation disclosure and sho
 
 ````
 
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d6469616c6f672d617474656e74696f6e2d7072696f726974792d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-dialog-attention-priority-design.md
+
+Lines: 1-19
+
+```markdown
+# Dialog attention-priority design
+
+## Intent and scope
+Allow the reusable `Dialog` to indicate priority of attention without presenting a close icon. The default dialog remains unchanged, and the specialized `AlertDialog` remains unchanged.
+
+## Goals and constraints
+- Add an opt-in `PriorityOfAttention` parameter, defaulting to `false`.
+- When enabled, render `role="alertdialog"` and omit the close-icon button.
+- Preserve the existing `role="dialog"`, close button, and close callbacks when disabled.
+- Keep Escape/native-close behavior and the current component API otherwise unchanged.
+- Follow existing Blazor component and MSTest/bUnit patterns.
+
+## Approaches
+- **Only keep the specialized `AlertDialog`:** no implementation needed there, but it does not let callers use flexible `Dialog` content with priority semantics.
+- **Add an opt-in priority mode to `Dialog` (selected):** minimal additive API, with the role and icon changing together; default behavior remains compatible.
+- **Replace or merge `AlertDialog` into `Dialog`:** unnecessary API and behavior churn for this request.
+
+## Builder calls
+Add a boolean `PriorityOfAttention` parameter to `Dialog`; use it to switch the dialog role and conditionally render the close icon. Add bUnit coverage for both priority states and preserve the existing default-dialog close test.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d666f726d2d6c6162656c2d73706163696e672d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-form-label-spacing-design.md
+
+Lines: 1-25
+
+```markdown
+# Form label spacing design
+
+## Intent
+Make the gap between a form label and its control consistent and owned by `FormLabel`, rather than incidental to the surrounding `Row`. Keep the existing medium horizontal gap and make legend spacing use the same underlying spacing rule.
+
+## Goals and non-goals
+- `FormLabel` applies the gap on the correct side for labels before or after their control.
+- Fieldset and button-group legends reuse the spacing partial in the block direction.
+- Preserve current visual ordering, alignment, typography, and control behavior.
+- Field and Select row containers must not add another gap between label and control.
+- Do not redesign form layout or change the shared `Row` component.
+
+## Approaches
+1. Put logical inline spacing on `FormLabel`, expose the reversed-control case to it, and share a small Sass spacing mixin with legend styles. Recommended and selected by default because it gives the label ownership while supporting fieldsets/legends that cannot use `FormLabel` directly.
+2. Keep spacing on `Row` and standardize the row gap. Simpler, but leaves ownership with the generic layout component.
+3. Add separate spacing values to each component. Flexible but duplicates policy and can drift.
+
+## Constraints and implementation calls
+- Use the existing medium row gap as the horizontal standard.
+- Reversed fields (currently checkbox fields) must put the same gap between the input and label.
+- Legends apply the shared gap below the legend; the shared Sass helper should expose direction rather than forcing identical markup or styles.
+- Treat the existing uncommitted workspace changes as user work and preserve them.
+
+## Verification
+Add focused style/component coverage for both `FormLabel` orientations and legend spacing, then build and run the relevant form/style tests.
+
+```
+
 <a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d6d756c746973656c6563742d64657369676e2e6d64"></a>
 
 ### File: docs/superpowers/specs/2026-12-19-multiselect-design.md
@@ -16584,6 +17159,72 @@ A popup combobox, selected-value chips, native `<select multiple>`, max-selectio
 Use the generic `MultiSelect<TValue>` component in `Beauo.Components.Settings` with `Values`, `ValuesChanged`, `Label`, `Options`, `IsDisabled`, `IsOptionDisabled`, `SearchTextSelector`, and `ChildContent`. Render filtered options through the existing `Checkbox` component. Add a `MultiSelect` documentation route and live example demonstrating initial selection, search, update, and reset.
 
 `DataTable` already supports row multiselection through `SelectionMode.Multiple`, `SelectedItems`, and `SelectedItemsChanged`, including select-all. Leave that independent API unchanged: the table selects rows (`TItem`), while `MultiSelect` selects options (`TValue`), and there is no shared UI or state contract that merits a new abstraction.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d726573697a61626c652d68616e646c652d6d696e696d616c2d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-resizable-handle-minimal-design.md
+
+Lines: 1-24
+
+```markdown
+# Resizable handle minimalist treatment
+
+## Intent
+Make the resizable-panel divider feel consistent with Beauo's flat, restrained components while keeping its drag and keyboard affordances clear.
+
+## Goals and constraints
+- Keep the existing 24px handle hit area and all markup, pointer behavior, ARIA, and keyboard behavior.
+- At rest, show only a quiet 1px divider; on hover or keyboard focus, make the divider slightly stronger and use the existing blue foreground token.
+- Keep the existing visible keyboard-focus outline.
+- Limit production changes to the resizable handle's SCSS; no token, component API, or interaction changes.
+- Add a focused test that guards the divider's visual contract.
+
+## Non-goals and anti-goals
+Do not add a visible grip, icon, new animation, or heavier border treatment. Do not reduce the handle's usable target area or obscure its separator role.
+
+## Approaches
+1. A minimal divider that strengthens on hover/focus (selected): removes the decorative grip but retains a clear interaction signal.
+2. A small centered grip over a muted divider: keeps the drag affordance always visible, but preserves more ornament than the surrounding components suggest.
+
+## Decision
+The user asked for a more minimalist fit. As the user was unavailable to choose between the two treatments, proceed with the recommended minimal divider, preserving the existing hit target and focus affordance.
+
+## Builder calls
+Use the existing `GreyLight` and `Blue` foreground tokens. Keep CSS-only changes in `ResizableHandle.razor.scss`.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d7371756172652d6465636f7261746976652d636f726e6572732d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-19-square-decorative-corners-design.md
+
+Lines: 1-22
+
+```markdown
+# Square Decorative Corners
+
+## Intent
+Make components and documentation surfaces rectangular where rounded corners are decorative and visually weaken the design.
+
+## Goals
+- Remove ornamental corner radii from component, form, feedback, layout, and docs styles.
+- Keep intentional circular/pill geometry for functional shapes, including switches, progress indicators, and button spinners.
+- Preserve interaction, spacing, focus states, and existing colors.
+
+## Non-goals
+- Redesign component layouts or alter component behavior.
+- Remove radii that communicate a meaningful circular/pill shape.
+
+## Approaches
+- A global CSS override is quick but also flattens intentional round controls.
+- Update the existing SCSS component sources and retain meaningful circles/pills. This is the chosen approach because it is targeted and flows through the existing Sass build.
+
+## Constraints and builder calls
+- Treat SCSS as the source of truth; let the normal Sass build refresh scoped CSS.
+- Include both the component library and its documentation UI so the visual language stays consistent.
+- Retain 50%/pill shapes used by switches, progress indicators, and button spinners; square all other decorative radii.
 
 ```
 
