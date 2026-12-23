@@ -15172,6 +15172,33 @@ main();
 
 ````
 
+<a id="source-5765622e436c69656e742f777777726f6f742f7468656d652e6a73"></a>
+
+### File: Web.Client/wwwroot/theme.js
+
+Lines: 1-17
+
+```javascript
+window.beauoTheme = {
+    getThemePreference: function () {
+        const stored = localStorage.getItem("beauo-theme");
+        if (stored === "light" || stored === "dark") {
+            return stored;
+        }
+
+        return window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+    },
+    setThemePreference: function (theme) {
+        if (theme === "light" || theme === "dark") {
+            localStorage.setItem("beauo-theme", theme);
+        }
+    }
+};
+
+```
+
 <a id="source-626561756f2e7374796c652f777777726f6f742f616374696f6e2d6c6f672e6a73"></a>
 
 ### File: beauo.style/wwwroot/action-log.js
@@ -15316,22 +15343,35 @@ export function setIndeterminate(input, value) {
 
 ### File: beauo.style/wwwroot/dialog.js
 
-Lines: 1-28
+Lines: 1-41
 
 ```javascript
-export function setOpen(element, open) {
+export function setOpen(element, open, restartTransition = false) {
     if (!element)
         return;
     if (open) {
         if (!element.matches(':modal')) {
             if (element.open)
                 element.close();
+            if (restartTransition) {
+                const transitions = element.getAnimations().filter(animation => animation instanceof CSSTransition);
+                if (transitions.length) {
+                    transitions.forEach(transition => transition.cancel());
+                    // Commit the closed state before applying the opening starting style.
+                    element.getBoundingClientRect();
+                }
+            }
             element.showModal();
         }
     }
     else if (element.open) {
         element.close();
     }
+}
+
+export async function waitForClose(element) {
+    const transitions = element.getAnimations().filter(animation => animation instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(transition => transition.finished));
 }
 
 export function enableBackdropDismiss(element) {
@@ -15577,7 +15617,7 @@ export function attach(list, host, owner, dotnet) {
 
 ### File: beauo.style/wwwroot/toast.js
 
-Lines: 1-102
+Lines: 1-105
 
 ```javascript
 import { attachSwipe } from "./swipe.js";
@@ -15600,6 +15640,8 @@ export function attach(element, dotnet, duration) {
         dismissed = true;
         dotnet.invokeMethodAsync("Dismiss");
     };
+    const closeButton = element.querySelector(".alert-close");
+    if (closeButton) closeButton.addEventListener("click", dismiss);
 
     const renderProgress = () => {
         if (disposed || timer === null) return;
@@ -15675,6 +15717,7 @@ export function attach(element, dotnet, duration) {
             if (timer !== null) clearTimeout(timer);
             if (frame !== null) cancelAnimationFrame(frame);
             swipe.dispose();
+            if (closeButton) closeButton.removeEventListener("click", dismiss);
             element.removeEventListener("mouseenter", enter);
             element.removeEventListener("mouseleave", leave);
             element.removeEventListener("focusin", focusIn);

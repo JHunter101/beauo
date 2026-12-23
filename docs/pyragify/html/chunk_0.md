@@ -238,7 +238,7 @@ Lines: 1-33
     <title>Redirecting to Beauo documentation</title>
     <script>
         (function (location) {
-            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found", "svg-cheat-sheet"];
             var segments = location.pathname.split("/").filter(Boolean);
             var routeIndex = segments.findIndex(function (segment) {
                 return routeRoots.includes(segment);
@@ -260,7 +260,7 @@ Lines: 1-33
     </script>
 </head>
 <body>
-    <p>Redirecting to the requested Beauo documentation page...</p>
+    <Paragraph>Redirecting to the requested Beauo documentation page...</Paragraph>
 </body>
 </html>
 ```
@@ -269,7 +269,7 @@ Lines: 1-33
 
 ### File: Web.Client/wwwroot/index.html
 
-Lines: 1-67
+Lines: 1-68
 
 ```html
 <!DOCTYPE html>
@@ -293,7 +293,7 @@ Lines: 1-67
     </script>
     <script>
         (function (location) {
-            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found"];
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found", "svg-cheat-sheet"];
             var segments = location.pathname.split("/").filter(Boolean);
             var routeIndex = segments.findIndex(function (segment) {
                 return routeRoots.includes(segment);
@@ -336,6 +336,7 @@ Lines: 1-67
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+    <script src="theme.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 </html>
