@@ -4680,15 +4680,16 @@ Lines: 1-8
 
 ### File: Web.Client/Components/Documentation/CodeBlock.razor.scss
 
-Lines: 1-17
+Lines: 1-20
 
 ```text
 .component-example-code {
     margin-top: 0.5rem;
+    min-width: 0;
 }
 
     .component-example-code summary {
-        color: var(--docs-accent);
+        color: rgb(var(--rgb-blue));
         cursor: pointer;
         font-size: 0.925rem;
         font-weight: 600;
@@ -4698,7 +4699,9 @@ Lines: 1-17
 
     .component-example-code pre {
         margin-top: 0.5rem;
+        overflow-wrap: anywhere;
         padding: 2px 4px;
+        white-space: pre-wrap;
     }
 ```
 
@@ -4741,7 +4744,7 @@ Lines: 1-32
 
 ```text
 .component-example {
-    border-top: 1px solid var(--docs-line);
+    border-top: 1px solid rgba(var(--rgb-main-fg), 0.16);
     padding-top: 1.25rem;
     scroll-margin-top: 1.5rem;
 }
@@ -4757,13 +4760,13 @@ Lines: 1-32
     }
 
     .component-example-header p {
-        color: var(--docs-muted);
+        color: rgb(var(--rgb-grey));
         margin: 0.35rem 0 0;
     }
 
 .component-example-demo {
-    background: var(--docs-surface);
-    border: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     display: flex;
     flex-direction: column;
@@ -4778,7 +4781,7 @@ Lines: 1-32
 
 ### File: Web.Client/Components/Documentation/ComponentExamplePageCatalog.cs
 
-Lines: 1-78
+Lines: 1-80
 
 ```text
 using ComponentActions = Web.Client.Pages.ComponentDetails.Actions;
@@ -4810,6 +4813,7 @@ internal static class ComponentExamplePageCatalog
         ["/components/data/data-table"] = typeof(ComponentData.DataTable),
         ["/components/data/data-table-column"] = typeof(ComponentData.DataTableColumn),
         ["/components/documentation/release"] = typeof(ComponentDocumentation.Release),
+        ["/components/documentation/release-notes-timeline"] = typeof(ComponentDocumentation.ReleaseNotesTimeline),
         ["/components/feedback/action-log"] = typeof(ComponentFeedback.ActionLog),
         ["/components/feedback/alert"] = typeof(ComponentFeedback.Alert),
         ["/components/feedback/dialog"] = typeof(ComponentFeedback.Dialog),
@@ -4843,6 +4847,7 @@ internal static class ComponentExamplePageCatalog
         ["/components/layout/timeline"] = typeof(ComponentLayout.Timeline),
         ["/components/layout/timeline-item"] = typeof(ComponentLayout.TimelineItem),
         ["/components/typography/date-time-text"] = typeof(ComponentTypography.DateTimeText),
+        ["/components/typography/description-list"] = typeof(ComponentTypography.DescriptionList),
         ["/components/typography/heading"] = typeof(ComponentTypography.Heading),
         ["/components/typography/inline-list"] = typeof(ComponentTypography.InlineList),
         ["/components/typography/inline-list-item"] = typeof(ComponentTypography.InlineListItem),
@@ -5245,7 +5250,7 @@ Lines: 1-52
     }
 
     .component-family-table caption {
-        color: var(--docs-muted);
+        color: rgb(var(--rgb-grey));
         font-weight: 600;
         padding: 0 0 0.65rem;
         text-align: left;
@@ -5270,7 +5275,7 @@ Lines: 1-52
 
 ### File: Web.Client/Components/Documentation/ComponentNavigation.cs
 
-Lines: 1-125
+Lines: 1-126
 
 ```text
 namespace Web.Client.Components.Documentation;
@@ -5375,6 +5380,7 @@ public static class ComponentNavigation
         new ComponentNavigationGroup("Typography", "/components/typography", new[]
         {
             new ComponentNavigationItem("DateTimeText", "/components/typography/date-time-text", "Use DateTimeText to format DateOnly, DateTime, DateTimeOffset, and TimeOnly values consistently."),
+            new ComponentNavigationItem("DescriptionList", "/components/typography/description-list", "Use DescriptionList to group term and description pairs into semantic rows."),
             new ComponentNavigationItem("Heading", "/components/typography/heading", "Use Heading for semantic section headings, choosing the level from document structure rather than appearance."),
             new ComponentNavigationItem("InlineList", "/components/typography/inline-list", "Use InlineList to render short related values as a semantic list."),
             new ComponentNavigationItem("InlineListItem", "/components/typography/inline-list-item", "Use InlineListItem for each related value inside a parent InlineList."),
@@ -5404,7 +5410,7 @@ public static class ComponentNavigation
 
 ### File: Web.Client/Components/Documentation/ComponentParameterDocumentation.cs
 
-Lines: 1-427
+Lines: 1-440
 
 ```text
 using System.Reflection;
@@ -5447,6 +5453,7 @@ internal static class ComponentParameterDocumentationCatalog
             ["/components/layout/resizable-panel-group"] = ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle"],
             ["/components/layout/tabs"] = ["Tabs", "Tab"],
             ["/components/layout/timeline"] = ["Timeline", "TimelineItem"],
+            ["/components/typography/description-list"] = ["DescriptionList", "DescriptionListItem"],
             ["/components/typography/heading"] = ["Heading", "HeadingScope"],
             ["/components/typography/inline-list"] = ["InlineList", "InlineListItem"]
         };
@@ -5469,6 +5476,7 @@ internal static class ComponentParameterDocumentationCatalog
         {
             [("Button", "AdditionalActions")] = "button-additional-actions",
             [("Button", "Icon")] = "button-variants",
+            [("Button", "IconOnly")] = "button-variants",
             [("Button", "IconLeft")] = "button-variants",
             [("Button", "IsDestructive")] = "button-variants",
             [("Button", "IsDisabled")] = "button-variants",
@@ -5500,6 +5508,9 @@ internal static class ComponentParameterDocumentationCatalog
             [("ToggleButton", "Icon")] = "checkbox-toggle-button-example",
             [("ToggleButton", "IconLeft")] = "checkbox-toggle-button-example",
             [("Tooltip", "TooltipContent")] = "tooltip-rich-content",
+            [("Tooltip", "Pinnable")] = "tooltip-pinnable",
+            [("Tooltip", "Title")] = "tooltip-pinnable",
+            [("Tooltip", "Resize")] = "tooltip-pinnable",
             [("PanelGroup", "AllowMultiple")] = "panel-group-accordion",
             [("DataTable", "Striped")] = "data-table-unstriped",
             [("DataTableColumn", "CellTemplate")] = "data-table-column-example",
@@ -5509,6 +5520,9 @@ internal static class ComponentParameterDocumentationCatalog
             [("DataTableColumn", "Searchable")] = "data-table-team",
             [("DataTableColumn", "Sortable")] = "data-table-column-example",
             [("DataTableColumn", "SortSelector")] = "data-table-column-example",
+            [("DescriptionList", "ChildContent")] = "description-list-composition",
+            [("DescriptionListItem", "Term")] = "description-list-composition",
+            [("DescriptionListItem", "Description")] = "description-list-composition",
             [("Heading", "Level")] = "heading-scopes",
             [("HeadingScope", "Level")] = "heading-scopes",
             [("HeadingScope", "ChildContent")] = "heading-scopes"
@@ -5541,6 +5555,7 @@ internal static class ComponentParameterDocumentationCatalog
             ["ControlBeforeLabel"] = "Places the form control before its label.",
             ["Culture"] = "Sets the culture used to format the value; defaults to the current culture.",
             ["Date"] = "Sets the date displayed by the component.",
+            ["Description"] = "Provides the rendered description content for the row.",
             ["Direction"] = "Sets the direction in which content or panels are arranged.",
             ["Dismissible"] = "Allows the user to dismiss the component.",
             ["Duration"] = "Sets how long the animation or notification remains active.",
@@ -5559,6 +5574,7 @@ internal static class ComponentParameterDocumentationCatalog
             ["HideExiting"] = "Hides pages after their exit transition begins.",
             ["Href"] = "Sets the destination URL for the link.",
             ["Icon"] = "Provides the icon rendered with the component.",
+            ["IconOnly"] = "Shows only the icon while keeping Text as the accessible name.",
             ["IconLeft"] = "Places the icon before the component's text.",
             ["IconRight"] = "Places the icon after the component's text.",
             ["Id"] = "Sets the rendered element's id.",
@@ -5599,9 +5615,11 @@ internal static class ComponentParameterDocumentationCatalog
             ["Options"] = "Provides the choices available to the user.",
             ["Overview"] = "Provides the release overview text.",
             ["Patch"] = "Sets the patch version number shown in the release version.",
+            ["Pinnable"] = "Enables pinning and moving interactive tooltip content.",
             ["Placement"] = "Sets where the component is placed relative to its trigger or container.",
             ["Property"] = "Selects the data property used by the component.",
             ["Rel"] = "Sets the relationship attribute for the link.",
+            ["Resize"] = "Sets the permitted resize direction while the tooltip is pinned.",
             ["Reverse"] = "Reverses the order of the content.",
             ["Searchable"] = "Allows the user to search the available options.",
             ["SearchLabel"] = "Sets the accessible label for the search input.",
@@ -5625,6 +5643,7 @@ internal static class ComponentParameterDocumentationCatalog
             ["Stagger"] = "Sets the delay between sequential animation items.",
             ["Striped"] = "Controls alternating row backgrounds, which are enabled by default.",
             ["Subtitle"] = "Provides supporting text beneath the title.",
+            ["Term"] = "Provides the rendered term content for the row.",
             ["Tags"] = "Provides the tags associated with the item.",
             ["Target"] = "Sets the browsing context used for the link.",
             ["Text"] = "Sets the text displayed by the component.",
@@ -5981,7 +6000,7 @@ Lines: 1-27
 }
 
 .docs-page-header {
-    border-bottom: 1px solid var(--docs-line);
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
 }
@@ -5994,7 +6013,7 @@ Lines: 1-27
     }
 
     .docs-page-header p {
-        color: var(--docs-muted);
+        color: rgb(var(--rgb-grey));
         font-size: 1.1rem;
         margin: 1rem 0 0;
     }
@@ -6009,7 +6028,7 @@ Lines: 1-27
 
 ### File: Web.Client/Components/Documentation/Sidebar.razor
 
-Lines: 1-34
+Lines: 1-35
 
 ```text
 <div class="docs-navigation">
@@ -6019,6 +6038,7 @@ Lines: 1-34
 			<NavLink href="./" Match="NavLinkMatch.All">Overview</NavLink>
 			<NavLink href="getting-started">Getting started</NavLink>
 			<NavLink href="svg-cheat-sheet">SVG icon cheat sheet</NavLink>
+			<NavLink href="css-cheat-sheet">CSS token cheat sheet</NavLink>
 		</div>
 		@foreach (var group in ComponentNavigation.Groups)
 		{
@@ -6065,8 +6085,8 @@ Lines: 1-99
     padding: 0.75rem 0.75rem 1rem;
     position: sticky;
     top: var(--docs-header-height);
-    background: var(--docs-surface);
-    border-right: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border-right: 1px solid rgba(var(--rgb-main-fg), 0.16);
 }
 
     .docs-navigation-toggle {
@@ -6086,7 +6106,7 @@ Lines: 1-99
 }
 
 .docs-nav-heading {
-    color: var(--docs-muted);
+    color: rgb(var(--rgb-grey));
     font-size: 0.8rem;
     font-weight: 650;
     margin: 0 0 0.35rem 0.75rem;
@@ -6100,7 +6120,7 @@ Lines: 1-99
 
 .docs-navigation ::deep a {
     border-radius: 0;
-    color: var(--docs-ink);
+    color: rgb(var(--rgb-main-fg));
     display: block;
     font-size: 0.925rem;
     padding: 0.3rem 0.65rem;
@@ -6108,19 +6128,19 @@ Lines: 1-99
 }
 
     .docs-navigation ::deep a:hover {
-        background: var(--docs-hover);
+        background: rgba(var(--rgb-main-fg), 0.08);
     }
 
     .docs-navigation ::deep a.active {
-        background: var(--docs-hover);
-        color: var(--docs-accent);
+        background: rgba(var(--rgb-main-fg), 0.08);
+        color: rgb(var(--rgb-blue));
         font-weight: 650;
     }
 
 @media (max-width: 760px) {
     .docs-navigation {
-        background: var(--docs-paper);
-        border-bottom: 1px solid var(--docs-line);
+        background: rgb(var(--rgb-main-bg));
+        border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
         border-right: 0;
         grid-column: 1;
         grid-row: 2;
@@ -6161,7 +6181,7 @@ Lines: 1-99
 
 ### File: Web.Client/Layout/MainLayout.razor
 
-Lines: 1-94
+Lines: 1-87
 
 ```text
 @inherits LayoutComponentBase
@@ -6177,18 +6197,12 @@ Lines: 1-94
         </a>
         <span class="docs-header-label">Documentation</span>
         <div class="docs-header-actions">
-            <Dropdown ContainerClass="docs-release-dropdown" TriggerLabel="Release information"
-                      TriggerClass="docs-header-icon" PanelClass="docs-header-menu docs-release-menu"
-                      PanelRole="dialog" PanelLabel="Release information" BackdropLabel="Close release information"
-                      @bind-IsOpen="_releaseInfoOpen">
-                <TriggerContent>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                        <path d="M3 3v5h5M12 7v5l3 2" />
-                    </svg>
-                </TriggerContent>
-                <ChildContent><a class="docs-release-link" href="releases">Release history</a></ChildContent>
-            </Dropdown>
+            <a class="docs-release-link" href="releases" aria-label="Release history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5M12 7v5l3 2" />
+                </svg>
+            </a>
             <Dropdown ContainerClass="docs-settings-dropdown" TriggerLabel="Settings"
                       TriggerClass="docs-header-icon" PanelClass="docs-header-menu docs-settings-menu"
                       PanelRole="dialog" PanelLabel="Settings" BackdropLabel="Close settings"
@@ -6214,7 +6228,6 @@ Lines: 1-94
 
 @code {
     private bool _darkTheme;
-    private bool _releaseInfoOpen;
     private bool _settingsOpen;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -6265,7 +6278,7 @@ Lines: 1-94
 
 ### File: Web.Client/Layout/MainLayout.razor.scss
 
-Lines: 1-162
+Lines: 1-175
 
 ```text
 .docs-layout {
@@ -6274,15 +6287,15 @@ Lines: 1-162
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     min-height: 100vh;
-    background: var(--docs-paper);
-    color: var(--docs-ink);
+    background: rgb(var(--rgb-main-bg));
+    color: rgb(var(--rgb-main-fg));
 }
 
 .docs-header {
     align-items: center;
     align-self: start;
-    background: var(--docs-surface);
-    border-bottom: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
     box-sizing: border-box;
     display: flex;
     gap: 0.75rem;
@@ -6297,7 +6310,7 @@ Lines: 1-162
 
 .docs-brand {
     align-items: center;
-    color: var(--docs-ink);
+    color: rgb(var(--rgb-main-fg));
     display: inline-flex;
     font-size: 1.35rem;
     font-weight: 750;
@@ -6314,8 +6327,8 @@ Lines: 1-162
 }
 
 .docs-header-label {
-    border-left: 1px solid var(--docs-line);
-    color: var(--docs-muted);
+    border-left: 1px solid rgba(var(--rgb-main-fg), 0.16);
+    color: rgb(var(--rgb-grey));
     font-size: 0.875rem;
     padding-left: 0.75rem;
 }
@@ -6331,7 +6344,7 @@ Lines: 1-162
     align-items: center;
     background: transparent;
     border: 1px solid transparent;
-    color: var(--docs-ink);
+    color: rgb(var(--rgb-main-fg));
     cursor: pointer;
     display: inline-flex;
     height: 2.75rem;
@@ -6345,12 +6358,12 @@ Lines: 1-162
 
 .docs-header-actions ::deep .docs-header-icon:hover,
 .docs-header-actions ::deep .docs-header-icon[aria-expanded="true"] {
-    background: var(--docs-hover);
-    border-color: var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.08);
+    border-color: rgba(var(--rgb-main-fg), 0.16);
 }
 
 .docs-header-actions ::deep .docs-header-icon:focus-visible {
-    outline: 2px solid var(--docs-accent);
+    outline: 2px solid rgb(var(--rgb-blue));
     outline-offset: 2px;
 }
 
@@ -6360,8 +6373,8 @@ Lines: 1-162
 }
 
 .docs-header-actions ::deep .docs-header-menu {
-    background: var(--docs-surface);
-    border: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     left: auto;
     min-width: 10rem;
     max-width: 90vw;
@@ -6371,17 +6384,30 @@ Lines: 1-162
     width: auto;
 }
 
-.docs-header-actions ::deep .docs-release-link {
-    color: var(--docs-ink);
-    display: block;
-    padding: 0.5rem 0.75rem;
+.docs-header-actions .docs-release-link {
+    align-items: center;
+    border: 1px solid transparent;
+    color: rgb(var(--rgb-main-fg));
+    display: inline-flex;
+    height: 2.75rem;
+    justify-content: center;
     text-decoration: none;
+    width: 2.75rem;
 }
 
-.docs-header-actions ::deep .docs-release-link:hover,
-.docs-header-actions ::deep .docs-release-link:focus-visible {
-    background: var(--docs-hover);
-    outline: none;
+.docs-header-actions .docs-release-link svg {
+    height: 1.25rem;
+    width: 1.25rem;
+}
+
+.docs-header-actions .docs-release-link:hover {
+    background: rgba(var(--rgb-main-fg), 0.08);
+    border-color: rgba(var(--rgb-main-fg), 0.16);
+}
+
+.docs-header-actions .docs-release-link:focus-visible {
+    outline: 2px solid rgb(var(--rgb-blue));
+    outline-offset: 2px;
 }
 
 .docs-main {
@@ -6392,9 +6418,9 @@ Lines: 1-162
 }
 
 .skip-link {
-    background: var(--docs-ink);
+    background: rgb(var(--rgb-main-fg));
     border-radius: 0;
-    color: var(--docs-paper);
+    color: rgb(var(--rgb-main-bg));
     left: 1rem;
     padding: 0.65rem 0.9rem;
     position: fixed;
@@ -6436,7 +6462,7 @@ Lines: 1-162
 
 ### File: Web.Client/Pages/ComponentDetails/Actions/Button.razor
 
-Lines: 1-60
+Lines: 1-65
 
 ```text
 <DocumentationPage Title="Button"
@@ -6461,6 +6487,11 @@ Lines: 1-60
 			<Button Text="Continue" OnClick="RecordButtonClick">
 				<Icon>
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
+				</Icon>
+			</Button>
+			<Button Text="Search" IconOnly="true" OnClick="RecordButtonClick">
+				<Icon>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
 				</Icon>
 			</Button>
 		</Row>
@@ -6677,7 +6708,7 @@ Lines: 1-14
 
 ### File: Web.Client/Pages/ComponentDetails/Data/DataTable.razor
 
-Lines: 1-80
+Lines: 1-85
 
 ```text
 @using Beauo.Components.Data
@@ -6736,7 +6767,12 @@ Lines: 1-80
 				</DataTableColumn>
 			</ChildContent>
 		</DataTable>
-		<Paragraph>Selected: @_selected.Count</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected rows</Term>
+				<Description>@_selected.Count</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 		<Button Text="Clear selection" OnClick="ClearSelection" />
 	</ComponentExample>
 	<Paragraph>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. Sort state uses the column heading by default; set a unique SortKey when headings can change or repeat.</Paragraph>
@@ -6812,7 +6848,7 @@ Lines: 1-35
 
 ### File: Web.Client/Pages/ComponentDetails/Documentation/Release.razor
 
-Lines: 1-29
+Lines: 1-43
 
 ```text
 
@@ -6820,7 +6856,21 @@ Lines: 1-29
 				   Description="Describe one release with a version, date, summary, and only the change sections that apply.">
 	<ComponentExample Id="release-component-example"
 					  Title="A detailed release"
-					  Description="Use separate fragments for each change category that applies to this release entry.">
+					  Description="This concrete 0.1.0 entry demonstrates version, date, tags, overview, and change sections; the same structure documents any versioned release and the categories relevant to it.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Version</Term>
+				<Description><code>0.1.0</code> identifies this example release; each release entry supplies its own version.</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 07, 19))" /> is the example's publication date; use the date associated with each recorded release.</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Tags</Term>
+				<Description>Initial and New classify this entry; tags can communicate the kind or status of any release.</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 		<ReleaseNotesTimeline>
 			<Release Version="0.1.0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial, ReleaseTag.New])">
 				<Overview>
@@ -6844,6 +6894,31 @@ Lines: 1-29
 
 @code {
 }
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f446f63756d656e746174696f6e2f52656c656173654e6f74657354696d656c696e652e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Documentation/ReleaseNotesTimeline.razor
+
+Lines: 1-15
+
+```text
+<DocumentationPage Title="ReleaseNotesTimeline"
+				   Description="Wrap a sequence of Release entries in the titled release-history timeline.">
+	<ComponentExample Id="release-notes-timeline-example"
+					  Title="A release timeline"
+					  Description="These two versioned releases are ordered newest to oldest. Use the same timeline to present any sequence of dated releases and their summaries.">
+		<ReleaseNotesTimeline Title="Example releases">
+			<Release Version="0.2.0" Date="@(new DateOnly(2026, 8, 1))">
+				<Overview>Added new components to the example application.</Overview>
+			</Release>
+			<Release Version="0.1.0" Date="@(new DateOnly(2026, 7, 19))">
+				<Overview>Initial example release.</Overview>
+			</Release>
+		</ReleaseNotesTimeline>
+	</ComponentExample>
+</DocumentationPage>
 
 ```
 
@@ -6940,7 +7015,7 @@ Lines: 1-15
                    Description="Present flexible modal content with a title, body, and optional footer.">
     <ComponentExample Id="dialog-example"
                       Title="Edit a profile"
-                      Description="Open a reusable dialog component through DialogService.">
+                      Description="Open this profile-editing dialog through DialogService. The same service presents confirmation prompts, forms, settings, and other modal content with a title, body, and optional footer.">
         <Button Text="Open dialog" OnClick="OpenDialog" />
     </ComponentExample>
     <DialogHost />
@@ -7005,7 +7080,7 @@ Lines: 1-7
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Loader.razor
 
-Lines: 1-54
+Lines: 1-64
 
 ```text
 @implements IDisposable
@@ -7014,7 +7089,7 @@ Lines: 1-54
 				   Description="Use Loader to render a loading fragment until its required value is available.">
 	<ComponentExample Id="loader-states"
 					 Title="Loading and ready states"
-					 Description="Load a sample report to see LoadingContent for three seconds before ChildContent appears. Reset at any time to try again.">
+					 Description="Load this sample report to see LoadingContent for three seconds before ChildContent appears. The same pattern handles any value that becomes available asynchronously; reset at any time to try again.">
 		<Heading Level="3">Loader states</Heading>
 		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
@@ -7026,10 +7101,20 @@ Lines: 1-54
 				{
 					<ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
 				}
-				<Paragraph>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Paragraph>
+				<DescriptionList role="status" aria-live="polite">
+					<DescriptionListItem>
+						<Term>State</Term>
+						<Description>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Description>
+					</DescriptionListItem>
+				</DescriptionList>
 			</LoadingContent>
 			<ChildContent Context="report">
-				<Paragraph>Loaded report: @report</Paragraph>
+				<DescriptionList role="status" aria-live="polite">
+					<DescriptionListItem>
+						<Term>Loaded report</Term>
+						<Description>@report</Description>
+					</DescriptionListItem>
+				</DescriptionList>
 			</ChildContent>
 		</Loader>
 	</ComponentExample>
@@ -7291,7 +7376,7 @@ Lines: 1-32
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Tooltip.razor
 
-Lines: 1-43
+Lines: 1-63
 
 ```text
 
@@ -7329,11 +7414,31 @@ Lines: 1-43
 					  Description="A focusable icon trigger can describe itself with custom, non-interactive tooltip content.">
 		<Tooltip>
 			<ChildContent Context="tooltipId">
-				<button type="button" aria-label="Save information" aria-describedby="@tooltipId">
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 11v6m0-10v1" /></svg>
-				</button>
+				<Button IconOnly Text="Save information" aria-label="Save information" aria-describedby="@tooltipId">
+					<Icon>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 11v6m0-10v1" /></svg>
+					</Icon>
+				</Button>
 			</ChildContent>
 			<TooltipContent><strong>Automatically saved.</strong> Your changes are kept as you work.</TooltipContent>
+		</Tooltip>
+	</ComponentExample>
+	<ComponentExample Id="tooltip-pinnable"
+					  Title="Pinnable details"
+					  Description="Pin the details to move or resize them. The highlighted term has its own tooltip.">
+		<Tooltip Pinnable="true" Title="Ability details" Resize="TooltipResize.Both">
+			<ChildContent Context="tooltipId">
+				<button type="button" class="ability-keyword" aria-controls="@tooltipId">Ability details</button>
+			</ChildContent>
+			<TooltipContent>
+				This ability applies
+				<Tooltip Text="Hindered creatures move 50% slower and cannot use movement abilities.">
+					<ChildContent Context="nestedId">
+						<button type="button" class="ability-keyword" aria-describedby="@nestedId">Hindered</button>
+					</ChildContent>
+				</Tooltip>
+				for 6 seconds.
+			</TooltipContent>
 		</Tooltip>
 	</ComponentExample>
 </DocumentationPage>
@@ -7344,24 +7449,26 @@ Lines: 1-43
 
 ### File: Web.Client/Pages/ComponentDetails/Feedback/Tooltip.razor.scss
 
-Lines: 1-17
+Lines: 1-19
 
 ```text
 .ability-keyword {
     appearance: none;
     background: transparent;
     border: 0;
-    color: var(--docs-accent);
+    color: rgb(var(--rgb-blue));
     cursor: help;
     font: inherit;
     font-weight: 600;
     padding: 0;
+    position: relative;
+    inset-inline-start: 1px;
     text-decoration: underline dotted;
     text-underline-offset: 0.2em;
 }
 
     .ability-keyword:focus-visible {
-        outline: 2px solid var(--docs-accent);
+        outline: 2px solid rgb(var(--rgb-blue));
         outline-offset: 3px;
     }
 
@@ -7371,16 +7478,21 @@ Lines: 1-17
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/ButtonGroup.razor
 
-Lines: 1-14
+Lines: 1-19
 
 ```text
 <DocumentationPage Title="ButtonGroup"
 					   Description="Use ButtonGroup for a single choice from a visually connected set of options.">
 	<ComponentExample Id="button-group-example"
 					  Title="Single selection"
-					  Description="Use the arrow keys or click to select an alignment.">
+					  Description="This example selects a text alignment with the arrow keys or a click; use the same mutually exclusive pattern for any compact set of related choices.">
 		<ButtonGroup TValue="string" Label="Alignment" Options="_alignmentOptions" @bind-Value="_alignment" />
-		<Paragraph>Alignment: @_alignment</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Alignment</Term>
+				<Description>@_alignment</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -7395,7 +7507,7 @@ Lines: 1-14
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Checkbox.razor
 
-Lines: 1-70
+Lines: 1-94
 
 ```text
 
@@ -7403,17 +7515,26 @@ Lines: 1-70
 				   Description="Compare checkboxes, switches, and toggle buttons for selectable settings and actions.">
 	<ComponentExample Id="checkbox-states"
 					 Title="Checkbox states"
-					 Description="Compare an enabled setting with a disabled, preselected option. Use a reset action to restore the known initial state.">
+					 Description="The Email updates option is enabled, while Required setting is disabled and preselected. This shows how checkboxes capture independent on/off settings, including values that are unavailable for editing.">
 		<Column Gap="GapClass.Small">
 			<Checkbox @bind-Value="_emailUpdates">Email updates</Checkbox>
 			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true">Required setting</Checkbox>
 			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
 		</Column>
-		<Paragraph>Email updates: @(_emailUpdates ? "on" : "off")</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Email updates</Term>
+				<Description>@(_emailUpdates ? "on" : "off")</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Required setting</Term>
+				<Description>@(_termsAccepted ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 	<ComponentExample Id="checkbox-nested"
 					 Title="Nested selection"
-					 Description="Select all notification types or choose them individually. A dash indicates a partial selection.">
+					 Description="All notifications groups the concrete Product updates and Security alerts choices. A dash marks partial selection; use this hierarchy for any parent setting that controls related child choices.">
 		<fieldset>
 			<legend>Notification types</legend>
 			<Checkbox>
@@ -7427,7 +7548,7 @@ Lines: 1-70
 	</ComponentExample>
 	<ComponentExample Id="checkbox-group-options"
 					 Title="Topic selection"
-					 Description="The initial selection is Forms. Select any number of topics, then reset to the documented default.">
+					 Description="Forms is selected initially; choose any number of topics and reset to that default. This pattern suits independent filters, categories, and other multi-choice settings.">
 		<Column Gap="GapClass.Small">
 			<CheckboxGroup TValue="string"
 						   @bind-Values="_selectedTopics"
@@ -7435,21 +7556,36 @@ Lines: 1-70
 						   Options="_topicOptions" />
 			<Button Text="Reset topics" OnClick="ResetTopics" />
 		</Column>
-		<Paragraph>Selected: @string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected topics</Term>
+				<Description>@string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
-	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle notifications or compare a disabled setting.">
+	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle this notification preference or compare the fixed disabled setting; switches suit immediate on-or-off preferences that take effect as soon as they change.">
 		<Column Gap="GapClass.Small">
 			<Switch @bind-Value="_notifications">Notifications</Switch>
 			<Switch Value="true" IsDisabled="true">Required setting</Switch>
 		</Column>
-		<Paragraph>Notifications: @(_notifications ? "on" : "off")</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Notifications</Term>
+				<Description>@(_notifications ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
-	<ComponentExample Id="checkbox-toggle-button-example" Title="Toggle button" Description="Toggle the pressed state or compare the disabled state.">
+	<ComponentExample Id="checkbox-toggle-button-example" Title="Toggle button" Description="Toggle Bold or compare the fixed disabled state; toggle buttons suit reversible actions that also need a clear pressed state.">
 		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
 			<ToggleButton Text="Bold" @bind-Value="_bold" />
 			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
 		</Row>
-		<Paragraph>Bold: @(_bold ? "on" : "off")</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Bold</Term>
+				<Description>@(_bold ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -7514,7 +7650,7 @@ Lines: 1-29
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Input.razor
 
-Lines: 1-62
+Lines: 1-67
 
 ```text
 @using FluentValidation
@@ -7523,12 +7659,17 @@ Lines: 1-62
 				   Description="Use TextInput for a labeled text value controlled by the parent page.">
 	<ComponentExample Id="input-display-name"
 					 Title="Controlled text input"
-					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default.">
+					 Description="Ada Lovelace is the concrete initial value. Edit it and reset to that default; parent-controlled text inputs use this pattern for names and other application values.">
 		<Column Gap="GapClass.Small">
 			<TextInput @bind-Value="_displayName" Label="Display name" />
 			<Button Text="Reset input" OnClick="ResetInput" />
 		</Column>
-		<Paragraph>Current value: @_displayName</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Current value</Term>
+				<Description>@_displayName</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 	<ComponentExample Id="input-validation"
 					 Title="FluentValidation"
@@ -7586,7 +7727,7 @@ Lines: 1-62
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/MultiSelect.razor
 
-Lines: 1-27
+Lines: 1-32
 
 ```text
 
@@ -7594,14 +7735,19 @@ Lines: 1-27
 				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
 	<ComponentExample Id="multi-select-frameworks"
 					 Title="Framework selection"
-					 Description="Blazor and React are selected initially. Search the dropdown and use Select all to select or clear matching enabled options without changing other selections.">
+					 Description="Blazor and React are selected initially. Search and use Select all to change matching enabled options; this controlled searchable multi-selection pattern also suits any list where several values may be chosen.">
 		<Column Gap="GapClass.Small">
 			<MultiSelect @bind-Values="_selectedFrameworks"
 						 Label="Frameworks"
 						 Options="_frameworks" />
 			<Button Text="Reset selection" OnClick="ResetSelection" />
 		</Column>
-		<Paragraph>Selected frameworks: @SelectedFrameworks</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected frameworks</Term>
+				<Description>@SelectedFrameworks</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -7623,7 +7769,7 @@ Lines: 1-27
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/RadioGroup.razor
 
-Lines: 1-15
+Lines: 1-20
 
 ```text
 
@@ -7631,9 +7777,14 @@ Lines: 1-15
 				   Description="Use RadioGroup when someone must choose one option from a labeled set.">
 	<ComponentExample Id="radio-group-choice"
 					  Title="Choose a plan"
-					  Description="Select one plan to see the current value update.">
+					  Description="Choose Standard or Plus to update the single selected value; this compact pattern also suits any small, mutually exclusive choice such as alignment or display mode.">
 		<RadioGroup TValue="string" Label="Plan" Options="_plans" @bind-Value="_selectedPlan" />
-		<Paragraph>Selected plan: @_selectedPlan</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected plan</Term>
+				<Description>@_selectedPlan</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -7648,7 +7799,7 @@ Lines: 1-15
 
 ### File: Web.Client/Pages/ComponentDetails/Forms/Select.razor
 
-Lines: 1-24
+Lines: 1-29
 
 ```text
 
@@ -7656,7 +7807,7 @@ Lines: 1-24
 				   Description="Use Select for a labeled choice from searchable options.">
 	<ComponentExample Id="select-delivery-speed"
 					 Title="Delivery speed"
-					 Description="The select begins with Standard. Open it to search or choose another value, then reset to the default.">
+					 Description="Standard is selected initially; search or choose another value, then reset to the default. This searchable single-choice pattern applies to any labeled set of mutually exclusive options.">
 		<Column Gap="GapClass.Small">
 			<Select TValue="string"
 					@bind-Value="_delivery"
@@ -7664,7 +7815,12 @@ Lines: 1-24
 					Options="_deliveryOptions" />
 			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
 		</Column>
-		<Paragraph>Selected speed: @_delivery</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected speed</Term>
+				<Description>@_delivery</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -7940,7 +8096,7 @@ Lines: 1-60
 				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
 	<ComponentExample Id="resizable-panel-group-workspace"
 					 Title="Editor and preview"
-					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100.">
+					 Description="This editor-and-preview workspace starts at 40% and 60%. The same coordinated panels and handles suit any side-by-side workspace, such as a document editor or dashboard.">
 		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
 			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
 				<Paragraph>Editor</Paragraph>
@@ -7953,7 +8109,7 @@ Lines: 1-60
 	</ComponentExample>
 	<ComponentExample Id="resizable-panel-group-stacked"
 					 Title="Stacked panels"
-					 Description="Set Direction to Vertical and give the group a container with a definite height.">
+					 Description="This vertically stacked outline and details view needs a container with definite height. Apply the same direction and sizing pattern to any workspace arranged from top to bottom.">
 		<div style="height: 20rem;">
 			<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
 				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
@@ -7968,7 +8124,7 @@ Lines: 1-60
 	</ComponentExample>
 	<ComponentExample Id="resizable-panel-group-mixed"
 					 Title="Mixed directions"
-					 Description="Nest a vertical group inside a horizontal panel to resize each section independently.">
+					 Description="This project workspace places files beside a vertically split editor and console. Nest groups the same way when a workspace needs independently resizable sections in both directions.">
 		<div style="height: 20rem;">
 			<ResizablePanelGroup Label="Project workspace" Direction="ResizablePanelDirection.Horizontal">
 				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
@@ -8191,7 +8347,7 @@ Lines: 1-26
 				   Description="Use Timeline as the parent for a titled sequence of TimelineItem entries.">
 	<ComponentExample Id="timeline-milestones"
 					 Title="Release milestones"
-					 Description="Timeline provides the sequence heading. Each entry supplies its own date and title, with optional supporting content.">
+					 Description="These dated release milestones show Timeline's sequence heading and entries with optional supporting content. Use the same structure for any ordered events or stages that benefit from dates and a shared heading.">
 		<Timeline Title="Release milestones">
 			<TimelineItem>
 				<Date><DateTimeText Value="@(new DateOnly(2026, 1, 15))" /></Date>
@@ -8227,7 +8383,7 @@ Lines: 1-21
 				   Description="Use TimelineItem for a dated entry inside a parent Timeline.">
 	<ComponentExample Id="timeline-item-example"
 					 Title="Dated component entry"
-					 Description="TimelineItem requires Date and Title fragments. Subtitle, Extras, and ExpandedContent are optional.">
+					 Description="This entry marks the 2026 component-reference milestone. TimelineItem requires Date and Title; Subtitle, Extras, and ExpandedContent add context to any dated event in a timeline.">
 		<Timeline Title="Component milestones">
 			<TimelineItem>
 				<Date><DateTimeText Value="@(new DateOnly(2026, 7, 19))" /></Date>
@@ -8291,25 +8447,55 @@ Lines: 1-29
 					   Description="Use DateTimeText to format DateOnly, DateTime, DateTimeOffset, and TimeOnly values consistently.">
 	<ComponentExample Id="date-time-text-example"
 					 Title="Date and time formats"
-					 Description="These examples use fixed values so the rendered output stays stable across runs and time zones.">
-		<Column Gap="GapClass.Small">
-			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
-				<DateTimeText Value="@(new DateOnly(2026, 7, 19))" />
-				<Text>date</Text>
-			</Row>
-			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
-				<DateTimeText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" />
-				<Text>date and time</Text>
-			</Row>
-			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
-				<DateTimeText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" />
-				<Text>date with offset</Text>
-			</Row>
-			<Row Gap="GapClass.Tiny" Align="AlignItemsClass.Center">
-				<DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" />
-				<Text>time</Text>
-			</Row>
-		</Column>
+					 Description="These fixed examples show common date and time formats; the same patterns apply whenever an application presents calendar dates, timestamps, offsets, or times of day.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Calendar date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 7, 19))" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date and time</Term>
+				<Description><DateTimeText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date with UTC offset</Term>
+				<Description><DateTimeText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Time of day</Term>
+				<Description><DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" /></Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f436f6d706f6e656e7444657461696c732f5479706f6772617068792f4465736372697074696f6e4c6973742e72617a6f72"></a>
+
+### File: Web.Client/Pages/ComponentDetails/Typography/DescriptionList.razor
+
+Lines: 1-20
+
+```text
+<DocumentationPage Title="DescriptionList"
+				   Description="Use DescriptionList to group terms with their definitions, explanations, or related values.">
+	<ComponentExample Id="description-list-composition"
+					  Title="Terms with rich descriptions"
+					  Description="This example pairs date and time formats with explanations. The same term-and-description structure works for any concise definitions or label/value information.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Calendar date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 7, 19))" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Time of day</Term>
+				<Description><DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" /></Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 
@@ -8406,7 +8592,7 @@ Lines: 1-17
 				   Description="Use InlineListItem for each related value inside a parent InlineList.">
 	<ComponentExample Id="inline-list-item-composition"
 					 Title="Items inside a list"
-					 Description="InlineListItem renders a list item and should be composed inside InlineList.">
+					 Description="InlineListItem renders a list item inside InlineList and forwards additional HTML attributes to the list item.">
 		<Heading Level="3">Supported component families</Heading>
 		<InlineList>
 			<InlineListItem>Actions</InlineListItem>
@@ -8663,7 +8849,7 @@ Lines: 1-5
 
 ### File: Web.Client/Pages/Components/Styling.razor
 
-Lines: 1-64
+Lines: 1-75
 
 ```text
 @page "/components/styling"
@@ -8692,7 +8878,12 @@ Lines: 1-64
             <span>Blue token background</span>
             <span>Composed layout classes</span>
         </div>
-        <Paragraph>Generated class string: <code>@UtilityClasses</code></Paragraph>
+        <DescriptionList>
+            <DescriptionListItem>
+                <Term>Generated class string</Term>
+                <Description><code>@UtilityClasses</code> combines concrete blue color and layout tokens; the same builder composes any supported classes and conditional states.</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <ComponentExample Id="css-style-builder"
@@ -8702,6 +8893,12 @@ Lines: 1-64
             <span class="style-token-swatch" style="@TokenStyle">Token-backed sample</span>
             <code>@TokenStyle</code>
         </div>
+        <DescriptionList>
+            <DescriptionListItem>
+                <Term>Generated declaration</Term>
+                <Description><code>@TokenStyle</code> uses typed width, height, and color values; the same builder composes supported CSS properties with token-backed values.</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <section class="docs-content-section">
@@ -8717,7 +8914,7 @@ Lines: 1-64
         .Add(SystemCssClass.Row)
         .Add(GapClass.Small)
         .Add(BgColorVar.Blue.AsClass)
-        .Add(BgColorVar.Blue.Accent.AsClass)
+        .Add(BgColorVar.Blue.Accent!.AsClass)
         .AddIf(_isActive, SystemCssClass.Active)
         .ToString();
 
@@ -8725,7 +8922,7 @@ Lines: 1-64
         .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
         .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
         .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
-        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
+        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent!.AsValue))
         .ToString();
 
 
@@ -8763,11 +8960,310 @@ Lines: 1-5
 
 ```
 
+<a id="source-5765622e436c69656e742f50616765732f437373546f6b656e436865617453686565742e72617a6f72"></a>
+
+### File: Web.Client/Pages/CssTokenCheatSheet.razor
+
+Lines: 1-194
+
+```text
+@page "/css-cheat-sheet"
+@using System.Text.Json
+
+<DocumentationPage Title="CSS token cheat sheet"
+				   Description="Browse every available CSS token, grouped by category with its generated name and value.">
+	<div class="css-token-tabs">
+	<Tabs TTab="CssTokenCategoryTab" Label="CSS token categories">
+		@foreach (TokenCategory category in _categories)
+		{
+			<Tab Id="@category.TabId" Label="@($"{category.Title} ({category.Entries.Count})")">
+				<section class="docs-content-section css-token-category" id="@category.Id" aria-labelledby="@($"{category.Id}-heading")">
+					<header class="css-token-category-heading">
+						<Heading Level="2" id="@($"{category.Id}-heading")">@category.Title</Heading>
+						<span>@category.Entries.Count tokens</span>
+					</header>
+					<div class="css-token-table-wrap">
+						<table class="css-token-table">
+							<thead>
+								<tr>
+									<th scope="col">Token</th>
+									<th scope="col">CSS definition</th>
+									@if (category.HasSwatches)
+									{
+										<th scope="col">Preview</th>
+									}
+								</tr>
+							</thead>
+							<tbody>
+								@foreach (TokenEntry entry in category.Entries)
+								{
+									<tr>
+										<th scope="row"><code>@entry.Name</code></th>
+										<td>
+											<ul class="css-token-values">
+												@foreach (TokenDetail detail in entry.Details)
+												{
+													<li><span>@detail.Label</span><code>@detail.Value</code></li>
+												}
+											</ul>
+										</td>
+										@if (category.HasSwatches)
+										{
+											<td>
+												@if (entry.SwatchStyle is not null)
+												{
+													<span class="css-token-swatch" data-color-name="@entry.Name" style="@entry.SwatchStyle" role="img" aria-label="@($"{entry.Name} color swatch")"></span>
+												}
+											</td>
+										}
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</Tab>
+		}
+	</Tabs>
+	</div>
+</DocumentationPage>
+
+@code {
+	private const string ManifestResourceName = "Web.Client.DesignTokens.tokens.json";
+
+	private static readonly TokenCategoryDefinition[] CategoryDefinitions =
+	[
+		new("css-token-classes", "CSS classes", "classes", CssTokenCategoryTab.Classes),
+		new("css-token-properties", "CSS properties", "properties", CssTokenCategoryTab.Properties),
+		new("css-token-variables", "CSS variables", "variables", CssTokenCategoryTab.Variables),
+		new("css-token-spacing-sizes", "Spacing sizes", "spacingSizes", CssTokenCategoryTab.SpacingSizes),
+		new("css-token-colors", "Palette colors", "colors", CssTokenCategoryTab.Colors, HasSwatches: true),
+		new("css-token-semantic-colors", "Semantic colors", "semanticColors", CssTokenCategoryTab.SemanticColors),
+		new("css-token-utility-prefixes", "Utility prefixes", "utilityPrefixes", CssTokenCategoryTab.UtilityPrefixes)
+	];
+
+	private IReadOnlyList<TokenCategory> _categories = [];
+
+	protected override void OnInitialized() => _categories = LoadCategories();
+
+	private static IReadOnlyList<TokenCategory> LoadCategories()
+	{
+		using Stream stream = typeof(CssTokenCheatSheet).Assembly.GetManifestResourceStream(ManifestResourceName)
+			?? throw new InvalidOperationException($"The embedded CSS token manifest '{ManifestResourceName}' is missing.");
+		using JsonDocument manifest = JsonDocument.Parse(stream);
+
+		return CategoryDefinitions
+			.Select(definition => CreateCategory(manifest.RootElement, definition))
+			.ToArray();
+	}
+
+	private static TokenCategory CreateCategory(JsonElement manifest, TokenCategoryDefinition definition)
+	{
+		TokenEntry[] entries = manifest.GetProperty(definition.ManifestProperty)
+			.EnumerateArray()
+			.Select(token => CreateEntry(token, definition.HasSwatches))
+			.ToArray();
+
+		return new TokenCategory(definition.Id, definition.Title, definition.TabId, definition.HasSwatches, entries);
+	}
+
+	private static TokenEntry CreateEntry(JsonElement token, bool hasSwatch)
+	{
+		string name = GetTokenName(token);
+		var details = new List<TokenDetail>();
+		string? styleProperty = null;
+
+		foreach (JsonProperty property in token.EnumerateObject())
+		{
+			if (property.Name is "type" or "member" or "name")
+			{
+				continue;
+			}
+
+			if (property.Name == "styleProperty")
+			{
+				styleProperty = GetStringValue(property.Value);
+				continue;
+			}
+
+			if (property.Name == "styleValue")
+			{
+				if (styleProperty is null)
+				{
+					throw new InvalidDataException($"CSS style value for '{name}' has no style property.");
+				}
+
+				details.Add(new TokenDetail("CSS declaration", $"{styleProperty}: {GetStringValue(property.Value)}"));
+				continue;
+			}
+
+			details.Add(new TokenDetail(FormatLabel(property.Name), FormatValue(property.Value)));
+		}
+
+		string? swatchStyle = hasSwatch
+			? $"background-color: rgb({FormatValue(token.GetProperty("rgb"))});"
+			: null;
+
+		return new TokenEntry(name, details, swatchStyle);
+	}
+
+	private static string GetTokenName(JsonElement token)
+	{
+		if (token.TryGetProperty("type", out JsonElement type))
+		{
+			return $"{GetStringValue(type)}.{GetStringValue(token.GetProperty("member"))}";
+		}
+
+		if (token.TryGetProperty("member", out JsonElement member))
+		{
+			return GetStringValue(member);
+		}
+
+		return GetStringValue(token.GetProperty("name"));
+	}
+
+	private static string FormatValue(JsonElement value) => value.ValueKind == JsonValueKind.Array
+		? string.Join(", ", value.EnumerateArray().Select(GetStringValue))
+		: GetStringValue(value);
+
+	private static string GetStringValue(JsonElement value) => value.ValueKind == JsonValueKind.String
+		? value.GetString() ?? throw new InvalidDataException("A CSS token value cannot be null.")
+		: value.ToString();
+
+	private static string FormatLabel(string name) => name switch
+	{
+		"rgb" => "RGB",
+		"className" => "Class name",
+		"accent" => "Accent",
+		"prefix" => "Prefix",
+		"value" => "Value",
+		"minimum" => "Minimum",
+		"fluid" => "Fluid",
+		"maximum" => "Maximum",
+		"light" => "Light",
+		"dark" => "Dark",
+		_ => char.ToUpperInvariant(name[0]) + name[1..]
+	};
+
+	private enum CssTokenCategoryTab
+	{
+		Classes,
+		Properties,
+		Variables,
+		SpacingSizes,
+		Colors,
+		SemanticColors,
+		UtilityPrefixes
+	}
+
+	private sealed record TokenCategoryDefinition(string Id, string Title, string ManifestProperty, CssTokenCategoryTab TabId, bool HasSwatches = false);
+	private sealed record TokenCategory(string Id, string Title, CssTokenCategoryTab TabId, bool HasSwatches, IReadOnlyList<TokenEntry> Entries);
+	private sealed record TokenEntry(string Name, IReadOnlyList<TokenDetail> Details, string? SwatchStyle);
+	private sealed record TokenDetail(string Label, string Value);
+}
+
+```
+
+<a id="source-5765622e436c69656e742f50616765732f437373546f6b656e436865617453686565742e72617a6f722e73637373"></a>
+
+### File: Web.Client/Pages/CssTokenCheatSheet.razor.scss
+
+Lines: 1-85
+
+```text
+.css-token-tabs ::deep .tab-list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+}
+
+.css-token-category-heading > span {
+    color: rgba(var(--rgb-main-fg), 0.68);
+    font-size: 0.875em;
+}
+
+.css-token-category-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--size-8x);
+}
+
+.css-token-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.css-token-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.css-token-table th,
+.css-token-table td {
+    padding: var(--size-8x);
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
+    vertical-align: top;
+}
+
+.css-token-table thead th {
+    color: rgba(var(--rgb-main-fg), 0.68);
+    font-weight: 600;
+}
+
+.css-token-table tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.css-token-values {
+    display: grid;
+    gap: var(--size-4x);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.css-token-values li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-8x);
+}
+
+.css-token-values li > span {
+    color: rgba(var(--rgb-main-fg), 0.68);
+}
+
+.css-token-values code {
+    overflow-wrap: anywhere;
+}
+
+.css-token-swatch {
+    display: inline-block;
+    width: var(--size-24x);
+    height: var(--size-24x);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.2);
+    vertical-align: middle;
+}
+
+@media (max-width: 40rem) {
+    .css-token-table th,
+    .css-token-table td {
+        padding: var(--size-4x);
+    }
+
+    .css-token-category-heading {
+        align-items: flex-start;
+    }
+}
+
+```
+
 <a id="source-5765622e436c69656e742f50616765732f466565646261636b44656d6f2e72617a6f72"></a>
 
 ### File: Web.Client/Pages/FeedbackDemo.razor
 
-Lines: 1-127
+Lines: 1-142
 
 ```text
 @page "/feedback-demo"
@@ -8779,14 +9275,19 @@ Lines: 1-127
                    Description="Show notifications, keep an action history, and present loading or ready content.">
     <ComponentExample Id="toast-notifications"
                      Title="Toast notifications"
-                     Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost.">
+                     Description="Show a persistent information message or a timed success confirmation. These two concrete lifetimes illustrate how notifications can remain until dismissed or expire after a brief acknowledgement; the shared documentation layout renders one ToastHost.">
         <Heading Level="3">Toast controls</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Show persistent notification" OnClick="ShowPersistent" />
             <Button Text="Show timed notification" OnClick="ShowTimed" />
             <Button Text="Clear notifications" OnClick="ClearToasts" />
         </Row>
-        <Paragraph class="demo-status" role="status">@_toastStatus</Paragraph>
+        <DescriptionList class="demo-status" role="status" aria-live="polite">
+            <DescriptionListItem>
+                <Term>Notification status</Term>
+                <Description>@_toastStatus</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <ComponentExample Id="toast-host"
@@ -8798,7 +9299,7 @@ Lines: 1-127
 
     <ComponentExample Id="action-history"
                      Title="ActionLog"
-                     Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared.">
+                     Description="This session log combines a player action and a system event, showing how one log can collect reports from multiple sources. The same pattern records any relevant activity and can be cleared when its history is no longer needed.">
         <Heading Level="3">Action history controls</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Record player action" OnClick="RecordAttack" />
@@ -8810,7 +9311,7 @@ Lines: 1-127
 
     <ComponentExample Id="loader"
                      Title="Loader"
-                     Description="Load a sample report to see loading content for three seconds before the report appears. Reset at any time to try again.">
+                     Description="Load this sample report to see loading content for three seconds before the report appears. This pattern presents any asynchronously resolved value; reset at any time to try again.">
         <Heading Level="3">Loader states</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
@@ -8822,10 +9323,20 @@ Lines: 1-127
                 {
                     <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
                 }
-                <Paragraph class="demo-status" role="status">@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Paragraph>
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>State</Term>
+                        <Description>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
             </LoadingContent>
             <ChildContent Context="report">
-                <Paragraph class="demo-status" role="status">Loaded report: @report</Paragraph>
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>Loaded report</Term>
+                        <Description>@report</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
             </ChildContent>
         </Loader>
     </ComponentExample>
@@ -8995,7 +9506,7 @@ Lines: 1-97
                    Description="A factual record of Beauo releases, presented through the library's release timeline components.">
     <ComponentExample Id="release-history"
                       Title="ReleaseNotesTimeline and Release"
-                      Description="Each Release adds one dated entry. Expand it to read the overview and grouped changes.">
+                      Description="This page records the concrete initial 0.1.0 release. Use the same dated-entry structure to keep any versioned product history, expanding each release for its overview and relevant change categories.">
         <ReleaseNotesTimeline>
             <Release Version="0.1.0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial])">
                 <Overview>
@@ -9101,12 +9612,12 @@ Lines: 1-14
 				   Description="Browse the bundled SVG icons. Refer to an icon by name using SvgIcon, such as SvgIcon.Check.">
 	<section aria-labelledby="svg-cheat-sheet-icons-heading">
 		<Heading Level="2" id="svg-cheat-sheet-icons-heading">Bundled icons</Heading>
-		<ul class="icon-grid">
-			<li class="icon-grid-cell">
-				<SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="" Size="24" />
-				<span>Check</span>
-			</li>
-		</ul>
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Check</Term>
+				<Description><SvgIcon Source="@Beauo.Components.SvgIcon.Check" Alt="" Size="24" /></Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</section>
 </DocumentationPage>
 
@@ -9136,7 +9647,7 @@ Lines: 1-21
     gap: 0.75rem;
     min-height: 7rem;
     padding: 1rem;
-    border: 1px solid var(--docs-line);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -9205,37 +9716,15 @@ Lines: 1-25
 
 ### File: Web.Client/Styles/app.scss
 
-Lines: 1-294
+Lines: 1-272
 
 ```text
 :root {
     color-scheme: light;
-    --docs-ink: #202d3b;
-    --docs-paper: #ffffff;
-    --docs-surface: #f3f6f7;
-    --docs-muted: #526371;
-    --docs-line: #d7e0e2;
-    --docs-accent: #176266;
-    --docs-hover: #b8d5ea;
-    --docs-focus: #176c72;
-    --docs-success: #16a34a;
-    --docs-error: #b91c1c;
-    --docs-code: #eef3f3;
 }
 
 [data-theme="dark"] {
     color-scheme: dark;
-    --docs-ink: #edf5f5;
-    --docs-paper: #1f2937;
-    --docs-surface: #283748;
-    --docs-muted: #c1d1d6;
-    --docs-line: #536673;
-    --docs-accent: #8ad5d1;
-    --docs-hover: rgba(207, 226, 243, 0.32);
-    --docs-focus: #8ad5d1;
-    --docs-success: #89dbaa;
-    --docs-error: #ffb4ad;
-    --docs-code: #263545;
 }
 
 * {
@@ -9243,7 +9732,7 @@ Lines: 1-294
 }
 
 html {
-    background: var(--docs-paper);
+    background: rgb(var(--rgb-main-bg));
     scroll-behavior: smooth;
 }
 
@@ -9254,8 +9743,8 @@ html {
 }
 
 body {
-    background: var(--docs-paper);
-    color: var(--docs-ink);
+    background: rgb(var(--rgb-main-bg));
+    color: rgb(var(--rgb-main-fg));
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     line-height: 1.6;
     margin: 0;
@@ -9263,7 +9752,7 @@ body {
 }
 
 a {
-    color: var(--docs-accent);
+    color: rgb(var(--rgb-blue));
     text-underline-offset: 0.18em;
 }
 
@@ -9272,7 +9761,7 @@ a {
     }
 
 :focus-visible {
-    outline: 3px solid var(--docs-focus);
+    outline: 3px solid rgb(var(--rgb-blue));
     outline-offset: 3px;
 }
 
@@ -9299,15 +9788,15 @@ pre {
 }
 
 code {
-    background: var(--docs-code);
+    background: rgba(var(--rgb-main-fg), 0.04);
     border-radius: 0;
     font-size: 0.9em;
     padding: 4px 4px;
 }
 
 pre {
-    background: var(--docs-code);
-    border: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     line-height: 1.55;
     margin: 0;
@@ -9348,7 +9837,7 @@ pre {
 
         .docs-link-list a:hover,
         .docs-link-list a:focus-visible {
-            background: var(--docs-hover);
+            background: rgba(var(--rgb-main-fg), 0.08);
         }
 
 .style-utility-sample {
@@ -9374,13 +9863,13 @@ pre {
 }
 
 .demo-status {
-    color: var(--docs-muted);
+    color: rgb(var(--rgb-grey));
     margin: 1rem 0 0;
 }
 
 [data-form-summary],
 [data-group-summary] {
-    border-left: 2px solid var(--docs-success);
+    border-left: 2px solid rgb(var(--rgb-green));
     margin: 1rem 0 0;
     padding-left: 0.75rem;
 }
@@ -9390,24 +9879,24 @@ pre {
 }
 
 .demo-transition-panel {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     margin-top: 1rem;
     padding: 1rem;
 }
 
 .layout-swatch {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     display: inline-block;
     padding: 0.55rem 0.75rem;
 }
 
 .demo-animation-card {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     min-width: 10rem;
     padding: 1rem;
@@ -9415,23 +9904,23 @@ pre {
 }
 
 .valid.modified:not([type="checkbox"]) {
-    outline: 1px solid var(--docs-success);
+    outline: 1px solid rgb(var(--rgb-green));
 }
 
 .invalid {
-    outline: 1px solid var(--docs-error);
+    outline: 1px solid rgb(var(--rgb-red));
 }
 
 .validation-message {
-    color: var(--docs-error);
+    color: rgb(var(--rgb-red));
 }
 
 #blazor-error-ui {
-    background: #fff7ed;
-    border-top: 1px solid #c2410c;
+    background: rgba(var(--rgb-orange), 0.12);
+    border-top: 1px solid rgb(var(--rgb-orange));
     bottom: 0;
     box-sizing: border-box;
-    color: #7c2d12;
+    color: rgb(var(--rgb-main-fg));
     display: none;
     left: 0;
     padding: 0.75rem 1.25rem;
@@ -9448,8 +9937,8 @@ pre {
     }
 
 .blazor-error-boundary {
-    background: #b91c1c;
-    color: white;
+    background: rgb(var(--rgb-red));
+    color: rgb(var(--rgb-main-bg));
     padding: 1rem 1rem 1rem 3.5rem;
 }
 
@@ -9468,14 +9957,14 @@ pre {
 
     .loading-progress circle {
         fill: none;
-        stroke: var(--docs-line);
+        stroke: rgba(var(--rgb-main-fg), 0.16);
         stroke-width: 0.6rem;
         transform-origin: 50% 50%;
         transform: rotate(-90deg);
     }
 
         .loading-progress circle:last-child {
-            stroke: var(--docs-accent);
+            stroke: rgb(var(--rgb-blue));
             stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
             transition: stroke-dasharray 0.05s ease-in-out;
         }
@@ -9509,7 +9998,7 @@ pre {
 
 ### File: Web.Client/Web.Client.csproj
 
-Lines: 1-31
+Lines: 1-32
 
 ```text
 ﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
@@ -9536,6 +10025,7 @@ Lines: 1-31
 
   <ItemGroup>
     <EmbeddedResource Include="Pages\**\*.razor" />
+    <EmbeddedResource Include="..\beauo.style\DesignTokens\tokens.json" LogicalName="Web.Client.DesignTokens.tokens.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -9858,17 +10348,18 @@ Lines: 1-19
 
 ### File: beauo.style/Components/Actions/Button/Button.razor
 
-Lines: 1-103
+Lines: 1-113
 
 ```text
 @namespace Beauo.Components
 
 @{
-    RenderFragment primaryButton = @<button type="button" @attributes="AdditionalAttributes" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="HandleClickAsync" disabled="@(IsDisabled || _isLoading)" aria-busy="@AriaBusy">
-        <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
-            <Text Size="Size">
-                @Text
-            </Text>
+    RenderFragment primaryButton = @<button type="button" aria-label="@(IconOnly ? Text : null)" @attributes="AdditionalAttributes" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="HandleClickAsync" disabled="@(IsDisabled || _isLoading)" aria-busy="@AriaBusy">
+        <Row Align="@AlignItemsClass.Center" Justify="@(IconOnly ? JustifyContentClass.Center : JustifyContentClass.Start)" Reverse="@IconLeft" Gap="@GapClass.Small">
+            @if (!IconOnly)
+            {
+                <Beauo.Components.Text Size="Size">@Text</Beauo.Components.Text>
+            }
             @if (_isLoading)
             {
                 <span class="button-spinner" aria-hidden="true"></span>
@@ -9906,9 +10397,10 @@ else
 }
 
 @code {
-    [Parameter, EditorRequired] public string Text { get; set; }
-    [Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
+	[Parameter, EditorRequired] public string Text { get; set; }
+	[Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
 	[Parameter] public RenderFragment? Icon { get; set; }
+	[Parameter] public bool IconOnly { get; set; }
 
 	[Parameter] public bool IconLeft { get; set; } = false;
 	[Parameter] public bool IsDisabled { get; set; }
@@ -9960,9 +10452,17 @@ else
 
 	private string? AriaBusy => _isLoading ? "true" : null;
 
-	private string ClassNames => new CssClassBuilder()
-        .Add(Size)
-        .ToString();
+	private string ClassNames
+	{
+		get
+		{
+			string classNames = new CssClassBuilder().Add(Size).ToString();
+			if (!IconOnly)
+				return classNames;
+
+			return classNames.Length == 0 ? "button-icon-only" : $"{classNames} button-icon-only";
+		}
+	}
 }
 
 ```
@@ -9971,7 +10471,7 @@ else
 
 ### File: beauo.style/Components/Actions/Button/Button.razor.scss
 
-Lines: 1-200
+Lines: 1-213
 
 ```text
 ﻿@use "../../../Styles/tokens" as tokens;
@@ -9995,8 +10495,8 @@ button {
     }
 
     &[data-destructive="true"] {
-        color: rgb(var(#{tokens.variable("FgColorVar", "White")}));
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "RedDark")}));
+        color: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
     }
 
     &:hover:not(:disabled) {
@@ -10031,6 +10531,14 @@ button {
 
     ::deep svg {
         height: 1lh;
+    }
+
+    &.button-icon-only {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        padding-inline: 0;
     }
 }
 
@@ -10092,14 +10600,19 @@ button {
         width: auto;
         transition: opacity 0.15s ease, box-shadow 0.15s ease;
 
+        &.button-icon-only {
+            width: 2rem;
+            padding-inline: 0;
+        }
+
         &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
             padding-block: var(#{tokens.variable("SizeVar", "Size8")});
         }
 
         &[data-destructive="true"] {
-            color: rgb(var(#{tokens.variable("FgColorVar", "White")}));
-            background-color: rgb(var(#{tokens.variable("BgColorVar", "RedDark")}));
-            border-left-color: rgba(var(#{tokens.variable("FgColorVar", "White")}), 0.3);
+            color: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+            background-color: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+            border-left-color: rgba(var(#{tokens.variable("FgColorVar", "RedDark")}), 0.3);
         }
 
         &:hover:not(:disabled) {
@@ -10366,7 +10879,7 @@ else
 
 ### File: beauo.style/Components/Actions/Link/Link.razor.scss
 
-Lines: 1-31
+Lines: 1-30
 
 ```text
 ﻿@use "../../../Styles/tokens" as tokens;
@@ -10387,7 +10900,6 @@ a {
     &[data-disabled="true"] {
         cursor: not-allowed;
         opacity: 0.55;
-        pointer-events: none;
     }
 
     ::deep .#{tokens.class-name("SystemCssClass", "Row")} {
@@ -11979,7 +12491,7 @@ public static class ReleaseTag
 
 ### File: beauo.style/Components/Feedback/ActionLog/ActionLog.razor
 
-Lines: 1-149
+Lines: 1-148
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -11993,15 +12505,14 @@ Lines: 1-149
     }
     else
     {
-        <ol class="action-log-entries">
+        <InlineList Marker="ListMarkerClass.None">
             @foreach (var row in _rows)
             {
-                <li @key="row" data-action-entry>
-                    <time datetime="@row.Entry.Timestamp.ToString("O")">@row.Entry.Timestamp.ToLocalTime().ToString("t")</time>
-                    <span><strong>@row.Entry.Action</strong> @row.Entry.Summary</span>
-                </li>
+                <InlineListItem @key="row" role="listitem" data-action-entry>
+                    <time datetime="@row.Entry.Timestamp.ToString("O")">[@row.Entry.Timestamp.ToLocalTime().ToString("t")]</time> <span><strong>@row.Entry.Action</strong> @row.Entry.Summary</span>
+                </InlineListItem>
             }
-        </ol>
+        </InlineList>
     }
 </div>
 
@@ -12138,7 +12649,7 @@ Lines: 1-149
 
 ### File: beauo.style/Components/Feedback/ActionLog/ActionLog.razor.scss
 
-Lines: 1-45
+Lines: 1-42
 
 ```text
 ﻿@use "../../../Styles/tokens" as tokens;
@@ -12147,6 +12658,7 @@ Lines: 1-45
     position: relative;
     max-height: 20rem;
     overflow: auto;
+    padding: var(#{tokens.variable("SizeVar", "Size16")});
     border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
     border-radius: 0;
     color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
@@ -12160,32 +12672,29 @@ Lines: 1-45
 
 .action-log-empty {
     margin: 0;
-    padding: 1rem;
 }
 
-.action-log-entries {
-    list-style: none;
+.action-log ::deep ul {
     margin: 0;
     padding: 0;
 }
 
-    .action-log-entries li {
-        display: flex;
-        gap: 0.75rem;
-        padding: 0.5rem 1rem;
-        overflow-wrap: anywhere;
-        content-visibility: auto;
-        contain-intrinsic-size: auto 2.5rem;
-    }
+.action-log ::deep li {
+    display: flex;
+    overflow-wrap: anywhere;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 2.5rem;
+}
 
-    .action-log-entries time {
-        flex: none;
-        font-variant-numeric: tabular-nums;
-    }
+.action-log ::deep time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
 
-    .action-log-entries span {
-        min-width: 0;
-    }
+.action-log ::deep li span {
+    min-width: 0;
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f416c6572742f416c6572742e72617a6f72"></a>
@@ -12229,15 +12738,15 @@ Lines: 1-68
             }
             else if (Severity == ToastSeverity.Error)
             {
-                <svg viewBox="0 0 24 24"><path class="alert-icon-surface" d="M12 2 2 21h20L12 2Z" /><path class="alert-icon-symbol" stroke="white" d="M12 7v6M12 17v.01" /></svg>
+                <svg viewBox="0 0 24 24"><path class="alert-icon-surface" d="M9.6 4.8Q12 .5 14.4 4.8L21.2 17.1Q23.1 20.5 19.2 20.5H4.8Q.9 20.5 2.8 17.1Z" /><path class="alert-icon-symbol" transform="translate(1.2 1.2) scale(0.9)" stroke="white" d="M12 7v6M12 17v.01" /></svg>
             }
             else if (Severity == ToastSeverity.Warning)
             {
-                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" stroke="white" d="M12 9v4M12 17v.01" /></svg>
+                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" transform="translate(-2.4 -2.4) scale(1.2)" stroke="white" d="M12 9v4M12 17v.01" /></svg>
             }
             else
             {
-                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" stroke="white" d="M12 11v6M12 7v.01" /></svg>
+                <svg viewBox="0 0 24 24"><rect class="alert-icon-surface" x="2" y="2" width="20" height="20" rx="5" /><path class="alert-icon-symbol" transform="translate(-1.2 -1.2) scale(1.1)" stroke="white" d="M12 11v6M12 7v.01" /></svg>
             }
         </div>
         <div class="alert-body">
@@ -12270,10 +12779,11 @@ Lines: 1-68
 
 ### File: beauo.style/Components/Feedback/Alert/Alert.razor.scss
 
-Lines: 1-118
+Lines: 1-150
 
 ```text
-﻿@use "../../../Styles/tokens" as tokens;
+﻿@use "sass:map";
+@use "../../../Styles/tokens" as tokens;
 
 .alert {
     display: grid;
@@ -12286,33 +12796,64 @@ Lines: 1-118
     border: 1px solid var(--alert-border);
     border-left-width: 0.25rem;
     border-radius: 0;
-    color: rgb(var(#{tokens.variable("FgColorVar", "Dark")}));
+    color: var(--alert-foreground, rgb(var(#{tokens.variable("FgColorVar", "Main")})));
     background: var(--alert-background);
 }
 
+.alert.information {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "blue")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "BlueDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.success {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "green")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "GreenDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.warning {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "yellow")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "YellowDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.error {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "red")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+[data-theme="dark"] {
     .alert.information {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "BlueBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "blue")};
     }
 
     .alert.success {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "GreenBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Green")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "green-dark")};
     }
 
     .alert.warning {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "YellowBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Yellow")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "yellow")};
     }
 
     .alert.error {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "RedBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Red")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "red")};
     }
+
+    .alert {
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: linear-gradient(105deg, rgba(var(--alert-accent-rgb), 0.11), transparent 68%), rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    }
+
+    .alert-content {
+        color: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.72);
+    }
+}
 
 .alert-marker {
     display: grid;
@@ -12608,7 +13149,7 @@ Lines: 1-76
 }
 
     .dialog-close:hover {
-        background: rgba(var(--rgb-blue-surface), 0.42);
+        background: rgba(var(--rgb-blue-light), 0.42);
     }
 
     .dialog-close:focus-visible {
@@ -12966,7 +13507,7 @@ Lines: 1-143
 }
 
     .drawer .dialog-close:hover {
-        background: rgba(var(--rgb-blue-surface), 0.42);
+        background: rgba(var(--rgb-blue-light), 0.42);
     }
 
     .drawer .dialog-close:focus-visible {
@@ -13706,7 +14247,7 @@ Lines: 1-46
     position: absolute;
     inset: auto 0 0;
     height: 0.25rem;
-    background: rgba(var(#{tokens.variable("FgColorVar", "Dark")}), 0.15);
+    background: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.15);
 }
 
 .toast-progress {
@@ -13721,7 +14262,7 @@ Lines: 1-46
 
 ### File: beauo.style/Components/Feedback/Tooltip/Tooltip.razor
 
-Lines: 1-82
+Lines: 1-121
 
 ```text
 @namespace Beauo.Components.Feedback
@@ -13730,24 +14271,47 @@ Lines: 1-82
 
 <span @ref="_root" class="tooltip-anchor">
 	@ChildContent(_id)
-	<span @ref="_popup" id="@_id" class="tooltip" role="tooltip" hidden>@if (TooltipContent is not null)
+	<span @ref="_popup" id="@_id" class="tooltip" role="@(Pinnable ? "dialog" : "tooltip")" aria-label="@(Pinnable ? (string.IsNullOrWhiteSpace(Title) ? "Information" : Title) : null)" data-resize="@Resize.ToString().ToLowerInvariant()" hidden>
+		@if (Pinnable || !string.IsNullOrWhiteSpace(Title))
+		{
+			<span @ref="_handle" class="tooltip-header @(Pinnable ? "tooltip-draggable" : null)" role="@(Pinnable ? "group" : null)" tabindex="@(Pinnable ? "0" : null)" aria-label="@(Pinnable ? "Move pinned tooltip with arrow keys" : null)">
+				@if (!string.IsNullOrWhiteSpace(Title))
+				{
+					<span class="tooltip-title">@Title</span>
+				}
+				@if (Pinnable)
+				{
+					<button @ref="_pin" type="button" class="tooltip-pin" aria-label="Pin tooltip" title="Pin tooltip">
+						<svg class="tooltip-pin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zm3 11v7" /></svg>
+						<svg class="tooltip-close-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+					</button>
+				}
+			</span>
+		}
+		@if (TooltipContent is not null)
 		{
 			@TooltipContent
 		}
 		else
 		{
 			@Text
-		}</span>
+		}
+	</span>
 </span>
 
 @code {
 	[Parameter] public string Text { get; set; } = string.Empty;
 	[Parameter] public RenderFragment? TooltipContent { get; set; }
 	[Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = default!;
+	[Parameter] public bool Pinnable { get; set; }
+	[Parameter] public string? Title { get; set; }
+	[Parameter] public TooltipResize Resize { get; set; }
 
 	private readonly string _id = $"beauo-tooltip-{Guid.NewGuid():N}";
 	private ElementReference _root;
 	private ElementReference _popup;
+	private ElementReference _pin;
+	private ElementReference _handle;
 	private IJSObjectReference? _module;
 	private IJSObjectReference? _controller;
 	private Task? _initialization;
@@ -13767,6 +14331,22 @@ Lines: 1-82
 			_initialization = InitializeAsync();
 			await _initialization;
 		}
+		else if (_initialization is not null)
+		{
+			await _initialization;
+			try
+			{
+				if (!_disposed && _controller is not null)
+					await _controller.InvokeVoidAsync("setControls", Pinnable ? _pin : (ElementReference?)null, Pinnable ? _handle : (ElementReference?)null);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the tooltip interaction module.", exception);
+			}
+		}
 	}
 
 	private async Task InitializeAsync()
@@ -13775,7 +14355,7 @@ Lines: 1-82
 		{
 			_module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/tooltip.js");
 			if (!_disposed)
-				_controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _popup);
+				_controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _popup, Pinnable ? _pin : (ElementReference?)null, Pinnable ? _handle : (ElementReference?)null);
 		}
 		catch (JSDisconnectedException) when (_disposed)
 		{
@@ -13813,7 +14393,7 @@ Lines: 1-82
 
 ### File: beauo.style/Components/Feedback/Tooltip/Tooltip.razor.scss
 
-Lines: 1-58
+Lines: 1-130
 
 ```text
 ﻿@use "../../../Styles/tokens" as tokens;
@@ -13838,6 +14418,20 @@ Lines: 1-58
     overflow-wrap: anywhere;
 
     &[hidden] {
+        display: none;
+    }
+
+    &[data-pinned="true"] {
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 16px);
+        overflow: auto;
+
+        &[data-resize="horizontal"] { resize: horizontal; }
+        &[data-resize="vertical"] { resize: vertical; }
+        &[data-resize="both"] { resize: both; }
+    }
+
+    &[data-pinned="true"]::before {
         display: none;
     }
 
@@ -13874,6 +14468,83 @@ Lines: 1-58
         height: 100%;
     }
 }
+
+.tooltip-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-bottom: 0.5rem;
+}
+
+.tooltip-draggable {
+    touch-action: none;
+}
+
+.tooltip-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+}
+
+.tooltip-pin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-left: auto;
+    padding: 0.25rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.tooltip-pin:focus-visible, .tooltip-header:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.tooltip-pin svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.tooltip-close-icon, .tooltip[data-pinned="true"] .tooltip-pin-icon {
+    display: none;
+}
+
+.tooltip[data-pinned="true"] .tooltip-close-icon {
+    display: block;
+}
+
+.tooltip[data-pinned="true"] .tooltip-header {
+    cursor: move;
+}
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466565646261636b2f546f6f6c7469702f546f6f6c746970526573697a652e6373"></a>
+
+### File: beauo.style/Components/Feedback/Tooltip/TooltipResize.cs
+
+Lines: 1-9
+
+```text
+namespace Beauo.Components.Feedback;
+
+public enum TooltipResize
+{
+    None,
+    Horizontal,
+    Vertical,
+    Both
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f466f726d732f427574746f6e47726f75702f427574746f6e47726f75702e72617a6f72"></a>
@@ -15554,7 +16225,7 @@ Lines: 1-62
 
 ### File: beauo.style/Components/Layout/Accordion/Accordion.razor.scss
 
-Lines: 1-101
+Lines: 1-102
 
 ```text
 ﻿@use "../Shared/panel";
@@ -15576,6 +16247,7 @@ Lines: 1-101
 .panel-header-actions {
     flex: none;
     padding-inline: var(#{tokens.variable("SizeVar", "Size16")});
+    border-inline-start: 2px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
 }
 
 button {
@@ -15993,7 +16665,7 @@ section.bordered {
     }
 
     & > .#{tokens.class-name("SystemCssClass", "Content")} {
-        border-top: 1px solid var(#{tokens.variable("FgColorVar", "Light")});
+        border-top: 1px solid var(#{tokens.variable("FgColorVar", "GreyLight")});
         padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
     }
 }
@@ -17519,14 +18191,14 @@ Lines: 1-33
 
 ### File: beauo.style/Components/Shapes/Shape/Shape.razor
 
-Lines: 1-20
+Lines: 1-24
 
 ```text
 ﻿@namespace Beauo.Components
 
 @using Beauo.Types.Contents
 
-<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)">
+<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: @ShapeForeground">
 	<Text Size="Size">
 		@Content.Text
 	</Text>
@@ -17536,6 +18208,10 @@ Lines: 1-20
 	[Parameter, EditorRequired] public ShapeContent Content { get; set; }
 	[Parameter, EditorRequired] public ShapeClass Type { get; set; }
 	[Parameter] public TextSizeClass Size { get; set; } = TextSizeClass.Medium;
+
+	private string ShapeForeground => Content.Color.Accent is { } accent
+		? $"rgb({accent.AsValue})"
+		: "color-mix(in srgb, var(--shape-background) 15%, rgb(var(--rgb-main-fg)))";
 
 	private string ClassNames => new CssClassBuilder()
 		.Add(Type)
@@ -17589,6 +18265,86 @@ Lines: 1-13
 
 	private string FormattedValue => Value.ToString(Format, Culture ?? CultureInfo.CurrentCulture);
 }
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f4465736372697074696f6e4c6973742f4465736372697074696f6e4c6973742e72617a6f72"></a>
+
+### File: beauo.style/Components/Typography/DescriptionList/DescriptionList.razor
+
+Lines: 1-8
+
+```text
+@namespace Beauo.Components
+
+<dl @attributes="AdditionalAttributes">@ChildContent</dl>
+
+@code {
+	[Parameter, EditorRequired] public required RenderFragment ChildContent { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f4465736372697074696f6e4c6973742f4465736372697074696f6e4c6973742e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Typography/DescriptionList/DescriptionList.razor.scss
+
+Lines: 1-8
+
+```text
+@use "../../../Styles/tokens" as tokens;
+
+dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(#{tokens.variable("SizeVar", "Size8")});
+    row-gap: var(#{tokens.variable("SizeVar", "Size2")});
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f4465736372697074696f6e4c6973744974656d2f4465736372697074696f6e4c6973744974656d2e72617a6f72"></a>
+
+### File: beauo.style/Components/Typography/DescriptionListItem/DescriptionListItem.razor
+
+Lines: 1-12
+
+```text
+@namespace Beauo.Components
+
+<div class="description-list-item" @attributes="AdditionalAttributes">
+	<dt>@Term</dt>
+	<dd>@Description</dd>
+</div>
+
+@code {
+	[Parameter, EditorRequired] public required RenderFragment Term { get; set; }
+	[Parameter, EditorRequired] public required RenderFragment Description { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}
+
+```
+
+<a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f4465736372697074696f6e4c6973744974656d2f4465736372697074696f6e4c6973744974656d2e72617a6f722e73637373"></a>
+
+### File: beauo.style/Components/Typography/DescriptionListItem/DescriptionListItem.razor.scss
+
+Lines: 1-12
+
+```text
+.description-list-item {
+    display: contents;
+}
+
+dt {
+    font-weight: 700;
+}
+
+dd {
+    min-width: 0;
+    margin: 0;
+}
+
 ```
 
 <a id="source-626561756f2e7374796c652f436f6d706f6e656e74732f5479706f6772617068792f48656164696e672f48656164696e672e72617a6f72"></a>
@@ -17704,7 +18460,7 @@ Lines: 1-8
 ```text
 ﻿@namespace Beauo.Components
 
-<ul class="@Marker?.DisplayText">@ChildContent</ul>
+<ul class="@Marker?.DisplayText" role="@(Marker == ListMarkerClass.None ? "list" : null)">@ChildContent</ul>
 
 @code {
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
@@ -17733,15 +18489,16 @@ Lines: 1-7
 
 ### File: beauo.style/Components/Typography/InlineListItem/InlineListItem.razor
 
-Lines: 1-7
+Lines: 1-8
 
 ```text
 ﻿@namespace Beauo.Components
 
-<li>@ChildContent</li>
+<li @attributes="AdditionalAttributes">@ChildContent</li>
 
 @code {
 	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 }
 ```
 
@@ -17902,7 +18659,7 @@ Lines: 1-55
 
 ### File: beauo.style/DesignTokens/tokens.json
 
-Lines: 1-1484
+Lines: 1-1128
 
 ```text
 {
@@ -18333,34 +19090,6 @@ Lines: 1-1484
     },
     {
       "type": "FgColorVar",
-      "member": "Black",
-      "prefix": "rgb",
-      "value": "black",
-      "className": "fg-color-black"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "Dark",
-      "prefix": "rgb",
-      "value": "dark",
-      "className": "fg-color-dark"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "Light",
-      "prefix": "rgb",
-      "value": "light",
-      "className": "fg-color-light"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "White",
-      "prefix": "rgb",
-      "value": "white",
-      "className": "fg-color-white"
-    },
-    {
-      "type": "FgColorVar",
       "member": "Grey",
       "prefix": "rgb",
       "value": "grey",
@@ -18508,24 +19237,24 @@ Lines: 1-1484
     },
     {
       "type": "FgColorVar",
-      "member": "Purple",
+      "member": "Violet",
       "prefix": "rgb",
-      "value": "purple",
-      "className": "fg-color-purple"
+      "value": "violet",
+      "className": "fg-color-violet"
     },
     {
       "type": "FgColorVar",
-      "member": "PurpleLight",
+      "member": "VioletLight",
       "prefix": "rgb",
-      "value": "purple-light",
-      "className": "fg-color-purple-light"
+      "value": "violet-light",
+      "className": "fg-color-violet-light"
     },
     {
       "type": "FgColorVar",
-      "member": "PurpleDark",
+      "member": "VioletDark",
       "prefix": "rgb",
-      "value": "purple-dark",
-      "className": "fg-color-purple-dark"
+      "value": "violet-dark",
+      "className": "fg-color-violet-dark"
     },
     {
       "type": "FgColorVar",
@@ -18548,70 +19277,6 @@ Lines: 1-1484
       "value": "pink-dark",
       "className": "fg-color-pink-dark"
     },
-    {
-      "type": "FgColorVar",
-      "member": "GreyBorder",
-      "prefix": "rgb",
-      "value": "grey-surface-border",
-      "className": "fg-color-grey-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "RedBorder",
-      "prefix": "rgb",
-      "value": "red-surface-border",
-      "className": "fg-color-red-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "OrangeBorder",
-      "prefix": "rgb",
-      "value": "orange-surface-border",
-      "className": "fg-color-orange-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "YellowBorder",
-      "prefix": "rgb",
-      "value": "yellow-surface-border",
-      "className": "fg-color-yellow-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "GreenBorder",
-      "prefix": "rgb",
-      "value": "green-surface-border",
-      "className": "fg-color-green-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "CyanBorder",
-      "prefix": "rgb",
-      "value": "cyan-surface-border",
-      "className": "fg-color-cyan-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "BlueBorder",
-      "prefix": "rgb",
-      "value": "blue-surface-border",
-      "className": "fg-color-blue-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "PurpleBorder",
-      "prefix": "rgb",
-      "value": "purple-surface-border",
-      "className": "fg-color-purple-border"
-    },
-    {
-      "type": "FgColorVar",
-      "member": "PinkBorder",
-      "prefix": "rgb",
-      "value": "pink-surface-border",
-      "className": "fg-color-pink-border"
-    },
-
     {
       "type": "BgColorVar",
       "member": "Main",
@@ -18646,251 +19311,75 @@ Lines: 1-1484
     },
     {
       "type": "BgColorVar",
-      "member": "Black",
-      "prefix": "rgb",
-      "value": "black",
-      "className": "bg-color-black",
-      "accent": "White"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "Dark",
-      "prefix": "rgb",
-      "value": "dark",
-      "className": "bg-color-dark",
-      "accent": "White"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "Light",
-      "prefix": "rgb",
-      "value": "light",
-      "className": "bg-color-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "White",
-      "prefix": "rgb",
-      "value": "white",
-      "className": "bg-color-white",
-      "accent": "Black"
-    },
-    {
-      "type": "BgColorVar",
       "member": "Grey",
       "prefix": "rgb",
-      "value": "grey-surface",
-      "className": "bg-color-grey",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "GreyLight",
-      "prefix": "rgb",
       "value": "grey-light",
-      "className": "bg-color-grey-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "GreyDark",
-      "prefix": "rgb",
-      "value": "grey-dark",
-      "className": "bg-color-grey-dark",
-      "accent": "White"
+      "className": "bg-color-grey",
+      "accent": "GreyDark"
     },
     {
       "type": "BgColorVar",
       "member": "Red",
       "prefix": "rgb",
-      "value": "red-surface",
-      "className": "bg-color-red",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "RedLight",
-      "prefix": "rgb",
       "value": "red-light",
-      "className": "bg-color-red-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "RedDark",
-      "prefix": "rgb",
-      "value": "red-dark",
-      "className": "bg-color-red-dark",
-      "accent": "White"
+      "className": "bg-color-red",
+      "accent": "RedDark"
     },
     {
       "type": "BgColorVar",
       "member": "Orange",
       "prefix": "rgb",
-      "value": "orange-surface",
-      "className": "bg-color-orange",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "OrangeLight",
-      "prefix": "rgb",
       "value": "orange-light",
-      "className": "bg-color-orange-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "OrangeDark",
-      "prefix": "rgb",
-      "value": "orange-dark",
-      "className": "bg-color-orange-dark",
-      "accent": "White"
+      "className": "bg-color-orange",
+      "accent": "OrangeDark"
     },
     {
       "type": "BgColorVar",
       "member": "Yellow",
       "prefix": "rgb",
-      "value": "yellow-surface",
-      "className": "bg-color-yellow",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "YellowLight",
-      "prefix": "rgb",
       "value": "yellow-light",
-      "className": "bg-color-yellow-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "YellowDark",
-      "prefix": "rgb",
-      "value": "yellow-dark",
-      "className": "bg-color-yellow-dark",
-      "accent": "White"
+      "className": "bg-color-yellow",
+      "accent": "YellowDark"
     },
     {
       "type": "BgColorVar",
       "member": "Green",
       "prefix": "rgb",
-      "value": "green-surface",
-      "className": "bg-color-green",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "GreenLight",
-      "prefix": "rgb",
       "value": "green-light",
-      "className": "bg-color-green-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "GreenDark",
-      "prefix": "rgb",
-      "value": "green-dark",
-      "className": "bg-color-green-dark",
-      "accent": "White"
+      "className": "bg-color-green",
+      "accent": "GreenDark"
     },
     {
       "type": "BgColorVar",
       "member": "Cyan",
       "prefix": "rgb",
-      "value": "cyan-surface",
-      "className": "bg-color-cyan",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "CyanLight",
-      "prefix": "rgb",
       "value": "cyan-light",
-      "className": "bg-color-cyan-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "CyanDark",
-      "prefix": "rgb",
-      "value": "cyan-dark",
-      "className": "bg-color-cyan-dark",
-      "accent": "White"
+      "className": "bg-color-cyan",
+      "accent": "CyanDark"
     },
     {
       "type": "BgColorVar",
       "member": "Blue",
       "prefix": "rgb",
-      "value": "blue-surface",
-      "className": "bg-color-blue",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "BlueLight",
-      "prefix": "rgb",
       "value": "blue-light",
-      "className": "bg-color-blue-light",
-      "accent": "Dark"
+      "className": "bg-color-blue",
+      "accent": "BlueDark"
     },
     {
       "type": "BgColorVar",
-      "member": "BlueDark",
+      "member": "Violet",
       "prefix": "rgb",
-      "value": "blue-dark",
-      "className": "bg-color-blue-dark",
-      "accent": "White"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "Purple",
-      "prefix": "rgb",
-      "value": "purple-surface",
-      "className": "bg-color-purple",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "PurpleLight",
-      "prefix": "rgb",
-      "value": "purple-light",
-      "className": "bg-color-purple-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "PurpleDark",
-      "prefix": "rgb",
-      "value": "purple-dark",
-      "className": "bg-color-purple-dark",
-      "accent": "White"
+      "value": "violet-light",
+      "className": "bg-color-violet",
+      "accent": "VioletDark"
     },
     {
       "type": "BgColorVar",
       "member": "Pink",
       "prefix": "rgb",
-      "value": "pink-surface",
-      "className": "bg-color-pink",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "PinkLight",
-      "prefix": "rgb",
       "value": "pink-light",
-      "className": "bg-color-pink-light",
-      "accent": "Dark"
-    },
-    {
-      "type": "BgColorVar",
-      "member": "PinkDark",
-      "prefix": "rgb",
-      "value": "pink-dark",
-      "className": "bg-color-pink-dark",
-      "accent": "White"
+      "className": "bg-color-pink",
+      "accent": "PinkDark"
     }
   ],
   "spacingSizes": [
@@ -18969,24 +19458,8 @@ Lines: 1-1484
   ],
   "colors": [
     {
-      "name": "black",
-      "rgb": [ 0, 0, 0 ]
-    },
-    {
-      "name": "white",
-      "rgb": [ 252, 254, 255 ]
-    },
-    {
-      "name": "dark",
-      "rgb": [ 31, 41, 55 ]
-    },
-    {
-      "name": "light",
-      "rgb": [ 243, 244, 246 ]
-    },
-    {
       "name": "grey-light",
-      "rgb": [ 200, 200, 200 ]
+      "rgb": [ 252, 254, 255 ]
     },
     {
       "name": "grey",
@@ -18998,7 +19471,7 @@ Lines: 1-1484
     },
     {
       "name": "red-light",
-      "rgb": [ 220, 38, 38 ]
+      "rgb": [ 244, 204, 204 ]
     },
     {
       "name": "red",
@@ -19010,7 +19483,7 @@ Lines: 1-1484
     },
     {
       "name": "orange-light",
-      "rgb": [ 253, 186, 116 ]
+      "rgb": [ 252, 229, 205 ]
     },
     {
       "name": "orange",
@@ -19022,7 +19495,7 @@ Lines: 1-1484
     },
     {
       "name": "yellow-light",
-      "rgb": [ 253, 230, 138 ]
+      "rgb": [ 255, 242, 204 ]
     },
     {
       "name": "yellow",
@@ -19034,7 +19507,7 @@ Lines: 1-1484
     },
     {
       "name": "green-light",
-      "rgb": [ 188, 255, 213 ]
+      "rgb": [ 217, 234, 211 ]
     },
     {
       "name": "green",
@@ -19046,7 +19519,7 @@ Lines: 1-1484
     },
     {
       "name": "cyan-light",
-      "rgb": [ 207, 250, 254 ]
+      "rgb": [ 208, 224, 227 ]
     },
     {
       "name": "cyan",
@@ -19058,7 +19531,7 @@ Lines: 1-1484
     },
     {
       "name": "blue-light",
-      "rgb": [ 163, 198, 255 ]
+      "rgb": [ 207, 226, 243 ]
     },
     {
       "name": "blue",
@@ -19069,20 +19542,20 @@ Lines: 1-1484
       "rgb": [ 29, 78, 216 ]
     },
     {
-      "name": "purple-light",
-      "rgb": [ 233, 213, 255 ]
+      "name": "violet-light",
+      "rgb": [ 217, 210, 233 ]
     },
     {
-      "name": "purple",
+      "name": "violet",
       "rgb": [ 147, 51, 234 ]
     },
     {
-      "name": "purple-dark",
+      "name": "violet-dark",
       "rgb": [ 107, 33, 168 ]
     },
     {
       "name": "pink-light",
-      "rgb": [ 251, 207, 232 ]
+      "rgb": [ 234, 209, 220 ]
     },
     {
       "name": "pink",
@@ -19091,104 +19564,42 @@ Lines: 1-1484
     {
       "name": "pink-dark",
       "rgb": [ 157, 23, 77 ]
-    },
-    {
-      "name": "grey-surface",
-      "rgb": [ 238, 238, 238 ]
-    },
-    {
-      "name": "grey-surface-border",
-      "rgb": [ 217, 217, 217 ]
-    },
-    {
-      "name": "red-surface",
-      "rgb": [ 244, 204, 204 ]
-    },
-    {
-      "name": "red-surface-border",
-      "rgb": [ 213, 43, 30 ]
-    },
-    {
-      "name": "orange-surface",
-      "rgb": [ 252, 229, 205 ]
-    },
-    {
-      "name": "orange-surface-border",
-      "rgb": [ 249, 203, 156 ]
-    },
-    {
-      "name": "yellow-surface",
-      "rgb": [ 255, 242, 204 ]
-    },
-    {
-      "name": "yellow-surface-border",
-      "rgb": [ 255, 182, 18 ]
-    },
-    {
-      "name": "green-surface",
-      "rgb": [ 217, 234, 211 ]
-    },
-    {
-      "name": "green-surface-border",
-      "rgb": [ 57, 135, 12 ]
-    },
-    {
-      "name": "cyan-surface",
-      "rgb": [ 208, 224, 227 ]
-    },
-    {
-      "name": "cyan-surface-border",
-      "rgb": [ 162, 196, 201 ]
-    },
-    {
-      "name": "blue-surface",
-      "rgb": [ 207, 226, 243 ]
-    },
-    {
-      "name": "blue-surface-border",
-      "rgb": [ 0, 123, 199 ]
-    },
-    {
-      "name": "purple-surface",
-      "rgb": [ 217, 210, 233 ]
-    },
-    {
-      "name": "purple-surface-border",
-      "rgb": [ 180, 167, 214 ]
-    },
-    {
-      "name": "pink-surface",
-      "rgb": [ 234, 209, 220 ]
-    },
-    {
-      "name": "pink-surface-border",
-      "rgb": [ 213, 166, 189 ]
     }
   ],
   "semanticColors": [
     {
       "name": "main-bg",
-      "light": "white",
-      "dark": "dark"
+      "light": "grey-light",
+      "dark": "grey-dark"
     },
     {
       "name": "main-fg",
-      "light": "dark",
-      "dark": "white"
+      "light": "grey-dark",
+      "dark": "grey-light"
     },
     {
       "name": "alt-bg",
-      "light": "dark",
-      "dark": "white"
+      "light": "grey-dark",
+      "dark": "grey-light"
     },
     {
       "name": "alt-fg",
-      "light": "white",
-      "dark": "dark"
+      "light": "grey-light",
+      "dark": "grey-dark"
     },
     {
       "name": "grey",
       "light": "grey",
+      "dark": "grey-light"
+    },
+    {
+      "name": "grey-light",
+      "light": "grey-light",
+      "dark": "grey-dark"
+    },
+    {
+      "name": "grey-dark",
+      "light": "grey-dark",
       "dark": "grey-light"
     },
     {
@@ -19197,8 +19608,28 @@ Lines: 1-1484
       "dark": "red-light"
     },
     {
+      "name": "red-light",
+      "light": "red-light",
+      "dark": "red-dark"
+    },
+    {
+      "name": "red-dark",
+      "light": "red-dark",
+      "dark": "red-light"
+    },
+    {
       "name": "orange",
       "light": "orange",
+      "dark": "orange-light"
+    },
+    {
+      "name": "orange-light",
+      "light": "orange-light",
+      "dark": "orange-dark"
+    },
+    {
+      "name": "orange-dark",
+      "light": "orange-dark",
       "dark": "orange-light"
     },
     {
@@ -19207,8 +19638,28 @@ Lines: 1-1484
       "dark": "yellow-light"
     },
     {
+      "name": "yellow-light",
+      "light": "yellow-light",
+      "dark": "yellow-dark"
+    },
+    {
+      "name": "yellow-dark",
+      "light": "yellow-dark",
+      "dark": "yellow-light"
+    },
+    {
       "name": "green",
       "light": "green",
+      "dark": "green-light"
+    },
+    {
+      "name": "green-light",
+      "light": "green-light",
+      "dark": "green-dark"
+    },
+    {
+      "name": "green-dark",
+      "light": "green-dark",
       "dark": "green-light"
     },
     {
@@ -19217,14 +19668,44 @@ Lines: 1-1484
       "dark": "cyan-light"
     },
     {
+      "name": "cyan-light",
+      "light": "cyan-light",
+      "dark": "cyan-dark"
+    },
+    {
+      "name": "cyan-dark",
+      "light": "cyan-dark",
+      "dark": "cyan-light"
+    },
+    {
       "name": "blue",
       "light": "blue",
       "dark": "blue-light"
     },
     {
-      "name": "purple",
-      "light": "purple",
-      "dark": "purple-light"
+      "name": "blue-light",
+      "light": "blue-light",
+      "dark": "blue-dark"
+    },
+    {
+      "name": "blue-dark",
+      "light": "blue-dark",
+      "dark": "blue-light"
+    },
+    {
+      "name": "violet",
+      "light": "violet",
+      "dark": "violet-light"
+    },
+    {
+      "name": "violet-light",
+      "light": "violet-light",
+      "dark": "violet-dark"
+    },
+    {
+      "name": "violet-dark",
+      "light": "violet-dark",
+      "dark": "violet-light"
     },
     {
       "name": "pink",
@@ -19232,93 +19713,13 @@ Lines: 1-1484
       "dark": "pink-light"
     },
     {
-      "name": "grey-surface",
-      "light": "grey-surface",
-      "dark": "dark"
-    },
-    {
-      "name": "grey-surface-border",
-      "light": "grey-surface-border",
-      "dark": "grey"
-    },
-    {
-      "name": "red-surface",
-      "light": "red-surface",
-      "dark": "red-dark"
-    },
-    {
-      "name": "red-surface-border",
-      "light": "red-surface-border",
-      "dark": "red-light"
-    },
-    {
-      "name": "orange-surface",
-      "light": "orange-surface",
-      "dark": "orange-dark"
-    },
-    {
-      "name": "orange-surface-border",
-      "light": "orange-surface-border",
-      "dark": "orange-light"
-    },
-    {
-      "name": "yellow-surface",
-      "light": "yellow-surface",
-      "dark": "yellow-dark"
-    },
-    {
-      "name": "yellow-surface-border",
-      "light": "yellow-surface-border",
-      "dark": "yellow-light"
-    },
-    {
-      "name": "green-surface",
-      "light": "green-surface",
-      "dark": "green-dark"
-    },
-    {
-      "name": "green-surface-border",
-      "light": "green-surface-border",
-      "dark": "green-light"
-    },
-    {
-      "name": "cyan-surface",
-      "light": "cyan-surface",
-      "dark": "cyan-dark"
-    },
-    {
-      "name": "cyan-surface-border",
-      "light": "cyan-surface-border",
-      "dark": "cyan-light"
-    },
-    {
-      "name": "blue-surface",
-      "light": "blue-surface",
-      "dark": "blue-dark"
-    },
-    {
-      "name": "blue-surface-border",
-      "light": "blue-surface-border",
-      "dark": "blue-light"
-    },
-    {
-      "name": "purple-surface",
-      "light": "purple-surface",
-      "dark": "purple-dark"
-    },
-    {
-      "name": "purple-surface-border",
-      "light": "purple-surface-border",
-      "dark": "purple-light"
-    },
-    {
-      "name": "pink-surface",
-      "light": "pink-surface",
+      "name": "pink-light",
+      "light": "pink-light",
       "dark": "pink-dark"
     },
     {
-      "name": "pink-surface-border",
-      "light": "pink-surface-border",
+      "name": "pink-dark",
+      "light": "pink-dark",
       "dark": "pink-light"
     }
   ],
@@ -19461,7 +19862,7 @@ body {
 
 ### File: beauo.style/Styles/colors.scss
 
-Lines: 1-55
+Lines: 1-49
 
 ```text
 @use "sass:list";
@@ -19500,15 +19901,9 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "BgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
-    $border: map.get(map.get(tokens.$variables, "FgColorVar"), "#{$member}Border");
 
     .#{$class} {
         background-color: rgb(var(#{$variable}));
-        --bg-border-color: initial;
-
-        @if $border {
-            --bg-border-color: rgb(var(#{$border}));
-        }
     }
 }
 
@@ -19990,6 +20385,7 @@ public sealed partial class BgColorVar : CssColor
     private BgColorVar(string type, FgColorVar accent, string prefix, string className) : base(type, prefix, className)
         => Accent = accent;
 }
+
 ```
 
 <a id="source-626561756f2e7374796c652f54797065732f5374796c652f5661726961626c65732f4667436f6c6f725661722e6373"></a>
@@ -20058,7 +20454,7 @@ Lines: 1-16
 
 ### File: beauo.style/beauo.style.csproj
 
-Lines: 1-59
+Lines: 1-61
 
 ```text
 <Project Sdk="Microsoft.NET.Sdk.Razor">
@@ -20097,6 +20493,8 @@ Lines: 1-59
   <ItemGroup>
     <Folder Include="Components\Core\TransitionPage\PageTransition\" />
     <Folder Include="Components\Core\TransitionPage\Shared\" />
+    <Folder Include="Components\Typography\DescriptionListDescription\" />
+    <Folder Include="Components\Typography\DescriptionListTerm\" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -21649,7 +22047,7 @@ Lines: 1-14
 
 ### File: tests/beauo.style.Tests/ActionLogTests.cs
 
-Lines: 1-87
+Lines: 1-92
 
 ```text
 using Beauo.Services.State;
@@ -21676,7 +22074,12 @@ public sealed class ActionLogTests
         StringAssert.Contains(entries[0].TextContent, "<goblin>");
         Assert.IsNull(entries[0].QuerySelector("goblin"));
         StringAssert.Contains(entries[1].TextContent, "Rain");
-        Assert.IsNotNull(entries[0].QuerySelector("time[datetime]"));
+        StringAssert.Matches(entries[0].TextContent, new System.Text.RegularExpressions.Regex(@"^\[.+\] Attack <goblin>$"));
+        var time = entries[0].QuerySelector("time[datetime]");
+        Assert.IsNotNull(time);
+        StringAssert.Matches(time.TextContent, new System.Text.RegularExpressions.Regex(@"^\[.+\]$"));
+        Assert.AreEqual(2, component.FindAll("ul.list-marker-none[role=list] > li[role=listitem][data-action-entry]").Count);
+        Assert.AreEqual(1, component.FindComponents<InlineList>().Count);
     }
 
     [TestMethod]
@@ -21745,7 +22148,7 @@ public sealed class ActionLogTests
 
 ### File: tests/beauo.style.Tests/AlertTests.cs
 
-Lines: 1-76
+Lines: 1-90
 
 ```text
 namespace Beauo.Style.Tests;
@@ -21802,12 +22205,26 @@ public sealed class AlertTests
         var surface = alert.Find(".alert-marker svg .alert-icon-surface");
         Assert.AreEqual(expectedSurfaceElement, surface.LocalName);
         if (severity == ToastSeverity.Error)
-            Assert.AreEqual("M12 2 2 21h20L12 2Z", surface.GetAttribute("d"));
+            Assert.AreEqual("M9.6 4.8Q12 .5 14.4 4.8L21.2 17.1Q23.1 20.5 19.2 20.5H4.8Q.9 20.5 2.8 17.1Z", surface.GetAttribute("d"));
         else
             Assert.AreEqual("5", surface.GetAttribute("rx"));
 
         Assert.AreEqual("white", alert.Find(".alert-marker svg .alert-icon-symbol").GetAttribute("stroke"));
         Assert.AreEqual("true", alert.Find(".alert-marker").GetAttribute("aria-hidden"));
+    }
+
+    [TestMethod]
+    [DataRow(ToastSeverity.Information, "translate(-1.2 -1.2) scale(1.1)")]
+    [DataRow(ToastSeverity.Success, null)]
+    [DataRow(ToastSeverity.Warning, "translate(-2.4 -2.4) scale(1.2)")]
+    [DataRow(ToastSeverity.Error, "translate(1.2 1.2) scale(0.9)")]
+    public void InnerIconHasSeveritySpecificScale(ToastSeverity severity, string? expectedTransform)
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Severity, severity));
+
+        Assert.AreEqual(expectedTransform, alert.Find(".alert-marker svg .alert-icon-symbol").GetAttribute("transform"));
     }
 
     [TestMethod]
@@ -22255,7 +22672,7 @@ public sealed class BreadcrumbTests
 
 ### File: tests/beauo.style.Tests/ButtonGroupDocumentationTests.cs
 
-Lines: 1-25
+Lines: 1-26
 
 ```text
 namespace Beauo.Style.Tests;
@@ -22276,11 +22693,12 @@ public sealed class ButtonGroupDocumentationTests
 
         AngleSharp.Dom.IElement example = app.Find("#button-group-example");
         example.QuerySelectorAll("input[type='radio']").Length.ShouldBe(3);
-        example.TextContent.ShouldContain("Alignment: Left");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Alignment");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Left");
 
         app.FindAll("#button-group-example input[type='radio']")[1].Change(true);
 
-        app.Find("#button-group-example").TextContent.ShouldContain("Alignment: Center");
+        app.Find("#button-group-example dl dd")!.TextContent.Trim().ShouldBe("Center");
     }
 }
 
@@ -22290,7 +22708,7 @@ public sealed class ButtonGroupDocumentationTests
 
 ### File: tests/beauo.style.Tests/ButtonTests.cs
 
-Lines: 1-195
+Lines: 1-236
 
 ```text
 using Bunit.Rendering;
@@ -22347,7 +22765,48 @@ public sealed class ButtonTests
 
         Assert.AreEqual(1, component.FindAll("button").Count);
         Assert.AreEqual("button", component.Find("button").GetAttribute("type"));
+        Assert.AreEqual("Submit", component.Find("button").TextContent.Trim());
         Assert.AreEqual(0, component.FindAll("[aria-expanded]").Count);
+    }
+
+    [TestMethod]
+    public void IconOnlyButtonKeepsAccessibleNameAndRendersIconWithoutVisibleText()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Search")
+            .Add(button => button.IconOnly, true)
+            .Add(button => button.Icon, builder => builder.AddMarkupContent(0, "<svg aria-hidden='true'><path /></svg>")));
+
+        IElement button = component.Find("button");
+        Assert.AreEqual("Search", button.GetAttribute("aria-label"));
+        Assert.AreEqual(string.Empty, button.TextContent.Trim());
+        IElement row = button.QuerySelector("div")!;
+        Assert.AreEqual(1, row.Children.Length);
+        Assert.AreEqual("svg", row.Children[0].LocalName);
+        Assert.AreEqual("true", row.Children[0].GetAttribute("aria-hidden"));
+    }
+
+    [TestMethod]
+    public async Task IconOnlyLoadingButtonKeepsAccessibleNameWithoutExtraRowChildren()
+    {
+        using var context = new BunitContext();
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Search")
+            .Add(button => button.IconOnly, true)
+            .Add(button => button.Icon, builder => builder.AddMarkupContent(0, "<svg aria-hidden='true'></svg>"))
+            .Add(button => button.OnClick, async _ => await pending.Task));
+
+        Task click = component.Find("button").ClickAsync();
+        IElement button = component.Find("button");
+        Assert.AreEqual("Search", button.GetAttribute("aria-label"));
+        Assert.AreEqual("true", button.GetAttribute("aria-busy"));
+        IElement row = button.QuerySelector("div")!;
+        Assert.AreEqual(1, row.Children.Length);
+        Assert.IsTrue(row.Children[0].ClassList.Contains("button-spinner"));
+        pending.SetResult();
+        await click;
     }
 
     [TestMethod]
@@ -23022,7 +23481,7 @@ public sealed class ComponentExampleSourceTests
 
 ### File: tests/beauo.style.Tests/ComponentParameterDocumentationTests.cs
 
-Lines: 1-464
+Lines: 1-495
 
 ```text
 using System.Reflection;
@@ -23083,6 +23542,35 @@ public sealed class ComponentParameterDocumentationTests
             requiredLabelRow.QuerySelector("td:first-child code[data-parameter='Label']")!.TextContent.Trim().ShouldBe("Label");
             app.Find($"#{href[(href.IndexOf('#') + 1)..]}").ShouldNotBeNull();
         });
+    }
+
+    [TestMethod]
+    public void DescriptionListReferenceDocumentsSemanticComposition()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.AddBeauoDialogs();
+        context.Services.AddBeauoDrawers();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/description-list");
+
+        IRenderedComponent<App> app = context.Render<App>();
+
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DescriptionList"));
+        string[] componentNames = ["DescriptionList", "DescriptionListItem"];
+        foreach (string componentName in componentNames)
+        {
+            AngleSharp.Dom.IElement table = app.Find($".component-parameter-table[aria-label='{componentName} parameters']");
+            AngleSharp.Dom.IElement sourceLink = table.Closest("section.panel")!.QuerySelector(".panel-header a")!;
+            sourceLink.GetAttribute("href")!.ShouldContain($"/{componentName}/{componentName}.razor");
+        }
+
+        app.Find(".component-parameter-table[aria-label='DescriptionListItem parameters'] code[data-parameter='Term']").ShouldNotBeNull();
+        app.Find(".component-parameter-table[aria-label='DescriptionListItem parameters'] code[data-parameter='Description']").ShouldNotBeNull();
+        app.Find("#description-list-composition dl").QuerySelectorAll("dt").Length.ShouldBe(2);
+        app.Find("#description-list-composition dl").QuerySelectorAll("dd").Length.ShouldBe(2);
+        app.Find("#description-list-composition dl").Children.Select(row => row.TagName).ShouldBe(["DIV", "DIV"]);
+        app.Find("#description-list-composition dl").TextContent.ShouldContain("2026-07-19");
     }
 
     [TestMethod]
@@ -23457,6 +23945,8 @@ public sealed class ComponentParameterDocumentationTests
         row.QuerySelector("a")!.GetAttribute("href").ShouldBe("components/data/data-table#data-table-unstriped");
         app.Find("#data-table-unstriped .component-example-demo .data-table").GetAttribute("data-striped").ShouldBe("false");
         app.Find("#data-table-unstriped pre code").TextContent.ShouldContain("Striped=\"false\"");
+        app.Find("#data-table-team dl dt").TextContent.Trim().ShouldBe("Selected rows");
+        app.Find("#data-table-team dl dd").TextContent.Trim().ShouldBe("0");
     }
 
     [TestMethod]
@@ -24239,6 +24729,64 @@ public sealed class DateTimeTextTests
 
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f4465736372697074696f6e4c69737454657374732e6373"></a>
+
+### File: tests/beauo.style.Tests/DescriptionListTests.cs
+
+Lines: 1-48
+
+```text
+using Beauo.Components;
+using Microsoft.AspNetCore.Components;
+
+namespace Beauo.Style.Tests;
+
+[TestClass]
+public sealed class DescriptionListTests
+{
+    [TestMethod]
+    public void DescriptionListRendersSemanticPairsWithComponentContent()
+    {
+        using var context = new BunitContext();
+        RenderFragment childContent = builder =>
+        {
+            builder.OpenComponent<DescriptionListItem>(0);
+            builder.AddAttribute(1, nameof(DescriptionListItem.Term), (RenderFragment)(term =>
+                term.AddContent(0, "DateOnly")));
+            builder.AddAttribute(2, nameof(DescriptionListItem.Description), (RenderFragment)(description =>
+            {
+                description.OpenComponent<Text>(0);
+                description.AddAttribute(1, nameof(Text.ChildContent), (RenderFragment)(text =>
+                    text.AddContent(0, "2026-07-19")));
+                description.CloseComponent();
+            }));
+            builder.CloseComponent();
+
+            builder.OpenComponent<DescriptionListItem>(3);
+            builder.AddAttribute(4, nameof(DescriptionListItem.Term), (RenderFragment)(term =>
+                term.AddContent(0, "TimeOnly")));
+            builder.AddAttribute(5, nameof(DescriptionListItem.Description), (RenderFragment)(description =>
+                description.AddContent(0, "09:30")));
+            builder.CloseComponent();
+        };
+
+        var rendered = context.Render<DescriptionList>(parameters => parameters
+            .Add(list => list.AdditionalAttributes, new Dictionary<string, object> { ["aria-live"] = "polite" })
+            .Add(list => list.ChildContent, childContent));
+
+        AngleSharp.Dom.IElement list = rendered.Find("dl");
+        list.GetAttribute("aria-live").ShouldBe("polite");
+        list.Children.Select(child => child.TagName).ShouldBe(["DIV", "DIV"]);
+        list.Children.Select(child => child.ClassName).ShouldBe(["description-list-item", "description-list-item"]);
+        list.QuerySelectorAll("dt").Select(term => term.TextContent).ShouldBe(["DateOnly", "TimeOnly"]);
+        list.QuerySelectorAll("dd").Select(description => description.TextContent).ShouldBe(["2026-07-19", "09:30"]);
+        list.Children[0].Children.Select(child => child.TagName).ShouldBe(["DT", "DD"]);
+        list.Children[1].Children.Select(child => child.TagName).ShouldBe(["DT", "DD"]);
+    }
+}
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f4469616c6f675365727669636554657374732e6373"></a>
 
 ### File: tests/beauo.style.Tests/DialogServiceTests.cs
@@ -24438,9 +24986,10 @@ public sealed class DialogTests
 
 ### File: tests/beauo.style.Tests/DocumentationSiteTests.cs
 
-Lines: 1-1051
+Lines: 1-1234
 
 ```text
+using System.Text.Json;
 using Data = Beauo.Components.Data;
 using Settings = Beauo.Components.Settings;
 using Web.Client.Components.Documentation;
@@ -24470,7 +25019,6 @@ public sealed class DocumentationSiteTests
         headingElements.All(heading => heading.TagName == "SPAN").ShouldBeTrue();
         navigation.QuerySelector("a[href='services/toast-service']").ShouldBeNull();
         navigation.QuerySelector("a[href='releases']").ShouldBeNull();
-        layout.Find("header a[href='releases'][aria-label='Release history']").ShouldNotBeNull();
         toggle.Click();
         layout.Find("button[aria-controls='docs-navigation-links']").GetAttribute("aria-expanded").ShouldBe("true");
     }
@@ -24524,11 +25072,139 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IElement section = app.Find("section[aria-labelledby='svg-cheat-sheet-icons-heading']");
         section.GetAttribute("id").ShouldBeNull();
         app.Find("#svg-cheat-sheet-icons-heading").TextContent.Trim().ShouldBe("Bundled icons");
-        AngleSharp.Dom.IElement cell = section.QuerySelector("ul.icon-grid > li.icon-grid-cell")!;
-        cell.QuerySelector("img[src='_content/beauo.style/icons/check.svg'][alt='']").ShouldNotBeNull();
-        cell.QuerySelector("span").ShouldNotBeNull().TextContent.Trim().ShouldBe("Check");
-        cell.Children[0].TagName.ShouldBe("IMG");
-        cell.Children[1].TagName.ShouldBe("SPAN");
+        AngleSharp.Dom.IElement descriptionList = section.QuerySelector("dl")!;
+        descriptionList.QuerySelector("dt")!.TextContent.Trim().ShouldBe("Check");
+        AngleSharp.Dom.IElement iconDescription = descriptionList.QuerySelector("dd")!;
+        iconDescription.QuerySelector("img[src='_content/beauo.style/icons/check.svg'][alt='']").ShouldNotBeNull();
+    }
+
+    [TestMethod]
+    public void CssTokenCheatSheetListsManifestCategoriesAndIsLinkedFromSidebar()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/css-cheat-sheet");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("CSS token cheat sheet"));
+        app.Find("nav a[href='css-cheat-sheet']").TextContent.Trim().ShouldBe("CSS token cheat sheet");
+        app.Find(".css-token-tabs [role='tablist'][aria-label='CSS token categories']").ShouldNotBeNull();
+
+        AngleSharp.Dom.IElement[] tabs = app.FindAll("[role='tablist'][aria-label='CSS token categories'] [role='tab']").ToArray();
+        tabs.Length.ShouldBe(7);
+        tabs[0].TextContent.ShouldContain("CSS classes");
+        tabs[0].GetAttribute("aria-selected").ShouldBe("true");
+        tabs[4].GetAttribute("aria-selected").ShouldBe("false");
+        string classesPanelId = tabs[0].GetAttribute("aria-controls")!;
+        string colorsPanelId = tabs[4].GetAttribute("aria-controls")!;
+        app.Find($"#{classesPanelId}").HasAttribute("hidden").ShouldBeFalse();
+        app.Find($"#{colorsPanelId}").HasAttribute("hidden").ShouldBeTrue();
+
+        tabs[4].Click();
+        AngleSharp.Dom.IElement[] updatedTabs = app.FindAll("[role='tablist'][aria-label='CSS token categories'] [role='tab']").ToArray();
+        updatedTabs[0].GetAttribute("aria-selected").ShouldBe("false");
+        updatedTabs[4].GetAttribute("aria-selected").ShouldBe("true");
+        app.Find($"#{classesPanelId}").HasAttribute("hidden").ShouldBeTrue();
+        app.Find($"#{colorsPanelId}").HasAttribute("hidden").ShouldBeFalse();
+
+        string[] categoryIds =
+        [
+            "css-token-classes",
+            "css-token-properties",
+            "css-token-variables",
+            "css-token-spacing-sizes",
+            "css-token-colors",
+            "css-token-semantic-colors",
+            "css-token-utility-prefixes"
+        ];
+        string[] manifestCategoryNames =
+        [
+            "classes",
+            "properties",
+            "variables",
+            "spacingSizes",
+            "colors",
+            "semanticColors",
+            "utilityPrefixes"
+        ];
+
+        using Stream manifestStream = typeof(App).Assembly.GetManifestResourceStream("Web.Client.DesignTokens.tokens.json")
+            ?? throw new InvalidOperationException("The CSS design-token manifest resource is missing.");
+        using JsonDocument manifest = JsonDocument.Parse(manifestStream);
+        manifest.RootElement.EnumerateObject()
+            .Select(property => property.Name)
+            .ToHashSet(StringComparer.Ordinal)
+            .SetEquals(manifestCategoryNames)
+            .ShouldBeTrue();
+
+        for (int index = 0; index < categoryIds.Length; index++)
+        {
+            JsonElement tokens = manifest.RootElement.GetProperty(manifestCategoryNames[index]);
+            AngleSharp.Dom.IElement[] rows = app.FindAll($"#{categoryIds[index]} tbody tr").ToArray();
+            rows.Length.ShouldBe(tokens.GetArrayLength());
+
+            int rowIndex = 0;
+            foreach (JsonElement token in tokens.EnumerateArray())
+            {
+                string name = token.TryGetProperty("type", out JsonElement type)
+                    ? $"{type.GetString()}.{token.GetProperty("member").GetString()}"
+                    : token.TryGetProperty("member", out JsonElement member)
+                        ? member.GetString() ?? throw new InvalidOperationException("Token member is missing.")
+                        : token.GetProperty("name").GetString() ?? throw new InvalidOperationException("Token name is missing.");
+                string rowText = rows[rowIndex].TextContent;
+                rowText.ShouldContain(name);
+
+                foreach (JsonProperty property in token.EnumerateObject())
+                {
+                    if (property.Name is "type" or "member" or "name" or "styleProperty")
+                    {
+                        continue;
+                    }
+
+                    string expectedValue = property.Name == "styleValue"
+                        ? $"{token.GetProperty("styleProperty").GetString()}: {property.Value.GetString()}"
+                        : property.Value.ValueKind == JsonValueKind.Array
+                            ? string.Join(", ", property.Value.EnumerateArray().Select(value => value.ToString()))
+                            : property.Value.ToString();
+                    rowText.ShouldContain(expectedValue);
+                }
+
+                if (manifestCategoryNames[index] == "colors")
+                {
+                    AngleSharp.Dom.IElement swatch = rows[rowIndex].QuerySelector("[data-color-name]")
+                        ?? throw new InvalidOperationException("A palette color is missing its swatch.");
+                    swatch.GetAttribute("data-color-name").ShouldBe(name);
+                    string rgb = string.Join(", ", token.GetProperty("rgb").EnumerateArray().Select(value => value.ToString()));
+                    (swatch.GetAttribute("style") ?? string.Empty).ShouldContain($"rgb({rgb})");
+                }
+
+                rowIndex++;
+            }
+        }
+
+        string classes = app.Find("#css-token-classes").TextContent;
+        classes.ShouldContain("GapClass.Tiny");
+        classes.ShouldContain("gap-4x");
+        classes.ShouldContain("AlignItemsClass.Center");
+        classes.ShouldContain("align-items: center");
+    }
+
+    [TestMethod]
+    public void StylingReferenceExplainsGeneratedTokenValues()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/styling");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Styling and design tokens"));
+
+        app.Find("#css-class-builder dl dt").TextContent.Trim().ShouldBe("Generated class string");
+        app.Find("#css-class-builder dl dd code").TextContent.ShouldContain("bg-color-blue");
+        app.Find("#css-style-builder dl dt").TextContent.Trim().ShouldBe("Generated declaration");
+        app.Find("#css-style-builder dl dd code").TextContent.ShouldContain("width");
     }
 
     [TestMethod]
@@ -24620,14 +25296,18 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void ReleaseInformationDropdownLinksToReleaseHistory()
+    public void ReleaseHistoryIsAvailableAsDirectHeaderNavigation()
     {
         using var context = new BunitContext();
         context.Services.AddBeauoToasts();
         IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
 
-        layout.Find("header button[aria-label='Release information']").Click();
-        layout.Find(".docs-release-menu a[href='releases']").TextContent.Trim().ShouldBe("Release history");
+        AngleSharp.Dom.IElement releaseLink = layout.Find("header a.docs-release-link[href='releases']");
+        releaseLink.GetAttribute("aria-label").ShouldBe("Release history");
+        releaseLink.QuerySelector("svg").ShouldNotBeNull();
+        releaseLink.TextContent.Trim().ShouldBeEmpty();
+        layout.FindAll("header .docs-release-dropdown").ShouldBeEmpty();
+        layout.Find("header button[aria-label='Settings']").ShouldNotBeNull();
     }
 
     [TestMethod]
@@ -25046,7 +25726,14 @@ public sealed class DocumentationSiteTests
         }
 
         AngleSharp.Dom.IElement status = app.Find($"{exampleId} [role=status]");
-        status.TextContent.ShouldContain(expected);
+        if (status.QuerySelector("dd") is AngleSharp.Dom.IElement description)
+        {
+            description.TextContent.ShouldBe(expected[(expected.IndexOf(':') + 1)..].Trim());
+        }
+        else
+        {
+            status.TextContent.ShouldContain(expected);
+        }
     }
 
     [TestMethod]
@@ -25090,7 +25777,7 @@ public sealed class DocumentationSiteTests
             .Select(button => button.TextContent.Trim())
             .ToArray()
             .ShouldBe(new[] { "Standard", "Destructive", "Disabled", "Loading", "Add item", "Continue" });
-        buttons.Length.ShouldBe(12);
+        buttons.Length.ShouldBe(13);
         buttons[1].GetAttribute("data-destructive").ShouldBe("true");
         buttons.Skip(4).Take(2).Count(button => button.QuerySelector("svg[aria-hidden='true']") is not null).ShouldBe(2);
         example.QuerySelector("code")!.TextContent.ShouldContain("IsDestructive=\"true\"");
@@ -25181,7 +25868,11 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
         app.Find("#checkbox-states").TextContent.ShouldContain("Email updates");
+        app.Find("#checkbox-states dl dt").TextContent.Trim().ShouldBe("Email updates");
+        app.Find("#checkbox-states dl dd").TextContent.Trim().ShouldBe("on");
         app.Find("#checkbox-group-options").TextContent.ShouldContain("Topics");
+        app.Find("#checkbox-group-options dl dt").TextContent.Trim().ShouldBe("Selected topics");
+        app.Find("#checkbox-group-options dl dd").TextContent.Trim().ShouldBe("Forms");
 
         AngleSharp.Dom.IElement fieldset = app.FindAll("fieldset").Single(fieldset => fieldset.QuerySelector("legend")?.TextContent == "Topics");
         fieldset.QuerySelectorAll("label")
@@ -25208,9 +25899,10 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> options = example.QuerySelectorAll(".select-option");
         options.Select(option => option.TextContent.Trim()).ToArray().ShouldBe(new[] { "Express" });
         options[0].Click();
-        example.TextContent.ShouldContain("Selected speed: Express");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Selected speed");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Express");
         example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset delivery speed").Click();
-        example.TextContent.ShouldContain("Selected speed: Standard");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Standard");
     }
 
     [TestMethod]
@@ -25225,7 +25917,8 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("MultiSelect"));
 
         AngleSharp.Dom.IElement example = app.Find("#multi-select-frameworks");
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dt")!.TextContent.Trim().ShouldBe("Selected frameworks");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
         example.QuerySelector("input[type=search]").ShouldBeNull();
         example.QuerySelector("button[aria-label='Frameworks']")!.Click();
 
@@ -25235,18 +25928,37 @@ public sealed class DocumentationSiteTests
             .Select(label => label.TextContent.Trim())
             .ToArray()
             .ShouldBe(new[] { "Vue" });
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
 
         example.QuerySelector(".option-items input[type=checkbox]")!.Change(true);
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React, Vue");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React, Vue");
         example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("3 selected");
         example.QuerySelector("input[type=search]")!.Input("Angular");
         example.QuerySelector(".select-all input[type=checkbox]")!.Change(true);
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Angular, Blazor, React, Vue");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Angular, Blazor, React, Vue");
 
         example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset selection").Click();
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
         example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("2 selected");
+    }
+
+    [TestMethod]
+    public void RadioGroupReferenceReportsItsSingleSelectedValue()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/radio-group");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("RadioGroup"));
+        AngleSharp.Dom.IElement example = app.Find("#radio-group-choice");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Selected plan");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Standard");
+
+        example.QuerySelectorAll("input[type=radio]")[1].Change(true);
+
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Plus");
     }
 
     [TestMethod]
@@ -25289,7 +26001,7 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void DateTimeTextReferenceShowsDateAndTimeFormats()
+    public void DateTimeTextReferenceSeparatesRenderedValuesFromExplanations()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -25299,8 +26011,18 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DateTimeText"));
 
-        app.Find("#date-time-text-example").TextContent.ShouldContain("2026-07-19");
-        app.Find("#date-time-text-example").TextContent.ShouldContain("09:30");
+        AngleSharp.Dom.IElement[] terms = app.FindAll("#date-time-text-example dl dt").ToArray();
+        AngleSharp.Dom.IElement[] descriptions = app.FindAll("#date-time-text-example dl dd").ToArray();
+        terms.Select(term => term.TextContent.Trim()).ShouldBe(new[] { "Calendar date", "Date and time", "Date with UTC offset", "Time of day" });
+        descriptions.Length.ShouldBe(4);
+        descriptions[0].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19");
+        descriptions[0].TextContent.ShouldContain("without a time component");
+        descriptions[1].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19 09:30");
+        descriptions[1].TextContent.ShouldContain("24-hour form");
+        descriptions[2].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19 +00:00");
+        descriptions[2].TextContent.ShouldContain("UTC's +00:00 offset");
+        descriptions[3].QuerySelector("output")!.TextContent.Trim().ShouldBe("09:30");
+        descriptions[3].TextContent.ShouldContain("without a calendar date");
     }
 
     [TestMethod]
@@ -25315,10 +26037,13 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TextInput"));
 
         AngleSharp.Dom.IElement input = app.Find("#input-display-name input[type='text']");
+        app.Find("#input-display-name dl dt").TextContent.Trim().ShouldBe("Current value");
+        app.Find("#input-display-name dl dd").TextContent.Trim().ShouldBe("Ada Lovelace");
         input.Change("Grace Hopper");
         app.FindAll("button").Single(button => button.TextContent.Contains("Reset input")).Click();
 
         input.GetAttribute("value").ShouldBe("Ada Lovelace");
+        app.Find("#input-display-name dl dd").TextContent.Trim().ShouldBe("Ada Lovelace");
     }
 
     [TestMethod]
@@ -25386,8 +26111,10 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Feedback"));
 
         app.Find("#toast-notifications").ShouldNotBeNull();
+        app.Find("#toast-notifications dl[role=status] dt").TextContent.Trim().ShouldBe("Notification status");
         app.Find("#action-history").ShouldNotBeNull();
         app.Find("#loader").ShouldNotBeNull();
+        app.Find("#loader dl[role=status] dt").TextContent.Trim().ShouldBe("State");
         string[] controlRowHeadings = new[]
         {
             "#toast-notifications .component-example-demo .row",
@@ -25453,6 +26180,10 @@ public sealed class DocumentationSiteTests
         example.TextContent.ShouldContain("0.1.0");
         example.TextContent.ShouldContain("2026-07-19");
         example.TextContent.ShouldContain("Initial beta release of beauo");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Version");
+        example.QuerySelector("dl dd")!.TextContent.ShouldContain("0.1.0");
+        example.QuerySelectorAll("dl dt").Length.ShouldBe(3);
+        example.QuerySelectorAll("dl dd").Length.ShouldBe(3);
         example.TextContent.ShouldContain("What's New");
         example.TextContent.ShouldContain("What's Changed");
         example.TextContent.ShouldContain("Fixes");
@@ -25467,7 +26198,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release-notes-timeline");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release timeline and entries"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release Notes"));
 
         AngleSharp.Dom.IElement example = app.Find("#release-notes-timeline-example");
         example.QuerySelectorAll("[data-release-entry]").Length.ShouldBe(2);
@@ -26600,7 +27331,7 @@ public sealed class LinkTests
 
 ### File: tests/beauo.style.Tests/LoaderDocumentationTests.cs
 
-Lines: 1-62
+Lines: 1-66
 
 ```text
 using System.Diagnostics;
@@ -26623,7 +27354,11 @@ public sealed class LoaderDocumentationTests
         app.WaitForAssertion(() => Assert.IsNotNull(app.Find($"#{exampleId}")));
 
         var example = app.Find($"#{exampleId}");
-        StringAssert.Contains(example.QuerySelector("[role=status]")!.TextContent, "Ready to load");
+        IElement status = example.QuerySelector("[role=status]")!;
+        Assert.AreEqual("DL", status.TagName);
+        Assert.AreEqual(1, status.QuerySelectorAll("dt").Length);
+        Assert.AreEqual(1, status.QuerySelectorAll("dd").Length);
+        StringAssert.Contains(status.TextContent, "Ready to load");
         Assert.IsNull(example.QuerySelector("[role=progressbar]"));
         Stopwatch elapsed = Stopwatch.StartNew();
         Task load = example.QuerySelectorAll("button")[0].ClickAsync();
@@ -27432,7 +28167,7 @@ public sealed class ProgressIndicatorTests
 
 ### File: tests/beauo.style.Tests/RadioGroupDocumentationTests.cs
 
-Lines: 1-28
+Lines: 1-29
 
 ```text
 namespace Beauo.Style.Tests;
@@ -27454,12 +28189,13 @@ public sealed class RadioGroupDocumentationTests
         AngleSharp.Dom.IElement example = app.Find("#radio-group-choice");
         AngleSharp.Dom.IElement[] choices = example.QuerySelectorAll("input[type='radio']").ToArray();
         choices.Length.ShouldBe(2);
-        example.QuerySelector("[role='status']")!.TextContent.Trim().ShouldBe("Selected plan: Standard");
+        example.QuerySelector("[role='status'] dt")!.TextContent.Trim().ShouldBe("Selected plan");
+        example.QuerySelector("[role='status'] dd")!.TextContent.Trim().ShouldBe("Standard");
         example.QuerySelector("pre code")!.TextContent.Trim().ShouldNotBeNullOrWhiteSpace();
 
         app.FindAll("#radio-group-choice input[type='radio']")[1].Change(true);
 
-        app.Find("#radio-group-choice [role='status']").TextContent.Trim().ShouldBe("Selected plan: Plus");
+        app.Find("#radio-group-choice [role='status'] dd").TextContent.Trim().ShouldBe("Plus");
         app.FindAll("#radio-group-choice input[type='radio']")[1].HasAttribute("checked").ShouldBeTrue();
     }
 }
@@ -28279,9 +29015,10 @@ public sealed class SeparatorTests
 
 ### File: tests/beauo.style.Tests/ShapeColorTests.cs
 
-Lines: 1-40
+Lines: 1-97
 
 ```text
+using System.Text.Json;
 using Beauo.Types.Contents;
 using Beauo.Types.Style.Classes;
 using Beauo.Types.Style.Variables;
@@ -28292,7 +29029,63 @@ namespace Beauo.Style.Tests;
 public sealed class ShapeColorTests
 {
     [TestMethod]
-    public void NamedColorShapesUseLightSurfacesAndDarkText()
+    public void EveryColorVariantHasAnAutomaticDarkThemeMapping()
+    {
+        using Stream manifestStream = typeof(App).Assembly.GetManifestResourceStream("Web.Client.DesignTokens.tokens.json")
+            ?? throw new InvalidOperationException("The CSS design-token manifest resource is missing.");
+        using JsonDocument manifest = JsonDocument.Parse(manifestStream);
+        Dictionary<string, JsonElement> semanticColors = manifest.RootElement.GetProperty("semanticColors")
+            .EnumerateArray()
+            .ToDictionary(color => color.GetProperty("name").GetString()!, StringComparer.Ordinal);
+        string[] families = ["grey", "red", "orange", "yellow", "green", "cyan", "blue", "violet", "pink"];
+        string[] colorNames = manifest.RootElement.GetProperty("colors")
+            .EnumerateArray()
+            .Select(color => color.GetProperty("name").GetString()!)
+            .ToArray();
+        string[] expectedColorNames = families
+            .SelectMany(family => new[] { $"{family}-light", family, $"{family}-dark" })
+            .ToArray();
+
+        CollectionAssert.AreEqual(expectedColorNames, colorNames);
+
+        foreach (string family in families)
+        {
+            Assert.AreEqual($"{family}-light", semanticColors[family].GetProperty("dark").GetString());
+            Assert.AreEqual($"{family}-dark", semanticColors[$"{family}-light"].GetProperty("dark").GetString());
+            Assert.AreEqual($"{family}-light", semanticColors[$"{family}-dark"].GetProperty("dark").GetString());
+        }
+
+        Assert.IsFalse(semanticColors.Keys.Any(name => name.Contains("surface", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void ColorFamiliesExposeLightBackgroundAndDarkForegroundVariants()
+    {
+        (BgColorVar Background, FgColorVar Color, FgColorVar Light, FgColorVar Dark, string Name)[] colors =
+        [
+            (BgColorVar.Grey, FgColorVar.Grey, FgColorVar.GreyLight, FgColorVar.GreyDark, "grey"),
+            (BgColorVar.Red, FgColorVar.Red, FgColorVar.RedLight, FgColorVar.RedDark, "red"),
+            (BgColorVar.Orange, FgColorVar.Orange, FgColorVar.OrangeLight, FgColorVar.OrangeDark, "orange"),
+            (BgColorVar.Yellow, FgColorVar.Yellow, FgColorVar.YellowLight, FgColorVar.YellowDark, "yellow"),
+            (BgColorVar.Green, FgColorVar.Green, FgColorVar.GreenLight, FgColorVar.GreenDark, "green"),
+            (BgColorVar.Cyan, FgColorVar.Cyan, FgColorVar.CyanLight, FgColorVar.CyanDark, "cyan"),
+            (BgColorVar.Blue, FgColorVar.Blue, FgColorVar.BlueLight, FgColorVar.BlueDark, "blue"),
+            (BgColorVar.Violet, FgColorVar.Violet, FgColorVar.VioletLight, FgColorVar.VioletDark, "violet"),
+            (BgColorVar.Pink, FgColorVar.Pink, FgColorVar.PinkLight, FgColorVar.PinkDark, "pink")
+        ];
+
+        foreach ((BgColorVar background, FgColorVar color, FgColorVar light, FgColorVar dark, string name) in colors)
+        {
+            Assert.AreEqual($"var(--rgb-{name}-light)", background.AsValue);
+            Assert.AreSame(dark, background.Accent);
+            Assert.AreEqual($"var(--rgb-{name})", color.AsValue);
+            Assert.AreEqual($"var(--rgb-{name}-light)", light.AsValue);
+            Assert.AreEqual($"var(--rgb-{name}-dark)", dark.AsValue);
+        }
+    }
+
+    [TestMethod]
+    public void NamedColorShapesUseLightVariantsAndDarkText()
     {
         using var context = new BunitContext();
         (BgColorVar Color, string Name)[] colors =
@@ -28304,7 +29097,7 @@ public sealed class ShapeColorTests
             (BgColorVar.Green, "green"),
             (BgColorVar.Cyan, "cyan"),
             (BgColorVar.Blue, "blue"),
-            (BgColorVar.Purple, "purple"),
+            (BgColorVar.Violet, "violet"),
             (BgColorVar.Pink, "pink")
         ];
 
@@ -28315,8 +29108,8 @@ public sealed class ShapeColorTests
                 .Add(x => x.Content, new ShapeContent(color, name)));
 
             var element = shape.Find($".bg-color-{name}");
-            StringAssert.Contains(element.GetAttribute("style")!, $"var(--rgb-{name}-surface)");
-            StringAssert.Contains(element.GetAttribute("style")!, "--shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)");
+            StringAssert.Contains(element.GetAttribute("style")!, $"--shape-background: rgb(var(--rgb-{name}-light))");
+            StringAssert.Contains(element.GetAttribute("style")!, $"--shape-foreground: rgb(var(--rgb-{name}-dark))");
             Assert.IsNull(element.QuerySelector(".fg-color-dark"));
             Assert.AreEqual(name, element.QuerySelector("span")?.TextContent);
         }
@@ -28998,7 +29791,7 @@ public sealed class ToastServiceTests
 
 ### File: tests/beauo.style.Tests/TooltipDemoTests.cs
 
-Lines: 1-85
+Lines: 1-86
 
 ```text
 namespace Beauo.Style.Tests;
@@ -29044,6 +29837,7 @@ public sealed class TooltipDemoTests
         IElement trigger = example.QuerySelector("button")!;
         IElement popup = example.QuerySelector("[role=tooltip]")!;
 
+        Assert.IsTrue(app.FindComponents<Button>().Any(button => button.Find("button").GetAttribute("aria-label") == "Save information"));
         Assert.AreEqual("Save information", trigger.GetAttribute("aria-label"));
         Assert.IsNotNull(trigger.QuerySelector("svg[aria-hidden=true]"));
         Assert.AreEqual(popup.Id, trigger.GetAttribute("aria-describedby"));
@@ -29093,7 +29887,7 @@ public sealed class TooltipDemoTests
 
 ### File: tests/beauo.style.Tests/TooltipTests.cs
 
-Lines: 1-96
+Lines: 1-129
 
 ```text
 namespace Beauo.Style.Tests;
@@ -29190,6 +29984,39 @@ public sealed class TooltipTests
         tooltip.Render(parameters => parameters.Add(component => component.TooltipContent, (RenderFragment?)null));
 
         Assert.AreEqual("Text description", tooltip.Find("[role=tooltip]").TextContent.Trim());
+    }
+
+    [TestMethod]
+    public void PinnableTooltipExposesDialogControlsAndResizeOption()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tooltip> tooltip = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Details")
+            .Add(component => component.Pinnable, true)
+            .Add(component => component.Resize, TooltipResize.Both)
+            .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help")));
+
+        IElement popup = tooltip.Find("[role=dialog]");
+        Assert.AreEqual("both", popup.GetAttribute("data-resize"));
+        IElement? pin = popup.QuerySelector("[aria-label='Pin tooltip']");
+        Assert.IsNotNull(pin?.QuerySelector("svg"));
+        Assert.IsNotNull(pin?.Closest(".tooltip-header"));
+        Assert.IsNull(popup.QuerySelector("button[aria-label='Move pinned tooltip']"));
+    }
+
+    [TestMethod]
+    public void HeaderRendersOnlyForTitleOrPinning()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment<string> trigger = _ => builder => builder.AddContent(0, "Help");
+        var tooltip = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Details")
+            .Add(component => component.ChildContent, trigger));
+        Assert.IsNull(tooltip.Find("[role=tooltip]").QuerySelector(".tooltip-header"));
+        tooltip.Render(parameters => parameters.Add(component => component.Title, "Ability details"));
+        Assert.AreEqual("Ability details", tooltip.Find(".tooltip-header").TextContent.Trim());
     }
 }
 ```
@@ -29380,7 +30207,7 @@ public sealed class ValidationAlertTests
 
 ### File: tests/beauo.style.Tests/accordion-layout.test.mjs
 
-Lines: 1-53
+Lines: 1-61
 
 ```text
 import { test } from 'node:test';
@@ -29392,10 +30219,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const browser = process.env.CHROME_PATH;
-const accordionStyles = await readFile(new URL('../../beauo.style/Components/Layout/Accordion.razor.scss', import.meta.url), 'utf8');
+const accordionStyles = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.scss', import.meta.url), 'utf8');
 
 test('expanded accordion headers retain the hover background', () => {
-    const hoverBackground = accordionStyles.match(/button:hover:not\(:disabled\)\s*\{\s*background:\s*([^;]+);/);
+    const hoverBackground = accordionStyles.match(/button:hover\s*\{\s*background:\s*([^;]+);/);
     const expandedBackground = accordionStyles.match(/button\[aria-expanded="true"\]\s*\{\s*background:\s*([^;]+);/);
 
     assert.ok(hoverBackground, 'Expected an accordion hover background');
@@ -29403,9 +30230,17 @@ test('expanded accordion headers retain the hover background', () => {
     assert.equal(expandedBackground[1], hoverBackground[1]);
 });
 
+test('accordion header actions are separated from the heading by a subtle border', async () => {
+    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.css', import.meta.url), 'utf8');
+    const actions = css.match(/\.panel-header-actions\s*\{([^}]+)\}/);
+
+    assert.ok(actions, 'Expected accordion header action styles');
+    assert.match(actions[1], /border-inline-start:\s*1px solid rgba\(var\(--rgb-main-fg\), 0\.2\)/);
+});
+
 test('accordion content occupies no space when collapsed and restores its height when expanded', { skip: !browser && 'Set CHROME_PATH to a Chromium executable' }, async () => {
     assert.ok(existsSync(browser), `Chromium executable not found: ${browser}`);
-    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion.razor.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.css', import.meta.url), 'utf8');
     const html = `<!doctype html><style>
         :root { --size-4x: 4px; --size-8x: 8px; --size-16x: 16px; }
         ${css}
@@ -29697,6 +30532,67 @@ Lines: 1-18
     <ProjectReference Include="..\TestSupport\beauo.TestSupport\beauo.TestSupport.csproj" />
   </ItemGroup>
 </Project>
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f6373732d746f6b656e2d746162732d6c61796f75742d62726f777365722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/css-token-tabs-layout-browser.test.mjs
+
+Lines: 1-51
+
+```text
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const browser = process.env.CHROME_PATH;
+
+for (const width of [320, 768, 1280]) {
+    test(`CSS token tabs wrap without horizontal scrolling at ${width}px`, { skip: !browser && "Build Web.Client and set CHROME_PATH to a Chromium executable" }, async () => {
+        const configuration = process.env.CSS_BUILD_CONFIGURATION ?? "Debug";
+        const tabsCss = await readFile(new URL(`../../beauo.style/obj/${configuration}/net11.0/scopedcss/Components/Layout/Tabs/Tabs.razor.rz.scp.css`, import.meta.url), "utf8");
+        const pageCss = await readFile(new URL(`../../Web.Client/obj/${configuration}/net11.0/scopedcss/Pages/CssTokenCheatSheet.razor.rz.scp.css`, import.meta.url), "utf8");
+        const pageScope = pageCss.match(/\.css-token-tabs\[(b-[\w]+)\]/)?.[1];
+        const tabsScope = tabsCss.match(/\.tab-list\[(b-[\w]+)\]/)?.[1];
+        assert.ok(pageScope && tabsScope, "Expected scoped CSS for the page and tabs");
+        const labels = ["CSS classes (300)", "CSS properties (100)", "CSS variables (100)", "Spacing sizes (40)", "Palette colors (20)", "Semantic colors (20)", "Utility prefixes (10)"];
+        const html = `<!doctype html><style>${tabsCss}\n${pageCss}
+            :root { --size-4x: 4px; --size-16x: 16px; --rgb-main-fg: 0,0,0; }
+            body { margin: 0; font: 16px/1.5 Arial, sans-serif; }
+            .fixture { width: ${width}px; }
+            </style>
+            <div class="fixture css-token-tabs" ${pageScope}><div class="tabs" ${tabsScope}><div class="tab-list" role="tablist" ${tabsScope}>
+            ${labels.map(label => `<button role="tab" ${tabsScope}>${label}</button>`).join("")}
+            </div></div></div>
+            <output id="result">pending</output>
+            <script>
+            const list = document.querySelector('[role=tablist]');
+            const buttons = [...list.querySelectorAll('button')];
+            document.querySelector('#result').textContent = JSON.stringify({ width: list.clientWidth, scrollWidth: list.scrollWidth,
+                rows: new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size,
+                count: buttons.length });
+            </script>`;
+        const profile = await mkdtemp(join(tmpdir(), "beauo-css-tabs-"));
+        try {
+            const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+            const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8", timeout: 30000 });
+            assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+            const match = result.stdout.match(/<output id="result">([^<]+)<\/output>/);
+            assert.ok(match, result.stdout || result.stderr);
+            const state = JSON.parse(match[1]);
+            assert.equal(state.count, 7);
+            assert.ok(state.scrollWidth <= state.width + 1, `Tabs overflow: ${JSON.stringify(state)}`);
+            if (width === 320) assert.ok(state.rows > 1, `Tabs did not wrap: ${JSON.stringify(state)}`);
+            if (width === 1280) assert.equal(state.rows, 1);
+        } finally {
+            await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        }
+    });
+}
 
 ```
 
@@ -30383,6 +31279,87 @@ test("panel order is synchronized without including nested groups", () => {
 });
 ```
 
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f7468656d652d636f6c6f72732e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/theme-colors.test.mjs
+
+Lines: 1-71
+
+```text
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+const buttonStyles = await readFile(new URL("../../beauo.style/Components/Actions/Button/Button.razor.scss", import.meta.url), "utf8");
+const alertStyles = await readFile(new URL("../../beauo.style/Components/Feedback/Alert/Alert.razor.scss", import.meta.url), "utf8");
+
+test("destructive button controls use matching theme-aware red surface and foreground tokens", () => {
+    const rules = [...buttonStyles.matchAll(/&\[data-destructive="true"\]\s*\{([\s\S]*?)^\s{4}\}/gm)];
+    assert.equal(rules.length, 2);
+
+    for (const [, declarations] of rules) {
+        assert.match(declarations, /color:\s*rgb\(var\(#\{tokens\.variable\("FgColorVar", "RedDark"\)\}\)\)/);
+        assert.match(declarations, /background-color:\s*rgb\(var\(#\{tokens\.variable\("BgColorVar", "Red"\)\}\)\)/);
+    }
+});
+
+test("alert severity styles target the same element as the rendered severity class", () => {
+    for (const severity of ["information", "success", "warning", "error"]) {
+        assert.match(alertStyles, new RegExp(`\\.alert\\.${severity}\\s*\\{`));
+        assert.doesNotMatch(alertStyles, new RegExp(`\\.alert\\s+\\.${severity}\\s*\\{`));
+    }
+});
+
+test("alert borders and icon backgrounds use normal palette colors in both themes", () => {
+    const accents = {
+        information: "blue",
+        success: "green",
+        warning: "yellow",
+        error: "red",
+    };
+
+    const lightTheme = alertStyles.slice(0, alertStyles.indexOf('[data-theme="dark"]'));
+
+    for (const [severity, accent] of Object.entries(accents)) {
+        const ruleStart = lightTheme.indexOf(`.alert.${severity} {`);
+        assert.notEqual(ruleStart, -1);
+        const nextRuleStart = lightTheme.indexOf("\n.alert.", ruleStart + 1);
+        const declarations = lightTheme.slice(ruleStart, nextRuleStart < 0 ? lightTheme.length : nextRuleStart);
+        assert.match(declarations, new RegExp(`--alert-border:\\s*rgb\\(#\\{map\\.get\\(tokens\\.\\$colors, "${accent}"\\)\\}\\)`));
+        assert.match(declarations, /--alert-icon:\s*var\(--alert-border\)/);
+    }
+});
+
+test("dark alerts change colors only and keep the icon surface matched to the border", () => {
+    const darkThemeStart = alertStyles.indexOf('[data-theme="dark"]');
+    let darkThemeDepth = 0;
+    let darkThemeEnd = -1;
+    for (let index = alertStyles.indexOf("{", darkThemeStart); index < alertStyles.length; index += 1) {
+        if (alertStyles[index] === "{") {
+            darkThemeDepth += 1;
+        } else if (alertStyles[index] === "}") {
+            darkThemeDepth -= 1;
+            if (darkThemeDepth === 0) {
+                darkThemeEnd = index + 1;
+                break;
+            }
+        }
+    }
+    const darkTheme = alertStyles.slice(darkThemeStart, darkThemeEnd);
+    assert.match(darkTheme, /background:\s*linear-gradient\([\s\S]*rgb\(var\(#\{tokens\.variable\("BgColorVar", "Main"\)\}\)\)/);
+    assert.doesNotMatch(darkTheme, /--alert-border\s*:|--alert-icon\s*:/);
+    assert.match(alertStyles, /border:\s*1px solid var\(--alert-border\)/);
+    assert.match(alertStyles, /\.alert-icon-surface\s*\{\s*fill:\s*var\(--alert-icon\)/);
+    assert.match(darkTheme, /\.alert-content\s*\{\s*color:/);
+    assert.doesNotMatch(darkTheme, /grid-template-columns:|align-items:|gap:|padding:|border-radius:|border-left-width:|width:|height:|display:|position:|transform:|visibility:|::before|::after|--alert-icon-glyph/);
+
+    for (const severity of ["information", "success", "warning", "error"]) {
+        assert.match(darkTheme, new RegExp(`\\.alert\\.${severity}\\s*\\{[\\s\\S]*--alert-accent-rgb:`));
+    }
+});
+
+```
+
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6173742d73776970652d62726f777365722e746573742e6d6a73"></a>
 
 ### File: tests/beauo.style.Tests/toast-swipe-browser.test.mjs
@@ -30630,7 +31607,7 @@ test("keyboard focus pauses a countdown until focus leaves", async () => {
 
 ### File: tests/beauo.style.Tests/tooltip-layout-browser.test.mjs
 
-Lines: 1-53
+Lines: 1-175
 
 ```text
 import { test } from "node:test";
@@ -30643,7 +31620,7 @@ import { join } from "node:path";
 const browser = process.env.CHROME_PATH;
 
 test("tooltip stays anchored to its trigger in stretched flex and grid layouts", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
-    const css = await readFile(new URL("../../beauo.style/Components/Feedback/Tooltip.razor.css", import.meta.url), "utf8");
+    const css = await readFile(new URL("../../beauo.style/Components/Feedback/Tooltip/Tooltip.razor.css", import.meta.url), "utf8");
     const script = await readFile(new URL("../../beauo.style/wwwroot/tooltip.js", import.meta.url), "utf8");
     const scriptUrl = `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`;
     const html = `<!doctype html><style>${css}
@@ -30687,13 +31664,135 @@ test("tooltip stays anchored to its trigger in stretched flex and grid layouts",
     }
 });
 
+test("pinning details does not expand the popup beyond its original width", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
+    const css = await readFile(new URL("../../beauo.style/Components/Feedback/Tooltip/Tooltip.razor.css", import.meta.url), "utf8");
+    const script = await readFile(new URL("../../beauo.style/wwwroot/tooltip.js", import.meta.url), "utf8");
+    const scriptUrl = `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`;
+    const html = `<!doctype html><style>${css}body { margin: 150px; }</style>
+        <span id="root" class="tooltip-anchor"><button>Ability details</button><span id="popup" class="tooltip" data-resize="both" hidden><span id="header" class="tooltip-header tooltip-draggable" tabindex="0"><span class="tooltip-title">Ability details</span><button id="pin" class="tooltip-pin" aria-label="Pin tooltip"><svg class="tooltip-pin-icon"></svg><svg class="tooltip-close-icon"></svg></button></span>This ability applies Hindered for 6 seconds. This is additional information that should wrap inside the tooltip rather than expand on pinning.</span></span>
+        <pre id="result">pending</pre><script type="module">
+        import { attach } from "${scriptUrl}";
+        const root = document.querySelector('#root'), popup = document.querySelector('#popup'), pin = document.querySelector('#pin'), header = document.querySelector('#header');
+        const trigger = root.querySelector('button');
+        attach(root, popup, pin, header);
+        root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        trigger.focus();
+        const before = popup.getBoundingClientRect().width;
+        pin.click();
+        const after = popup.getBoundingClientRect().width;
+        const label = pin.getAttribute('aria-label');
+        const left = popup.style.left;
+        pin.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 }));
+        const unmoved = popup.style.left === left;
+        pin.focus();
+        const focusBefore = document.activeElement === pin;
+        await new Promise(requestAnimationFrame);
+        pin.click();
+        const closed = popup.hidden;
+        await new Promise(requestAnimationFrame);
+        const focused = document.activeElement === trigger;
+        root.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+        const remainsClosed = popup.hidden;
+        root.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        const reopened = !popup.hidden;
+        document.querySelector('#result').textContent = JSON.stringify({ before, after, label, unmoved, closed, focusBefore, focused, remainsClosed, reopened });
+        </script>`;
+    const profile = await mkdtemp(join(tmpdir(), "beauo-tooltip-width-"));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+        const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8" });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const state = JSON.parse(match[1]);
+        assert.ok(state.after <= state.before + 1, JSON.stringify(state));
+        assert.equal(state.label, "Close tooltip");
+        assert.equal(state.unmoved, true);
+        assert.equal(state.closed, true);
+        assert.equal(state.focusBefore, true);
+        assert.equal(state.focused, true);
+        assert.equal(state.remainsClosed, true);
+        assert.equal(state.reopened, true);
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
+test("nested pinned tooltips remain visible and support resizing and keyboard movement", { skip: !browser && "Set CHROME_PATH to a Chromium executable" }, async () => {
+    const css = await readFile(new URL("../../beauo.style/Components/Feedback/Tooltip/Tooltip.razor.css", import.meta.url), "utf8");
+    const script = await readFile(new URL("../../beauo.style/wwwroot/tooltip.js", import.meta.url), "utf8");
+    const scriptUrl = `data:text/javascript;base64,${Buffer.from(script).toString("base64")}`;
+    const html = `<!doctype html><style>${css}body { margin: 150px; }</style>
+        <span id="outer" class="tooltip-anchor"><button>Outer</button><span id="parent" class="tooltip" data-resize="both" hidden>
+        <button id="parent-move">Move</button><button id="parent-pin">Pin</button>
+        <span id="inner" class="tooltip-anchor"><button>Inner</button><span id="child" class="tooltip" hidden>
+        <button id="child-move">Move</button><button id="child-pin">Pin</button>Details</span></span></span></span>
+        <pre id="result">pending</pre><script type="module">
+        import { attach } from "${scriptUrl}";
+        const outer = document.querySelector('#outer'), parent = document.querySelector('#parent');
+        const inner = document.querySelector('#inner'), child = document.querySelector('#child');
+        const parentPin = document.querySelector('#parent-pin'), childPin = document.querySelector('#child-pin');
+        const move = document.querySelector('#parent-move');
+        attach(outer, parent, parentPin, move);
+        attach(inner, child, childPin, document.querySelector('#child-move'));
+        outer.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        parentPin.click();
+        const before = parseFloat(parent.style.left);
+        move.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        inner.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        const childTrigger = inner.querySelector('button');
+        childTrigger.focus();
+        const triggerFocused = document.activeElement === childTrigger;
+        childPin.click();
+        childPin.focus();
+        await new Promise(requestAnimationFrame);
+        outer.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+        inner.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+        const rect = child.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        const result = { resize: getComputedStyle(parent).resize, triggerFocused,
+            parentVisible: !parent.hidden, childVisible: !child.hidden, childReceivesPointer: child.contains(hit) };
+        result.focusBefore = document.activeElement.id || document.activeElement.textContent;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        result.childClosed = child.hidden;
+        result.parentStillVisible = !parent.hidden;
+        await new Promise(requestAnimationFrame);
+        result.focusRestored = document.activeElement === childTrigger;
+        result.focusAfter = document.activeElement.id || document.activeElement.textContent;
+        inner.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        result.childReopened = !child.hidden && document.activeElement === childTrigger;
+        move.focus();
+        const childBefore = parseFloat(child.style.left);
+        move.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        result.moved = parseFloat(parent.style.left) - before;
+        result.childMoved = parseFloat(child.style.left) - childBefore;
+        document.querySelector('#result').textContent = JSON.stringify(result);
+        </script>`;
+    const profile = await mkdtemp(join(tmpdir(), "beauo-tooltip-interactions-"));
+    try {
+        const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+        const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", url], { encoding: "utf8" });
+        assert.equal(result.status, 0, result.stderr);
+        const match = result.stdout.match(/<pre id="result">([^<]+)<\/pre>/);
+        assert.ok(match, result.stdout || result.stderr);
+        const state = JSON.parse(match[1]);
+        assert.ok(Math.abs(state.moved - 20) < 0.01);
+        assert.ok(Math.abs(state.childMoved - 10) < 0.01);
+        delete state.moved;
+        delete state.childMoved;
+        assert.deepEqual(state, { resize: "both", triggerFocused: true, parentVisible: true, childVisible: true, childReceivesPointer: true, focusBefore: "child-pin", childClosed: true, parentStillVisible: true, focusRestored: true, focusAfter: "Inner", childReopened: true });
+    } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
 ```
 
 <a id="source-74657374732f626561756f2e7374796c652e54657374732f746f6f6c7469702e746573742e6d6a73"></a>
 
 ### File: tests/beauo.style.Tests/tooltip.test.mjs
 
-Lines: 1-84
+Lines: 1-251
 
 ```text
 import { readFile } from "node:fs/promises";
@@ -30726,9 +31825,22 @@ function events() {
     const listeners = new Map();
     return {
         listeners,
-        addEventListener(name, callback) { listeners.set(name, callback); },
-        removeEventListener(name) { listeners.delete(name); },
-        fire(name, event = {}) { listeners.get(name)?.(event); }
+        addEventListener(name, callback) {
+            if (!listeners.has(name)) listeners.set(name, new Set());
+            listeners.get(name).add(callback);
+        },
+        removeEventListener(name, callback) {
+            listeners.get(name)?.delete(callback);
+            if (listeners.get(name)?.size === 0) listeners.delete(name);
+        },
+        fire(name, event = {}) {
+            let stopped = false;
+            event.stopImmediatePropagation = () => { stopped = true; };
+            for (const callback of listeners.get(name) ?? []) {
+                callback(event);
+                if (stopped) break;
+            }
+        }
     };
 }
 
@@ -30780,6 +31892,251 @@ test("scrolling or resizing repositions an open tooltip", () => {
     assert.equal(popup.style.left, "72px");
     controller.dispose();
 });
+
+test("pinning keeps a tooltip open and permits keyboard movement until dismissed", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    const windowEvents = events();
+    const documentEvents = events();
+    globalThis.window = Object.assign(windowEvents, { innerWidth: 300, innerHeight: 200 });
+    globalThis.document = documentEvents;
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = (name, value) => { pin[name] = value; };
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin, handle);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    assert.equal(pin["aria-label"], "Close tooltip");
+    handle.fire("keydown", { key: "ArrowRight", preventDefault() {} });
+    assert.equal(popup.style.left, "120px");
+    windowEvents.fire("scroll");
+    assert.equal(popup.style.left, "120px");
+    documentEvents.fire("keydown", { key: "Escape" });
+    assert.equal(popup.hidden, true);
+    controller.dispose();
+});
+
+test("the pin control closes a pinned popup even while hovered", () => {
+    const root = events();
+    const pin = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = (name, value) => { pin[name] = value; };
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    assert.equal(pin["aria-label"], "Close tooltip");
+    pin.fire("click");
+    assert.equal(popup.hidden, true);
+    assert.equal(pin["aria-label"], "Pin tooltip");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.dispose();
+});
+
+test("hover reopens a closed tooltip even when its trigger retains focus", () => {
+    const root = events();
+    const pin = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    root.fire("focusin");
+    pin.fire("click");
+    pin.fire("click");
+    assert.equal(popup.hidden, true);
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    globalThis.document.fire("keydown", { key: "Escape" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.dispose();
+});
+
+test("a pinned nested tooltip keeps its parent visible and Escape closes the child first", () => {
+    const outer = events();
+    const inner = events();
+    const pin = events();
+    const handle = events();
+    const documentEvents = events();
+    globalThis.document = documentEvents;
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    outer.getBoundingClientRect = inner.getBoundingClientRect = () => anchor(140, 100);
+    const childPopup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const parentPopup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip, contains: value => value === inner };
+    outer.contains = value => value === childPopup;
+    inner.contains = () => false;
+    pin.setAttribute = () => {};
+    const parent = attach(outer, parentPopup);
+    const child = attach(inner, childPopup, pin, handle);
+    outer.fire("pointerenter", { pointerType: "mouse" });
+    inner.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    outer.fire("pointerleave", { pointerType: "mouse" });
+    inner.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(parentPopup.hidden, false);
+    assert.equal(childPopup.hidden, false);
+    documentEvents.fire("keydown", { key: "Escape" });
+    assert.equal(childPopup.hidden, true);
+    assert.equal(parentPopup.hidden, true);
+    child.dispose();
+    parent.dispose();
+});
+
+test("dragging a pinned tooltip moves it and clamps it to the viewport", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    handle.setPointerCapture = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin, handle);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    handle.fire("pointerdown", { button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
+    handle.fire("pointermove", { pointerId: 1, clientX: 500, clientY: 200 });
+    assert.equal(popup.style.left, "212px");
+    assert.equal(popup.style.top, "152px");
+    handle.fire("pointerup", { pointerId: 1 });
+    handle.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 100 });
+    assert.equal(popup.style.left, "212px");
+    controller.dispose();
+});
+
+test("controls can be added and removed after attachment", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    controller.setControls(pin, handle);
+    pin.fire("click");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.setControls(null, null);
+    assert.equal(popup.hidden, true);
+    assert.equal(pin.listeners.size, 0);
+    assert.equal(handle.listeners.size, 0);
+    controller.dispose();
+});
+
+```
+
+<a id="source-74657374732f626561756f2e7374796c652e54657374732f75736167652d636f64652d6c61796f75742d62726f777365722e746573742e6d6a73"></a>
+
+### File: tests/beauo.style.Tests/usage-code-layout-browser.test.mjs
+
+Lines: 1-80
+
+```text
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const browser = process.env.CHROME_PATH;
+
+for (const width of [320, 768, 1280]) {
+    test(`usage code keeps wrapping through multiple open and close transitions at ${width}px`, { skip: !browser && "Build Web.Client and set CHROME_PATH to a Chromium executable" }, async () => {
+        const files = [
+            "../../Web.Client/wwwroot/css/app.css",
+            "../../Web.Client/Layout/MainLayout.razor.css",
+            "../../Web.Client/Components/Documentation/DocumentationPage.razor.css",
+            "../../Web.Client/Components/Documentation/ComponentExample.razor.css",
+            "../../Web.Client/Components/Documentation/CodeBlock.razor.css"
+        ];
+        const styles = await Promise.all(files.map(file => readFile(new URL(file, import.meta.url), "utf8")));
+        const markup = await readFile(new URL("../../Web.Client/Components/Documentation/CodeBlock.razor", import.meta.url), "utf8");
+        const code = '    <Button Text="A long usage example with several parameters that must remain readable without horizontal scrolling" OnClick="HandleClick" />\n    <Paragraph>' + "LongUnbrokenValue".repeat(30) + '</Paragraph>';
+        const escapedCode = code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        const block = markup.slice(0, markup.indexOf("@code")).replace("@Code", escapedCode);
+        const html = `<!doctype html><style>${styles.join("\n")} .docs-layout { width: ${width}px; max-width: 100%; }</style>
+            <div class="docs-layout"><main class="docs-main"><article class="docs-page"><div class="docs-page-content">
+            ${[0, 1, 2].map(index => `<section class="component-example" id="example-${index}">${block}</section>`).join("\n")}
+            </div></article></main></div><output id="result">pending</output>
+            <script>
+            const blocks = [...document.querySelectorAll('details')];
+            const states = [];
+            function record(label) {
+                states.push({ label, pageWidth: document.documentElement.clientWidth, pageScrollWidth: document.documentElement.scrollWidth,
+                    blocks: blocks.filter(block => block.open).map(block => {
+                        const pre = block.querySelector('pre');
+                        const code = pre.querySelector('code');
+                        const range = document.createRange();
+                        range.selectNodeContents(code);
+                        const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+                        return { width: pre.clientWidth, scrollWidth: pre.scrollWidth, lines: lines.size, text: code.textContent };
+                    }) });
+            }
+            function toggle(index, label) {
+                blocks[index].querySelector('summary').click();
+                record(label);
+            }
+            toggle(0, 'open first');
+            toggle(1, 'open second');
+            toggle(0, 'close first');
+            toggle(1, 'close remaining');
+            toggle(0, 'reopen first');
+            toggle(1, 'reopen second');
+            toggle(2, 'open third');
+            toggle(1, 'close middle');
+            toggle(2, 'close last');
+            toggle(0, 'close all');
+            toggle(2, 'reopen last');
+            document.querySelector('#result').textContent = JSON.stringify(states);
+            </script>`;
+        const profile = await mkdtemp(join(tmpdir(), "beauo-usage-code-"));
+        try {
+            const url = `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
+            const result = spawnSync(browser, ["--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--window-size=${width},900`, `--user-data-dir=${profile}`, "--virtual-time-budget=3000", "--dump-dom", url], { encoding: "utf8", timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+            assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+            const match = result.stdout.match(/<output id="result">([^<]+)<\/output>/);
+            assert.ok(match, result.stdout || result.stderr);
+            const states = JSON.parse(match[1].replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
+            assert.deepEqual(states.map(state => state.blocks.length), [1, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1]);
+            for (const state of states) {
+                assert.ok(state.pageScrollWidth <= state.pageWidth + 1, `Page overflow: ${JSON.stringify(state)}`);
+                for (const block of state.blocks) {
+                    assert.equal(block.text, code, `Usage text changed: ${state.label}`);
+                    assert.ok(block.scrollWidth <= block.width + 1, `Code overflow: ${JSON.stringify(state)}`);
+                    assert.ok(block.lines > 2, `Code did not wrap: ${JSON.stringify(state)}`);
+                }
+            }
+        } finally {
+            await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        }
+    });
+}
+
 ```
 
 <a id="source-746f6f6c732f426561756f2e44657369676e546f6b656e732e47656e657261746f722f426561756f2e44657369676e546f6b656e732e47656e657261746f722e637370726f6a"></a>

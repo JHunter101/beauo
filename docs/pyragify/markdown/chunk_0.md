@@ -15775,7 +15775,7 @@ binding and other Blazor validators. FluentValidation is not a dependency of
 
 ### File: beauo.style/README.md
 
-Lines: 1-515
+Lines: 1-537
 
 ````markdown
 # Beauo.Style
@@ -15993,11 +15993,33 @@ meaningful text in custom content so the description remains accessible.
 The tooltip opens on pointer hover or keyboard focus and closes with Escape.
 It chooses a side that fits, adjusts at viewport edges, and follows scrolling,
 resizing, and changes in element size. It requires an interactive Blazor render
-mode. Keep its text short and provide essential information elsewhere: touch
-hover and disabled controls cannot reliably expose a tooltip. Use a focusable
-trigger and do not put interactive controls inside the tooltip. Because the
-popup stays in the component's DOM, transformed or clipping ancestors can
-constrain its fixed positioning; avoid placing it inside such containers.
+mode. Keep ordinary tooltip content non-interactive and provide essential
+information elsewhere: touch hover and disabled controls cannot reliably expose it.
+
+Set `Pinnable="true"` for interactive content, including nested tooltips. A
+pinnable popup is exposed as a non-modal dialog: its pin icon keeps it open and
+then becomes a close button. Drag its header or focus the header and use the
+arrow keys to move it after pinning. Set `Title` to label the header; the header
+is omitted when neither a title nor pinning is provided. Touching the trigger
+opens and pins it. Escape closes the most recently opened popup first.
+Set `Resize` to `TooltipResize.Horizontal`, `Vertical`, or `Both` to enable
+native resizing while pinned; the default is `None`. Resize handles depend on
+the browser, so content must remain usable without resizing.
+
+```razor
+<Tooltip Pinnable="true" Title="Details" Resize="TooltipResize.Both">
+    <ChildContent Context="id"><button type="button" aria-controls="@id">Details</button></ChildContent>
+    <TooltipContent>
+        More information about
+        <Tooltip Text="A related explanation.">
+            <ChildContent Context="id"><button type="button" aria-describedby="@id">this term</button></ChildContent>
+        </Tooltip>.
+    </TooltipContent>
+</Tooltip>
+```
+
+Because popups stay in the component's DOM, transformed or clipping ancestors
+can constrain their fixed positioning; avoid placing them inside such containers.
 
 ## Button additional actions
 
@@ -17435,6 +17457,409 @@ Expected: Build succeeds with no errors, including the demo and updated componen
 
 ```
 
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d32342d627574746f6e2d69636f6e2d6f6e6c792e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-24-button-icon-only.md
+
+Lines: 1-72
+
+```markdown
+# Button Icon-Only Variant Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add an accessible compact icon-only mode to the existing Blazor `Button` component.
+
+**Architecture:** Add an opt-in `IconOnly` parameter to `Button`. Preserve its required `Text` as an `aria-label` while rendering it visually hidden, and use existing icon/loading rendering with tighter sizing. Update the existing button example and bUnit coverage.
+
+**Tech Stack:** .NET 11, Razor, Sass, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-24-button-icon-only-design.md`
+
+## Global Constraints
+
+- Keep framework-independent code out of `beauo.style/`.
+- Preserve existing public package APIs and binary compatibility.
+- Follow `.editorconfig`, nullable reference types, existing naming, and formatting.
+- Preserve existing behavior when `IconOnly` is false; add no dependencies or design tokens.
+
+## Review Focus
+
+- Ordinary buttons must keep their visible text and existing appearance: the button's default-mode assertions cover this.
+- Icon-only buttons must retain their accessible name while not displaying the label visually: the icon-only test asserts `aria-label`, hidden-label markup, and icon markup.
+- Loading must not drop the accessible name when the icon is replaced: the icon-only test can check the label attribute independent of the icon content.
+- Split-button toggles must remain operable and appropriately sized: retain existing split-button tests and apply the variant class to the toggle.
+
+---
+
+### Task 1: Add and document the icon-only mode
+
+**Files:**
+- Modify: `beauo.style/Components/Actions/Button/Button.razor`
+- Modify: `beauo.style/Components/Actions/Button/Button.razor.scss`
+- Modify: `Web.Client/Pages/ComponentDetails/Actions/Button.razor`
+- Modify: `Web.Client/Components/Documentation/ComponentParameterDocumentation.cs`
+- Test: `tests/beauo.style.Tests/ButtonTests.cs`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Produces: `[Parameter] public bool IconOnly { get; set; }` on `Button`; required `Text` is used as the accessible name in this mode.
+
+- [ ] **Step 1: Add the failing bUnit test**
+
+Add `IconOnlyButtonKeepsAccessibleNameAndRendersIconWithoutVisibleText`. Render a button with `Text="Search"`, `IconOnly=true`, and an SVG icon. Assert the native button has `aria-label="Search"`, its visible-text wrapper uses the visually-hidden class, and the icon is rendered. Keep the existing default-mode test verifying visible text.
+
+- [ ] **Step 2: Run the focused test and verify it fails**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --no-restore --filter "FullyQualifiedName~ButtonTests.IconOnlyButtonKeepsAccessibleNameAndRendersIconWithoutVisibleText" -p:BuildProjectReferences=false`
+Expected: FAIL because `IconOnly` does not yet exist or the rendering is missing. `BuildProjectReferences=false` avoids rebuilding project outputs currently locked by Visual Studio.
+
+- [ ] **Step 3: Implement the opt-in rendering and sizing**
+
+Add the `IconOnly` parameter. In that mode only, set `aria-label` from `Text` and visually hide the text with a reusable local class; preserve the current `Text` markup when false. Add a modifier class to the primary button and split-action toggle for compact centered square sizing. Do not change icon/loading or click behavior.
+
+- [ ] **Step 4: Add the documented icon-only example**
+
+Show a button using `IconOnly="true"`, a concrete inline icon, and a meaningful `Text` value that serves as its accessible name. Map `IconOnly` to `button-variants` and describe the parameter in `ComponentParameterDocumentation.cs`.
+
+- [ ] **Step 5: Run button component and documentation tests**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --no-restore -p:OutDir=.superpowers/sdd/2026-12-24-button-icon-only/style-tests-output/ --filter "FullyQualifiedName~Button"`
+Expected: PASS, including the icon-only rendering, documentation parameters, and updated example count.
+
+- [ ] **Step 6: Build the style project**
+
+Run: `dotnet build beauo.style/beauo.style.csproj`
+Expected: Build succeeds with no errors, including the scoped Sass compilation.
+
+- [ ] **Step 7: Build the documentation site**
+
+Run: `dotnet build Web.Client/Web.Client.csproj --no-restore -p:OutDir=.superpowers/sdd/2026-12-24-button-icon-only/web-client-output/`
+Expected: Build succeeds; an existing `RZ2012` warning remains in `Tooltip.razor` because its button has no `Text` value.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d32342d6373732d746f6b656e2d63686561742d73686565742e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-24-css-token-cheat-sheet.md
+
+Lines: 1-66
+
+```markdown
+# CSS Token Cheat Sheet Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add a linked documentation page that lists every CSS token from the design-token manifest, grouped by category.
+
+**Architecture:** Embed `beauo.style/DesignTokens/tokens.json` in the Web.Client assembly and render its seven root categories in a standalone Razor page. Reuse shared documentation components and keep token inventory out of hand-maintained markup.
+
+**Tech Stack:** .NET 11, Blazor WebAssembly, Razor, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-24-css-token-cheat-sheet-design.md`
+
+## Global Constraints
+
+- Use `beauo.style/DesignTokens/tokens.json` as the source of truth rather than maintaining a second token inventory.
+- Do not change package boundaries, token definitions, or existing Styling and tokens content.
+
+## Review Focus
+
+- Ensure all seven manifest categories are rendered, not only the typed class and variable tokens; test all category headings and current entry counts.
+- Ensure class tokens without optional style metadata render without blank or misleading values; test both ordinary and style-backed class entries.
+- Ensure RGB palette values are represented accurately in their preview and text; test a known color entry.
+- Ensure the new page is reachable from the shared sidebar and has the expected route/title; test navigation and route rendering.
+- Ensure a missing embedded manifest fails explicitly instead of showing a success-shaped empty page; verify resource inclusion and use an explicit failure if the stream is absent.
+
+---
+
+### Task 1: Add the manifest-backed CSS token cheat sheet
+
+**Files:**
+- Create: `Web.Client/Pages/CssTokenCheatSheet.razor`
+- Create: `Web.Client/Pages/CssTokenCheatSheet.razor.scss`
+- Modify: `Web.Client/Web.Client.csproj`
+- Modify: `Web.Client/Components/Documentation/Sidebar.razor`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs`
+
+**Interfaces:**
+- Consumes: the seven root categories in `tokens.json` (`classes`, `properties`, `variables`, `spacingSizes`, `colors`, `semanticColors`, `utilityPrefixes`).
+- Produces: `/css-cheat-sheet`, linked as “CSS token cheat sheet” from the shared sidebar.
+
+- [ ] **Step 1: Write the failing bUnit test**
+
+Add `CssTokenCheatSheetListsManifestCategoriesAndIsLinkedFromSidebar` to `DocumentationSiteTests`. Navigate to `/css-cheat-sheet`; assert the page title is “CSS token cheat sheet”, the sidebar contains `css-cheat-sheet`, all seven category sections render entries, a class without style metadata and an alignment class both render their manifest values, and a known RGB color has a visible swatch and matching channel text.
+
+- [ ] **Step 2: Run the targeted test and verify it fails**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~CssTokenCheatSheetListsManifestCategoriesAndIsLinkedFromSidebar"`
+Expected: FAIL because the route and navigation link do not exist yet.
+
+- [ ] **Step 3: Embed and render the manifest**
+
+Embed `../beauo.style/DesignTokens/tokens.json` in `Web.Client.csproj` with the stable logical name `Web.Client.DesignTokens.tokens.json`. Add the page at `/css-cheat-sheet`; read the embedded resource, explicitly fail if it is missing, and render every root category and entry without duplicating token values in Razor markup. Show class/member and CSS values, and a palette swatch alongside RGB values. Use the shared `DocumentationPage`, `Heading`, and `Paragraph` documentation components.
+
+- [ ] **Step 4: Link and style the page**
+
+Add “CSS token cheat sheet” beside the existing SVG cheat sheet link in `Sidebar.razor`. In the colocated SCSS, follow the existing documentation layout and keep the token tables/swatch layout readable at narrow widths.
+
+- [ ] **Step 5: Run the targeted test and verify it passes**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~CssTokenCheatSheetListsManifestCategoriesAndIsLinkedFromSidebar"`
+Expected: PASS with all seven categories and representative token values rendered.
+
+- [ ] **Step 6: Build the demo project**
+
+Run: `dotnet build Web.Client/Web.Client.csproj`
+Expected: Build succeeds with no errors.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d32342d64656d6f2d636f6c6f722d746f6b656e2d616c69676e6d656e742e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-24-demo-color-token-alignment.md
+
+Lines: 1-63
+
+```markdown
+# Demo Color Token Alignment Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Remove the demo's hard-coded `--docs-*` palette and use the shared theme-aware color tokens directly.
+
+**Architecture:** Keep color roles in the existing shared CSS variables rather than adding another demo-local alias layer. Use semantic token colors for foreground, background, accents, and statuses, and token-based foreground opacity for neutral surfaces, borders, code blocks, and hover states. Preserve the layout's light/dark theme attribute and native color-scheme behavior.
+
+**Tech Stack:** Web.Client Sass, Beauo shared design-token CSS, .NET 11.
+
+**Spec:** `docs/superpowers/specs/2026-12-24-demo-color-token-alignment-design.md`
+
+## Global Constraints
+
+- Do not redesign the demo or change the shared token palette.
+- Keep the existing `color-scheme` declarations and theme toggle.
+- Edit Sass sources only; generated CSS remains build output.
+- No new color token is needed.
+
+## Review Focus
+
+- Both light and dark theme colors remain dynamic through shared semantic variables; validate with the existing theme-toggle test and a Web.Client build.
+- The demo no longer declares or references `--docs-*` color variables; verify with a source search. Preserve the non-color `--docs-header-height` layout variable.
+- No standalone palette literals remain in the demo Sass; verify with a color-literal search.
+
+---
+
+### Task 1: Replace demo color aliases with shared tokens
+
+**Files:**
+- Modify: `Web.Client/Styles/app.scss`
+- Modify: `Web.Client/Layout/MainLayout.razor.scss`
+- Modify: `Web.Client/Components/Documentation/Sidebar.razor.scss`
+- Modify: `Web.Client/Components/Documentation/DocumentationPage.razor.scss`
+- Modify: `Web.Client/Components/Documentation/CodeBlock.razor.scss`
+- Modify: `Web.Client/Components/Documentation/ComponentExample.razor.scss`
+- Modify: `Web.Client/Components/Documentation/ComponentFamilyIndex.razor.scss`
+- Modify: `Web.Client/Pages/SvgCheatSheet.razor.scss`
+- Modify: `Web.Client/Pages/ComponentDetails/Feedback/Tooltip.razor.scss`
+- Test: `tests/beauo.style.Tests/DocumentationSiteTests.cs` (existing `ThemeControlSwitchesTheDocumentationAndExamplesTogether`)
+
+**Interfaces:**
+- Consumes: Existing shared variables `--rgb-main-fg`, `--rgb-main-bg`, `--rgb-grey`, `--rgb-blue`, `--rgb-green`, `--rgb-red`, and `--rgb-orange`.
+- Produces: Demo Sass styles that use only shared color tokens and retain theme-aware rendering.
+
+- [x] **Step 1: Replace palette values and aliases in Sass sources**
+
+Remove the `--docs-*` color declarations from `app.scss` while retaining `--docs-header-height`. Replace color uses throughout the listed Sass files with shared RGB token variables; use `rgba(var(--rgb-main-fg), <alpha>)` where a subtle neutral surface, hover, border, or code background is needed. Replace remaining standalone error banner colors with shared orange, red, and main foreground/background tokens. Keep `color-scheme` and existing `data-theme` behavior unchanged.
+
+- [x] **Step 2: Run the existing theme behavior test**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj -c Release --filter "FullyQualifiedName~DocumentationSiteTests.ThemeControlSwitchesTheDocumentationAndExamplesTogether"`
+Expected: PASS.
+
+- [x] **Step 3: Build Web.Client**
+
+Run: `dotnet build Web.Client/Web.Client.csproj -c Release`
+Expected: Build succeeds and Sass generation completes.
+
+- [x] **Step 4: Verify the Sass sources no longer contain demo palette aliases or hard-coded colors**
+
+Run: `rg -g "*.scss" -- "--docs-(ink|paper|surface|muted|line|accent|hover|focus|success|error|code)|#[0-9a-fA-F]{3,8}" Web.Client`
+Expected: No matches. Any remaining `rgba()` uses derive from `--rgb-*` tokens.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f706c616e732f323032362d31322d32342d6465736372697074696f6e2d6c6973742d616e642d67656e6572616c697a65642d646f632d6578616d706c65732e6d64"></a>
+
+### File: docs/superpowers/plans/2026-12-24-description-list-and-generalized-doc-examples.md
+
+Lines: 1-162
+
+```markdown
+# Description Lists and Generalized Documentation Examples Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add reusable semantic description-list components and revise documentation examples to explain how each concrete example applies to the broader use case.
+
+**Architecture:** Add a framework-independent `DescriptionList` component trio rendering native `<dl>`, `<dt>`, and `<dd>` with arbitrary `RenderFragment` content. Register the group in existing documentation catalogs, then use it for actual definition/value pairs while keeping tables, prose, and interaction demonstrations in their proper forms. Audit all component examples and expand only explanations that do not yet generalize their concrete scenarios.
+
+**Tech Stack:** .NET 11, Blazor Razor components, MSTest, bUnit.
+
+**Spec:** `docs/superpowers/specs/2026-12-24-description-list-and-generalized-doc-examples-design.md`
+
+## Global Constraints
+
+- Add reusable `DescriptionList`, `DescriptionListTerm`, and `DescriptionListDescription` components in the framework-independent typography component family. They render `<dl>`, `<dt>`, and `<dd>`, respectively, and accept rendered child content.
+- Avoid component-specific visual styling. Compose with existing Beauo components and spacing tokens where needed.
+- Use the list in documentation where a term/value relationship is more accurate than prose, cards, or a table.
+- Keep concrete samples and explicitly connect each currently narrow example to its broader use case.
+- Preserve semantic tables, interaction-focused instructions, and examples already written at the general-use level.
+- No new visual theme, page-specific CSS, or changes to design tokens.
+
+## Review Focus
+
+- Arbitrary rendered children (including nested components) must survive in term and description slots; component rendering test asserts native elements and child output.
+- Multiple term/description pairs must remain in source order; list integration test asserts all pairings and content.
+- Dynamic output summaries must keep their accessible live-announcement attributes while changing to semantic list markup; affected demo tests assert the live region and updated value.
+- Grouped component metadata must expose all three source files and parameters without registering hidden child components as standalone examples; catalog tests assert rendered parameter tables and example links.
+- Revisions must not change concrete example behavior or values; existing interaction and site tests remain the verification gate.
+
+---
+
+## Files and Responsibilities
+
+- Create `beauo.style/Components/Typography/DescriptionList/DescriptionList.razor`: `<dl>` container with child content and unmatched HTML attributes.
+- Create `beauo.style/Components/Typography/DescriptionListTerm/DescriptionListTerm.razor`: `<dt>` child-content wrapper.
+- Create `beauo.style/Components/Typography/DescriptionListDescription/DescriptionListDescription.razor`: `<dd>` child-content wrapper.
+- Create `tests/beauo.style.Tests/DescriptionListTests.cs`: verify native semantic output and arbitrary rendered child fragments.
+- Modify `Web.Client/Components/Documentation/ComponentNavigation.cs`, `ComponentExamplePageCatalog.cs`, and `ComponentParameterDocumentation.cs`: register the DescriptionList route, group the two child component types on its parameter page, and map their ChildContent examples.
+- Create `Web.Client/Pages/ComponentDetails/Typography/DescriptionList.razor`: one reference example showing definition terms and rich rendered descriptions.
+- Modify `Web.Client/Pages/ComponentDetails/Typography/DateTimeText.razor`, `Web.Client/Pages/SvgCheatSheet.razor`, and `Web.Client/Pages/ComponentDetails/Documentation/Release.razor` for true term/value relationships.
+- Modify live value summaries in `Web.Client/Pages/ComponentDetails/Forms/{ButtonGroup,Checkbox,Input,MultiSelect,RadioGroup,Select}.razor`, `Web.Client/Pages/ComponentDetails/Feedback/Loader.razor`, `Web.Client/Pages/ComponentDetails/Data/DataTable.razor`, `Web.Client/Pages/Components/Styling.razor`, and `Web.Client/Pages/FeedbackDemo.razor`.
+- Broaden only audited example descriptions in the named forms, feedback, layout, and release documentation pages while retaining their concrete samples.
+- Modify focused documentation tests only where markup selectors or expected wording necessarily change.
+
+## Tasks
+
+### Task 1: Add semantic DescriptionList components
+
+**Files:**
+- Create: `beauo.style/Components/Typography/DescriptionList/DescriptionList.razor`
+- Create: `beauo.style/Components/Typography/DescriptionListTerm/DescriptionListTerm.razor`
+- Create: `beauo.style/Components/Typography/DescriptionListDescription/DescriptionListDescription.razor`
+- Create: `tests/beauo.style.Tests/DescriptionListTests.cs`
+
+**Interfaces:**
+- `DescriptionList`: required `RenderFragment ChildContent`, captures unmatched attributes on `<dl>`.
+- `DescriptionListTerm`: required `RenderFragment ChildContent`, renders `<dt>`.
+- `DescriptionListDescription`: required `RenderFragment ChildContent`, renders `<dd>`.
+
+- [ ] **Step 1: Write a failing component test**
+
+Add `DescriptionListRendersSemanticPairsWithComponentContent` rendering a real `DescriptionList` with two term/description pairs, including a nested `Text` component in one child. Assert one `<dl>`, two `<dt>`, two `<dd>`, exact order/text, and that an `aria-live="polite"` attribute reaches the `<dl>`.
+
+- [ ] **Step 2: Run the test and verify it fails because the component types do not exist**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DescriptionListRendersSemanticPairsWithComponentContent"`
+Expected: compilation failure naming the missing description-list components.
+
+- [ ] **Step 3: Implement the three components**
+
+Render native semantic tags only; use `RenderFragment` child content, `EditorRequired`, and `AdditionalAttributes` on the list container. Do not add scoped styles.
+
+- [ ] **Step 4: Run the component test**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DescriptionListRendersSemanticPairsWithComponentContent"`
+Expected: PASS.
+
+### Task 2: Register and document the component trio
+
+**Files:**
+- Modify: `Web.Client/Components/Documentation/ComponentNavigation.cs`
+- Modify: `Web.Client/Components/Documentation/ComponentExamplePageCatalog.cs`
+- Modify: `Web.Client/Components/Documentation/ComponentParameterDocumentation.cs` (including `GroupedComponents` and `ParameterExampleIds`)
+- Create: `Web.Client/Pages/ComponentDetails/Typography/DescriptionList.razor`
+- Modify: `tests/beauo.style.Tests/ComponentParameterDocumentationTests.cs`
+
+**Interfaces:**
+- Consumes Task 1 component signatures.
+- Produces `/components/typography/description-list`, a live example route with parameter/source sections for all three components, and a visible DescriptionList typography-family entry.
+
+- [ ] **Step 1: Write a failing documentation test**
+
+Add a test rendering `/components/typography/description-list`; assert the `DescriptionList`, `DescriptionListTerm`, and `DescriptionListDescription` parameter tables exist, each source link points to its matching `.razor` file, and the example contains valid definition-list output.
+
+- [ ] **Step 2: Run the test and verify it fails because the route/catalog entries are absent**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DescriptionListReferenceDocumentsSemanticComposition"`
+Expected: FAIL on missing route or parameter documentation.
+
+- [ ] **Step 3: Register the page and grouped components**
+
+Add only `DescriptionList` as a typography navigation item; do not create standalone child routes. Register `DescriptionList`, `DescriptionListTerm`, and `DescriptionListDescription` in `GroupedComponents` for the parent route, map each `ChildContent` parameter to the page's example id, register the page type in `ComponentExamplePageCatalog`, and demonstrate rendered terms/descriptions with reusable generic language.
+
+- [ ] **Step 4: Run focused documentation tests**
+
+Run: `dotnet test tests/beauo.style.Tests/beauo.style.Tests.csproj --filter "FullyQualifiedName~DescriptionListReferenceDocumentsSemanticComposition|FullyQualifiedName~EveryComponentGroupPageDocumentsParametersAndOnlyLinksToLiveExamples|FullyQualifiedName~ParameterTablesCoverEveryPublicParameterForTheirGroupedComponents"`
+Expected: PASS.
+
+### Task 3: Apply semantic description lists to actual term/value documentation
+
+**Files:**
+- Modify: `Web.Client/Pages/ComponentDetails/Typography/DateTimeText.razor`
+- Modify: `Web.Client/Pages/SvgCheatSheet.razor`
+- Modify: `Web.Client/Pages/ComponentDetails/Documentation/Release.razor`
+- Modify: `Web.Client/Pages/ComponentDetails/Forms/ButtonGroup.razor`, `Checkbox.razor`, `Input.razor`, `MultiSelect.razor`, `RadioGroup.razor`, and `Select.razor`
+- Modify: `Web.Client/Pages/ComponentDetails/Feedback/Loader.razor`, `Web.Client/Pages/ComponentDetails/Data/DataTable.razor`, `Web.Client/Pages/Components/Styling.razor`, and `Web.Client/Pages/FeedbackDemo.razor`
+- Modify tests in `tests/beauo.style.Tests/DocumentationSiteTests.cs`, `ButtonGroupDocumentationTests.cs`, and relevant focused component documentation tests.
+
+**Interfaces:**
+- Consumes Task 1 component signatures.
+- Preserve existing routes, testable sample values, and live-region attributes.
+
+- [ ] **Step 1: Add or update consumer-visible tests before markup edits**
+
+Assert DateTimeText values and their explanatory descriptions remain paired; assert the SVG cheat-sheet names/icons are associated by term/description markup; assert release metadata remains readable; and assert dynamic status updates retain their accessible announcement behavior.
+
+- [ ] **Step 2: Run affected tests and verify they fail on the old markup or missing semantic relationships**
+
+Run focused tests covering DateTimeText, SVG cheat-sheet icon associations, release metadata, input/select/multi-select/checkbox/radio/button-group values, DataTable selection, Loader output, generated CSS utility output, and the FeedbackDemo report. Expected: failures name absent `<dl>/<dt>/<dd>` semantics or changed output structure, not test setup errors.
+
+- [ ] **Step 3: Replace only genuine label/value structures**
+
+Use `DescriptionList`, `DescriptionListTerm`, and `DescriptionListDescription` for DateTimeText samples, icon-name associations, release metadata, and suitable live status summaries. Retain actual tables for tabular component indexes and parameter matrices; leave workflow prose and interaction states as prose.
+
+- [ ] **Step 4: Run the affected documentation tests**
+
+Run the same focused selectors. Expected: PASS with existing concrete values, SVG names, release fields, and live-region attributes intact.
+
+### Task 4: Generalize the remaining narrow documentation examples
+
+**Files:**
+- Modify only audited example descriptions in `Web.Client/Pages/ComponentDetails/Forms/Select.razor`, `MultiSelect.razor`, `RadioGroup.razor`, `ButtonGroup.razor`, `Checkbox.razor`; `Feedback/Dialog.razor` and `Loader.razor`; `Layout/ResizablePanelGroup.razor`, `Timeline.razor`, `TimelineItem.razor`; `Documentation/Release.razor`, `ReleaseNotesTimeline.razor`; and `Web.Client/Pages/ReleaseNotes.razor`.
+
+**Interfaces:**
+- Consumes the documentation copy style in the spec; no API changes.
+
+- [ ] **Step 1: Preserve each specific sample while adding a general-use connection**
+
+For each audited narrow example, keep its concrete scenario/value and add one concise sentence that names a broader applicable use. Examples include delivery speed -> mutually exclusive searchable choices; framework names -> searchable multi-selection; alignment -> compact single selection; notification topics -> nested/hierarchical selection; sample report -> any asynchronously resolved content; release milestones -> any ordered dated sequence; editor/preview -> other resizable workspaces; and profile dialog -> confirmations/forms/settings.
+
+- [ ] **Step 2: Verify no interaction behavior or example code was changed**
+
+Run the focused tests for touched examples and verify the rendered specific sample and code block are still present.
+
+### Task 5: Verify package and documentation behavior
+
+**Files:** all files changed by Tasks 1-4.
+
+- [ ] Run `dotnet build Web.Client/Web.Client.csproj` (or isolate output when Visual Studio locks the default output).
+- [ ] Run the focused `beauo.style.Tests` selectors from Tasks 1-4.
+- [ ] Run the full `tests/beauo.style.Tests/beauo.style.Tests.csproj` suite and report any failures not caused by this work.
+- [ ] Run `git diff --check` for whitespace errors.
+
+```
+
 <a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d31392d6175746f2d64656d6f2d636f64652d64657369676e2e6d64"></a>
 
 ### File: docs/superpowers/specs/2026-12-19-auto-demo-code-design.md
@@ -17918,6 +18343,134 @@ The selected approach also keeps `type="button"` as the default while placing un
 
 ## Constraints and implementation calls
 Keep the component's existing async `EventCallback<MouseEventArgs>` API and Blazor conventions. Do not suppress callback exceptions; clear loading in `finally` and let normal Blazor error handling surface failures. The menu may grow to its content width but must remain capped to the viewport.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d32342d627574746f6e2d69636f6e2d6f6e6c792d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-24-button-icon-only-design.md
+
+Lines: 1-18
+
+```markdown
+# Button Icon-Only Variant Design
+
+## Intent
+Add a compact icon-only variant of `Button` for actions that should take less visual space while retaining an accessible name.
+
+## Design
+Add an `IconOnly` boolean parameter, defaulting to `false`. In icon-only mode, keep the required `Text` parameter as the button's `aria-label`, visually hide its rendered text, and show the existing `Icon` (or spinner while loading). Apply compact, square-oriented padding to the primary button and its split-button action toggle. Existing buttons retain their current rendering and sizing.
+
+## Approaches
+- **Chosen: use `Text` as the accessible name.** Reuses the existing required label, avoids duplicate API state, and keeps the icon-only control accessible.
+- **Separate accessible-label parameter.** Adds an extra required concept despite `Text` already being mandatory.
+- **Caller-managed markup/classes.** Does not provide a built-in variant or consistent sizing/accessibility behavior.
+
+## Constraints and non-goals
+Keep the component change within `beauo.style`; preserve framework-independent package boundaries and existing button behavior when `IconOnly` is false. Do not change click/loading/split-action semantics or add dependencies. Update the button's example and its parameter-description catalog entry, and add focused bUnit coverage for icon-only rendering and accessible naming.
+
+## Builder decisions
+Use a visually-hidden text span rather than removing the label from the DOM. Keep the existing `Icon` parameter for the visual icon and use the existing typed size class behavior without changing design tokens.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d32342d6373732d746f6b656e2d63686561742d73686565742d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-24-css-token-cheat-sheet-design.md
+
+Lines: 1-23
+
+```markdown
+# CSS Token Cheat Sheet Design
+
+## Intent
+
+Add a quick reference page to the Blazor demo site so users can find every available CSS token grouped by category.
+
+## Goals and constraints
+
+- Add a `/css-cheat-sheet` route and a sidebar link, following the existing SVG cheat sheet and shared documentation components.
+- Show all seven source-manifest categories: classes, properties, variables, spacing sizes, colors, semantic colors, and utility prefixes. Include the relevant C# names and CSS values; show color previews where useful.
+- Use `beauo.style/DesignTokens/tokens.json` as the source of truth rather than maintaining a second token inventory.
+- Do not change package boundaries, token definitions, or existing Styling and tokens content.
+
+## Approaches
+
+- Hand-maintain typed token entries in the page: straightforward to render, but duplicates the manifest and can become incomplete when tokens change.
+- Render the source manifest in the demo page: keeps the listing complete and aligned with token generation; requires including the manifest as a page resource and parsing it in the demo.
+
+Use the manifest-backed approach. The builder can choose the smallest implementation that preserves every manifest category and uses existing documentation styling.
+
+## Non-goals
+
+Search, copy-to-clipboard controls, token editing, and changes to the design-token generator are not required.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d32342d64656d6f2d636f6c6f722d746f6b656e2d616c69676e6d656e742d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-24-demo-color-token-alignment-design.md
+
+Lines: 1-14
+
+```markdown
+# Demo color token alignment
+
+## Intent and goals
+Remove the demo's duplicated hard-coded `--docs-*` palette and use the shared, theme-aware color tokens throughout its styles. Preserve the existing light/dark theme behavior and accessible status, focus, and error styling. No new color token is needed.
+
+## Non-goals and constraints
+Do not redesign the demo or change the shared token palette. Keep the existing `color-scheme` declarations and theme toggle. Edit Sass sources only; generated CSS remains build output.
+
+## Approaches
+- **Chosen: direct token references.** Use `--rgb-main-fg`/`--rgb-main-bg` for text and page backgrounds, semantic token colors for accents/status, and foreground transparency for neutral surfaces, borders, code, and hover states. This removes the extra demo-specific alias layer.
+- **Alternative: retain `--docs-*` aliases.** Map each alias to shared tokens. This keeps readable role names but retains the additional variable layer the request seeks to remove.
+
+## Implementation calls
+Use the existing semantic token mappings so colors adapt to the demo's `data-theme="dark"` attribute. Keep native `color-scheme` behavior and replace the remaining standalone error colors with existing shared tokens. Validate by building Web.Client and checking that no `--docs-*` references or duplicated palette values remain in Sass sources.
+
+```
+
+<a id="source-646f63732f7375706572706f776572732f73706563732f323032362d31322d32342d6465736372697074696f6e2d6c6973742d616e642d67656e6572616c697a65642d646f632d6578616d706c65732d64657369676e2e6d64"></a>
+
+### File: docs/superpowers/specs/2026-12-24-description-list-and-generalized-doc-examples-design.md
+
+Lines: 1-33
+
+```markdown
+# Description Lists and Generalized Documentation Examples
+
+## Intent
+
+Make Beauo documentation examples teach reusable component use, not only the specific scenario shown. Keep each useful concrete sample and add a plain explanation of the broader pattern it demonstrates. Use semantic description lists for genuine term-to-description/value relationships.
+
+## Goals
+
+- Add reusable `DescriptionList`, `DescriptionListTerm`, and `DescriptionListDescription` components in the framework-independent typography component family. They render `<dl>`, `<dt>`, and `<dd>` respectively and accept rendered child content.
+- Avoid component-specific visual styling. Compose with existing Beauo components and spacing tokens where needed.
+- Use the list in documentation where a term/value relationship is more accurate than prose, cards, or a table, including DateTimeText samples, icon-name pairs, release metadata, and suitable live status summaries.
+- Review all documentation component examples; retain concrete values/scenarios while explicitly linking them to the generic use case where that connection is missing.
+- Preserve semantic tables, interaction-focused instructions, and examples already written at the general-use level.
+
+## Non-goals
+
+- No new visual theme, page-specific CSS, or changes to the Beauo design tokens.
+- Do not turn prose, workflows, timelines, or genuinely tabular data into description lists.
+- Do not replace real component examples with abstract placeholders.
+
+## Approaches considered
+
+1. Repeat native `<dl>`, `<dt>`, and `<dd>` markup in each documentation page. This avoids new API surface but duplicates markup and does not provide reusable rendered components.
+2. Add a semantic component trio for the list, term, and description, following existing composed components such as InlineList/InlineListItem. This provides consistent semantics and lets terms/descriptions host arbitrary rendered content; chosen because reuse and rendered slots are explicit requirements.
+3. Use a visual card or generic key/value table. Cards would repeat the styling problem, and tables are wrong for non-tabular term/description relationships.
+
+## Constraints and implementation calls
+
+- Add the components under `beauo.style/Components/Typography/`, with no bespoke stylesheet.
+- Document the component trio together on the `DescriptionList` reference page and include parameter/source metadata in the existing documentation catalog.
+- Apply description lists only to real definitions or concise label/value output. Leave component-family and parameter tables as tables.
+- Retain all concrete values and interactions; add a specific sentence connecting each currently narrow example to its broader applicable pattern.
+- Cover semantic rendering and rich child content with component tests, and verify updated documentation through the existing site tests.
 
 ```
 

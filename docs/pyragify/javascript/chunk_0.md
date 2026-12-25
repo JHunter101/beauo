@@ -15731,7 +15731,7 @@ export function attach(element, dotnet, duration) {
 
 ### File: beauo.style/wwwroot/tooltip.js
 
-Lines: 1-95
+Lines: 1-216
 
 ```javascript
 const gap = 8;
@@ -15760,30 +15760,68 @@ export function calculatePlacement(anchor, popup, viewport) {
     };
 }
 
-export function attach(root, popup) {
+const openTooltips = [];
+
+export function attach(root, popup, pin = null, handle = null) {
     let hovered = false;
     let focused = false;
     let dismissed = false;
+    let pinned = false;
+    let moved = false;
+    let drag = null;
+    let trigger = null;
+    let restoringFocus = false;
+    const entry = { root, popup, pinned: false, update, position };
 
     function position() {
         if (popup.hidden) return;
-        const result = calculatePlacement(root.getBoundingClientRect(), popup.getBoundingClientRect(), {
-            width: window.innerWidth,
-            height: window.innerHeight
-        });
+        const rect = popup.getBoundingClientRect();
+        const result = moved
+            ? { left: Math.max(margin, Math.min(parseFloat(popup.style.left), window.innerWidth - rect.width - margin)), top: Math.max(margin, Math.min(parseFloat(popup.style.top), window.innerHeight - rect.height - margin)) }
+            : calculatePlacement(root.getBoundingClientRect(), rect, { width: window.innerWidth, height: window.innerHeight });
         popup.style.left = `${result.left}px`;
         popup.style.top = `${result.top}px`;
-        popup.dataset.side = result.side;
+        if (result.side) popup.dataset.side = result.side;
+        for (const child of openTooltips) {
+            if (child !== entry && popup.contains?.(child.root)) child.position();
+        }
     }
 
     function update() {
-        if (!hovered && !focused) dismissed = false;
-        popup.hidden = dismissed || (!hovered && !focused);
+        const nestedPinned = openTooltips.some(item => item !== entry && item.pinned && root.contains(item.popup));
+        if (!hovered && !focused && !pinned && !nestedPinned) dismissed = false;
+        const wasHidden = popup.hidden;
+        popup.hidden = dismissed || (!hovered && !focused && !pinned && !nestedPinned);
+        const index = openTooltips.indexOf(entry);
+        if (popup.hidden && index !== -1) openTooltips.splice(index, 1);
+        if (!popup.hidden && wasHidden) openTooltips.push(entry);
         position();
     }
 
+    function setPinned(value) {
+        if (value && !pinned) {
+            const wasHidden = popup.hidden;
+            popup.hidden = false;
+            popup.style.width = `${popup.getBoundingClientRect().width}px`;
+            popup.hidden = wasHidden;
+        }
+        if (!value && pinned) {
+            popup.style.width = "";
+            popup.style.height = "";
+        }
+        pinned = value;
+        entry.pinned = value;
+        popup.dataset.pinned = String(value);
+        pin?.setAttribute("aria-label", value ? "Close tooltip" : "Pin tooltip");
+        pin?.setAttribute("title", value ? "Close tooltip" : "Pin tooltip");
+        if (!value) moved = false;
+        const ancestors = openTooltips.filter(item => item !== entry && item.popup.contains?.(root));
+        update();
+        ancestors.forEach(item => item.update());
+    }
     function enter(event) {
         if (event.pointerType === "touch") return;
+        dismissed = false;
         hovered = true;
         update();
     }
@@ -15792,23 +15830,91 @@ export function attach(root, popup) {
         hovered = false;
         update();
     }
-    function focusIn() { focused = true; update(); }
+    function focusIn(event) {
+        if (event.target && !popup.contains?.(event.target)) trigger = event.target;
+        else if (!trigger && root.querySelectorAll) {
+            trigger = [...root.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+                .find(element => !popup.contains(element) && !element.disabled) ?? null;
+        }
+        focused = true;
+        if (!restoringFocus) update();
+    }
     function focusOut(event) {
         if (root.contains(event.relatedTarget)) return;
         focused = false;
-        update();
+        if (!restoringFocus) update();
+    }
+    function close() {
+        const restoreFocus = popup.contains?.(document.activeElement);
+        dismissed = true;
+        restoringFocus = true;
+        try {
+            setPinned(false);
+            if (restoreFocus && trigger?.isConnected) trigger.focus();
+        }
+        finally { restoringFocus = false; }
     }
     function keyDown(event) {
-        if (event.key === "Escape" && !popup.hidden) {
-            dismissed = true;
-            update();
+        if (event.key === "Escape" && !popup.hidden && openTooltips.at(-1) === entry) {
+            close();
+            event.stopImmediatePropagation?.();
         }
+    }
+    function togglePin() {
+        if (pinned) close();
+        else { dismissed = false; setPinned(true); }
+    }
+    function touchOpen(event) {
+        if (pin && event.pointerType === "touch" && !popup.contains(event.target)) {
+            dismissed = false;
+            setPinned(true);
+        }
+    }
+    function moveBy(dx, dy) {
+        if (!pinned) return;
+        moved = true;
+        popup.style.left = `${parseFloat(popup.style.left) + dx}px`;
+        popup.style.top = `${parseFloat(popup.style.top) + dy}px`;
+        position();
+    }
+    function moveKey(event) {
+        const directions = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+        if (!pinned || !directions[event.key] || pin?.contains?.(event.target)) return;
+        event.preventDefault();
+        moveBy(...directions[event.key]);
+    }
+    function dragStart(event) {
+        if (!pinned || event.button !== 0 || pin?.contains?.(event.target)) return;
+        drag = { x: event.clientX, y: event.clientY, id: event.pointerId };
+        handle.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    }
+    function dragMove(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        moveBy(event.clientX - drag.x, event.clientY - drag.y);
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+    }
+    function dragEnd(event) {
+        if (drag && event.pointerId === drag.id) drag = null;
     }
 
     root.addEventListener("pointerenter", enter);
     root.addEventListener("pointerleave", leave);
+    root.addEventListener("pointerdown", touchOpen);
     root.addEventListener("focusin", focusIn);
     root.addEventListener("focusout", focusOut);
+
+    function bindControls(add) {
+        const method = add ? "addEventListener" : "removeEventListener";
+        pin?.[method]("click", togglePin);
+        handle?.[method]("keydown", moveKey);
+        handle?.[method]("pointerdown", dragStart);
+        handle?.[method]("pointermove", dragMove);
+        handle?.[method]("pointerup", dragEnd);
+        handle?.[method]("pointercancel", dragEnd);
+    }
+    bindControls(true);
     document.addEventListener("keydown", keyDown);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
@@ -15817,12 +15923,27 @@ export function attach(root, popup) {
     observer?.observe(popup);
 
     return {
+        setControls(nextPin, nextHandle) {
+            if (pin === nextPin && handle === nextHandle) return;
+            bindControls(false);
+            if (pinned) setPinned(false);
+            pin = nextPin;
+            handle = nextHandle;
+            drag = null;
+            bindControls(true);
+        },
         dispose() {
             observer?.disconnect();
+            const ancestors = openTooltips.filter(item => item !== entry && item.popup.contains?.(root));
+            const index = openTooltips.indexOf(entry);
+            if (index !== -1) openTooltips.splice(index, 1);
+            ancestors.forEach(item => item.update());
             root.removeEventListener("pointerenter", enter);
             root.removeEventListener("pointerleave", leave);
+            root.removeEventListener("pointerdown", touchOpen);
             root.removeEventListener("focusin", focusIn);
             root.removeEventListener("focusout", focusOut);
+            bindControls(false);
             document.removeEventListener("keydown", keyDown);
             window.removeEventListener("resize", position);
             window.removeEventListener("scroll", position, true);
