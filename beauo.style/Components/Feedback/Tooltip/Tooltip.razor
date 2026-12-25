@@ -4,24 +4,47 @@
 
 <span @ref="_root" class="tooltip-anchor">
 	@ChildContent(_id)
-	<span @ref="_popup" id="@_id" class="tooltip" role="tooltip" hidden>@if (TooltipContent is not null)
+	<span @ref="_popup" id="@_id" class="tooltip" role="@(Pinnable ? "dialog" : "tooltip")" aria-label="@(Pinnable ? (string.IsNullOrWhiteSpace(Title) ? "Information" : Title) : null)" data-resize="@Resize.ToString().ToLowerInvariant()" hidden>
+		@if (Pinnable || !string.IsNullOrWhiteSpace(Title))
+		{
+			<span @ref="_handle" class="tooltip-header @(Pinnable ? "tooltip-draggable" : null)" role="@(Pinnable ? "group" : null)" tabindex="@(Pinnable ? "0" : null)" aria-label="@(Pinnable ? "Move pinned tooltip with arrow keys" : null)">
+				@if (!string.IsNullOrWhiteSpace(Title))
+				{
+					<span class="tooltip-title">@Title</span>
+				}
+				@if (Pinnable)
+				{
+					<button @ref="_pin" type="button" class="tooltip-pin" aria-label="Pin tooltip" title="Pin tooltip">
+						<svg class="tooltip-pin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zm3 11v7" /></svg>
+						<svg class="tooltip-close-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+					</button>
+				}
+			</span>
+		}
+		@if (TooltipContent is not null)
 		{
 			@TooltipContent
 		}
 		else
 		{
 			@Text
-		}</span>
+		}
+	</span>
 </span>
 
 @code {
 	[Parameter] public string Text { get; set; } = string.Empty;
 	[Parameter] public RenderFragment? TooltipContent { get; set; }
 	[Parameter, EditorRequired] public RenderFragment<string> ChildContent { get; set; } = default!;
+	[Parameter] public bool Pinnable { get; set; }
+	[Parameter] public string? Title { get; set; }
+	[Parameter] public TooltipResize Resize { get; set; }
 
 	private readonly string _id = $"beauo-tooltip-{Guid.NewGuid():N}";
 	private ElementReference _root;
 	private ElementReference _popup;
+	private ElementReference _pin;
+	private ElementReference _handle;
 	private IJSObjectReference? _module;
 	private IJSObjectReference? _controller;
 	private Task? _initialization;
@@ -41,6 +64,22 @@
 			_initialization = InitializeAsync();
 			await _initialization;
 		}
+		else if (_initialization is not null)
+		{
+			await _initialization;
+			try
+			{
+				if (!_disposed && _controller is not null)
+					await _controller.InvokeVoidAsync("setControls", Pinnable ? _pin : (ElementReference?)null, Pinnable ? _handle : (ElementReference?)null);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the tooltip interaction module.", exception);
+			}
+		}
 	}
 
 	private async Task InitializeAsync()
@@ -49,7 +88,7 @@
 		{
 			_module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/tooltip.js");
 			if (!_disposed)
-				_controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _popup);
+				_controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root, _popup, Pinnable ? _pin : (ElementReference?)null, Pinnable ? _handle : (ElementReference?)null);
 		}
 		catch (JSDisconnectedException) when (_disposed)
 		{

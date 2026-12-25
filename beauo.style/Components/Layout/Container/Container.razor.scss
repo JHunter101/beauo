@@ -9,7 +9,7 @@ section.bordered {
     }
 
     & > .#{tokens.class-name("SystemCssClass", "Content")} {
-        border-top: 1px solid var(#{tokens.variable("FgColorVar", "Light")});
+        border-top: 1px solid var(#{tokens.variable("FgColorVar", "GreyLight")});
         padding: var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")}) var(#{tokens.variable("SizeVar", "Size8")}) var(#{tokens.variable("SizeVar", "Size16")});
     }
 }

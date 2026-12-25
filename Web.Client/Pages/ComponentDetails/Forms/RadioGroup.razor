@@ -3,9 +3,14 @@
 				   Description="Use RadioGroup when someone must choose one option from a labeled set.">
 	<ComponentExample Id="radio-group-choice"
 					  Title="Choose a plan"
-					  Description="Select one plan to see the current value update.">
+					  Description="Choose Standard or Plus to update the single selected value; this compact pattern also suits any small, mutually exclusive choice such as alignment or display mode.">
 		<RadioGroup TValue="string" Label="Plan" Options="_plans" @bind-Value="_selectedPlan" />
-		<Paragraph>Selected plan: @_selectedPlan</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected plan</Term>
+				<Description>@_selectedPlan</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 

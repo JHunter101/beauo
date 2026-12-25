@@ -34,6 +34,8 @@
   <ItemGroup>
     <Folder Include="Components\Core\TransitionPage\PageTransition\" />
     <Folder Include="Components\Core\TransitionPage\Shared\" />
+    <Folder Include="Components\Typography\DescriptionListDescription\" />
+    <Folder Include="Components\Typography\DescriptionListTerm\" />
   </ItemGroup>
 
   <PropertyGroup>

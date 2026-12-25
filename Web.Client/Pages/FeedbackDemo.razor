@@ -7,14 +7,19 @@
                    Description="Show notifications, keep an action history, and present loading or ready content.">
     <ComponentExample Id="toast-notifications"
                      Title="Toast notifications"
-                     Description="Show persistent feedback for information that needs time to read, or a timed success message for brief confirmation. The shared documentation layout renders one ToastHost.">
+                     Description="Show a persistent information message or a timed success confirmation. These two concrete lifetimes illustrate how notifications can remain until dismissed or expire after a brief acknowledgement; the shared documentation layout renders one ToastHost.">
         <Heading Level="3">Toast controls</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Show persistent notification" OnClick="ShowPersistent" />
             <Button Text="Show timed notification" OnClick="ShowTimed" />
             <Button Text="Clear notifications" OnClick="ClearToasts" />
         </Row>
-        <Paragraph class="demo-status" role="status">@_toastStatus</Paragraph>
+        <DescriptionList class="demo-status" role="status" aria-live="polite">
+            <DescriptionListItem>
+                <Term>Notification status</Term>
+                <Description>@_toastStatus</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <ComponentExample Id="toast-host"
@@ -26,7 +31,7 @@
 
     <ComponentExample Id="action-history"
                      Title="ActionLog"
-                     Description="Connect a session log to one or more action sources. The log starts empty, follows user-triggered events, and can be cleared.">
+                     Description="This session log combines a player action and a system event, showing how one log can collect reports from multiple sources. The same pattern records any relevant activity and can be cleared when its history is no longer needed.">
         <Heading Level="3">Action history controls</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Record player action" OnClick="RecordAttack" />
@@ -38,7 +43,7 @@
 
     <ComponentExample Id="loader"
                      Title="Loader"
-                     Description="Load a sample report to see loading content for three seconds before the report appears. Reset at any time to try again.">
+                     Description="Load this sample report to see loading content for three seconds before the report appears. This pattern presents any asynchronously resolved value; reset at any time to try again.">
         <Heading Level="3">Loader states</Heading>
         <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
             <Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
@@ -50,10 +55,20 @@
                 {
                     <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
                 }
-                <Paragraph class="demo-status" role="status">@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Paragraph>
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>State</Term>
+                        <Description>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
             </LoadingContent>
             <ChildContent Context="report">
-                <Paragraph class="demo-status" role="status">Loaded report: @report</Paragraph>
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>Loaded report</Term>
+                        <Description>@report</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
             </ChildContent>
         </Loader>
     </ComponentExample>

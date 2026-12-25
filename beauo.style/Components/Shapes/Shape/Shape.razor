@@ -2,7 +2,7 @@
 
 @using Beauo.Types.Contents
 
-<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: color-mix(in srgb, var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black)) 50%, black)">
+<div class="@ClassNames" style="--shape-background: rgb(@Content.Color.AsValue); --shape-foreground: @ShapeForeground">
 	<Text Size="Size">
 		@Content.Text
 	</Text>
@@ -12,6 +12,10 @@
 	[Parameter, EditorRequired] public ShapeContent Content { get; set; }
 	[Parameter, EditorRequired] public ShapeClass Type { get; set; }
 	[Parameter] public TextSizeClass Size { get; set; } = TextSizeClass.Medium;
+
+	private string ShapeForeground => Content.Color.Accent is { } accent
+		? $"rgb({accent.AsValue})"
+		: "color-mix(in srgb, var(--shape-background) 15%, rgb(var(--rgb-main-fg)))";
 
 	private string ClassNames => new CssClassBuilder()
 		.Add(Type)

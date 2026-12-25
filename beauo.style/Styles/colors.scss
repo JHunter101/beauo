@@ -34,15 +34,9 @@ $semantic-dark: ();
 
 @each $member, $class in map.get(tokens.$classes, "BgColorVar") {
     $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
-    $border: map.get(map.get(tokens.$variables, "FgColorVar"), "#{$member}Border");
 
     .#{$class} {
         background-color: rgb(var(#{$variable}));
-        --bg-border-color: initial;
-
-        @if $border {
-            --bg-border-color: rgb(var(#{$border}));
-        }
     }
 }
 

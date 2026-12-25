@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pages\**\*.razor" />
+    <EmbeddedResource Include="..\beauo.style\DesignTokens\tokens.json" LogicalName="Web.Client.DesignTokens.tokens.json" />
   </ItemGroup>
 
   <ItemGroup>

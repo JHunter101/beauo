@@ -100,6 +100,7 @@ public static class ComponentNavigation
         new ComponentNavigationGroup("Typography", "/components/typography", new[]
         {
             new ComponentNavigationItem("DateTimeText", "/components/typography/date-time-text", "Use DateTimeText to format DateOnly, DateTime, DateTimeOffset, and TimeOnly values consistently."),
+            new ComponentNavigationItem("DescriptionList", "/components/typography/description-list", "Use DescriptionList to group term and description pairs into semantic rows."),
             new ComponentNavigationItem("Heading", "/components/typography/heading", "Use Heading for semantic section headings, choosing the level from document structure rather than appearance."),
             new ComponentNavigationItem("InlineList", "/components/typography/inline-list", "Use InlineList to render short related values as a semantic list."),
             new ComponentNavigationItem("InlineListItem", "/components/typography/inline-list-item", "Use InlineListItem for each related value inside a parent InlineList."),

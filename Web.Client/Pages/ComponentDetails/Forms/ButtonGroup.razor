@@ -2,9 +2,14 @@
 					   Description="Use ButtonGroup for a single choice from a visually connected set of options.">
 	<ComponentExample Id="button-group-example"
 					  Title="Single selection"
-					  Description="Use the arrow keys or click to select an alignment.">
+					  Description="This example selects a text alignment with the arrow keys or a click; use the same mutually exclusive pattern for any compact set of related choices.">
 		<ButtonGroup TValue="string" Label="Alignment" Options="_alignmentOptions" @bind-Value="_alignment" />
-		<Paragraph>Alignment: @_alignment</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Alignment</Term>
+				<Description>@_alignment</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 </DocumentationPage>
 

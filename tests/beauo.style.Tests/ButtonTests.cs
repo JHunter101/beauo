@@ -52,7 +52,48 @@ public sealed class ButtonTests
 
         Assert.AreEqual(1, component.FindAll("button").Count);
         Assert.AreEqual("button", component.Find("button").GetAttribute("type"));
+        Assert.AreEqual("Submit", component.Find("button").TextContent.Trim());
         Assert.AreEqual(0, component.FindAll("[aria-expanded]").Count);
+    }
+
+    [TestMethod]
+    public void IconOnlyButtonKeepsAccessibleNameAndRendersIconWithoutVisibleText()
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Search")
+            .Add(button => button.IconOnly, true)
+            .Add(button => button.Icon, builder => builder.AddMarkupContent(0, "<svg aria-hidden='true'><path /></svg>")));
+
+        IElement button = component.Find("button");
+        Assert.AreEqual("Search", button.GetAttribute("aria-label"));
+        Assert.AreEqual(string.Empty, button.TextContent.Trim());
+        IElement row = button.QuerySelector("div")!;
+        Assert.AreEqual(1, row.Children.Length);
+        Assert.AreEqual("svg", row.Children[0].LocalName);
+        Assert.AreEqual("true", row.Children[0].GetAttribute("aria-hidden"));
+    }
+
+    [TestMethod]
+    public async Task IconOnlyLoadingButtonKeepsAccessibleNameWithoutExtraRowChildren()
+    {
+        using var context = new BunitContext();
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IRenderedComponent<Button> component = context.Render<Button>(parameters => parameters
+            .Add(button => button.Text, "Search")
+            .Add(button => button.IconOnly, true)
+            .Add(button => button.Icon, builder => builder.AddMarkupContent(0, "<svg aria-hidden='true'></svg>"))
+            .Add(button => button.OnClick, async _ => await pending.Task));
+
+        Task click = component.Find("button").ClickAsync();
+        IElement button = component.Find("button");
+        Assert.AreEqual("Search", button.GetAttribute("aria-label"));
+        Assert.AreEqual("true", button.GetAttribute("aria-busy"));
+        IElement row = button.QuerySelector("div")!;
+        Assert.AreEqual(1, row.Children.Length);
+        Assert.IsTrue(row.Children[0].ClassList.Contains("button-spinner"));
+        pending.SetResult();
+        await click;
     }
 
     [TestMethod]

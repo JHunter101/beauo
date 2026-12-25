@@ -3,7 +3,7 @@
 				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
 	<ComponentExample Id="resizable-panel-group-workspace"
 					 Title="Editor and preview"
-					 Description="A group arranges panels and handles together. Initial panel sizes are percentages that total 100.">
+					 Description="This editor-and-preview workspace starts at 40% and 60%. The same coordinated panels and handles suit any side-by-side workspace, such as a document editor or dashboard.">
 		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
 			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
 				<Paragraph>Editor</Paragraph>
@@ -16,7 +16,7 @@
 	</ComponentExample>
 	<ComponentExample Id="resizable-panel-group-stacked"
 					 Title="Stacked panels"
-					 Description="Set Direction to Vertical and give the group a container with a definite height.">
+					 Description="This vertically stacked outline and details view needs a container with definite height. Apply the same direction and sizing pattern to any workspace arranged from top to bottom.">
 		<div style="height: 20rem;">
 			<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
 				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
@@ -31,7 +31,7 @@
 	</ComponentExample>
 	<ComponentExample Id="resizable-panel-group-mixed"
 					 Title="Mixed directions"
-					 Description="Nest a vertical group inside a horizontal panel to resize each section independently.">
+					 Description="This project workspace places files beside a vertically split editor and console. Nest groups the same way when a workspace needs independently resizable sections in both directions.">
 		<div style="height: 20rem;">
 			<ResizablePanelGroup Label="Project workspace" Direction="ResizablePanelDirection.Horizontal">
 				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">

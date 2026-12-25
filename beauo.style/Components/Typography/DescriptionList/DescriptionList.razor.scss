@@ -1,0 +1,8 @@
+@use "../../../Styles/tokens" as tokens;
+
+dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(#{tokens.variable("SizeVar", "Size8")});
+    row-gap: var(#{tokens.variable("SizeVar", "Size2")});
+}

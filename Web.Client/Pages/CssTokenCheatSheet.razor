@@ -1,0 +1,194 @@
+@page "/css-cheat-sheet"
+@using System.Text.Json
+
+<DocumentationPage Title="CSS token cheat sheet"
+				   Description="Browse every available CSS token, grouped by category with its generated name and value.">
+	<div class="css-token-tabs">
+	<Tabs TTab="CssTokenCategoryTab" Label="CSS token categories">
+		@foreach (TokenCategory category in _categories)
+		{
+			<Tab Id="@category.TabId" Label="@($"{category.Title} ({category.Entries.Count})")">
+				<section class="docs-content-section css-token-category" id="@category.Id" aria-labelledby="@($"{category.Id}-heading")">
+					<header class="css-token-category-heading">
+						<Heading Level="2" id="@($"{category.Id}-heading")">@category.Title</Heading>
+						<span>@category.Entries.Count tokens</span>
+					</header>
+					<div class="css-token-table-wrap">
+						<table class="css-token-table">
+							<thead>
+								<tr>
+									<th scope="col">Token</th>
+									<th scope="col">CSS definition</th>
+									@if (category.HasSwatches)
+									{
+										<th scope="col">Preview</th>
+									}
+								</tr>
+							</thead>
+							<tbody>
+								@foreach (TokenEntry entry in category.Entries)
+								{
+									<tr>
+										<th scope="row"><code>@entry.Name</code></th>
+										<td>
+											<ul class="css-token-values">
+												@foreach (TokenDetail detail in entry.Details)
+												{
+													<li><span>@detail.Label</span><code>@detail.Value</code></li>
+												}
+											</ul>
+										</td>
+										@if (category.HasSwatches)
+										{
+											<td>
+												@if (entry.SwatchStyle is not null)
+												{
+													<span class="css-token-swatch" data-color-name="@entry.Name" style="@entry.SwatchStyle" role="img" aria-label="@($"{entry.Name} color swatch")"></span>
+												}
+											</td>
+										}
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</Tab>
+		}
+	</Tabs>
+	</div>
+</DocumentationPage>
+
+@code {
+	private const string ManifestResourceName = "Web.Client.DesignTokens.tokens.json";
+
+	private static readonly TokenCategoryDefinition[] CategoryDefinitions =
+	[
+		new("css-token-classes", "CSS classes", "classes", CssTokenCategoryTab.Classes),
+		new("css-token-properties", "CSS properties", "properties", CssTokenCategoryTab.Properties),
+		new("css-token-variables", "CSS variables", "variables", CssTokenCategoryTab.Variables),
+		new("css-token-spacing-sizes", "Spacing sizes", "spacingSizes", CssTokenCategoryTab.SpacingSizes),
+		new("css-token-colors", "Palette colors", "colors", CssTokenCategoryTab.Colors, HasSwatches: true),
+		new("css-token-semantic-colors", "Semantic colors", "semanticColors", CssTokenCategoryTab.SemanticColors),
+		new("css-token-utility-prefixes", "Utility prefixes", "utilityPrefixes", CssTokenCategoryTab.UtilityPrefixes)
+	];
+
+	private IReadOnlyList<TokenCategory> _categories = [];
+
+	protected override void OnInitialized() => _categories = LoadCategories();
+
+	private static IReadOnlyList<TokenCategory> LoadCategories()
+	{
+		using Stream stream = typeof(CssTokenCheatSheet).Assembly.GetManifestResourceStream(ManifestResourceName)
+			?? throw new InvalidOperationException($"The embedded CSS token manifest '{ManifestResourceName}' is missing.");
+		using JsonDocument manifest = JsonDocument.Parse(stream);
+
+		return CategoryDefinitions
+			.Select(definition => CreateCategory(manifest.RootElement, definition))
+			.ToArray();
+	}
+
+	private static TokenCategory CreateCategory(JsonElement manifest, TokenCategoryDefinition definition)
+	{
+		TokenEntry[] entries = manifest.GetProperty(definition.ManifestProperty)
+			.EnumerateArray()
+			.Select(token => CreateEntry(token, definition.HasSwatches))
+			.ToArray();
+
+		return new TokenCategory(definition.Id, definition.Title, definition.TabId, definition.HasSwatches, entries);
+	}
+
+	private static TokenEntry CreateEntry(JsonElement token, bool hasSwatch)
+	{
+		string name = GetTokenName(token);
+		var details = new List<TokenDetail>();
+		string? styleProperty = null;
+
+		foreach (JsonProperty property in token.EnumerateObject())
+		{
+			if (property.Name is "type" or "member" or "name")
+			{
+				continue;
+			}
+
+			if (property.Name == "styleProperty")
+			{
+				styleProperty = GetStringValue(property.Value);
+				continue;
+			}
+
+			if (property.Name == "styleValue")
+			{
+				if (styleProperty is null)
+				{
+					throw new InvalidDataException($"CSS style value for '{name}' has no style property.");
+				}
+
+				details.Add(new TokenDetail("CSS declaration", $"{styleProperty}: {GetStringValue(property.Value)}"));
+				continue;
+			}
+
+			details.Add(new TokenDetail(FormatLabel(property.Name), FormatValue(property.Value)));
+		}
+
+		string? swatchStyle = hasSwatch
+			? $"background-color: rgb({FormatValue(token.GetProperty("rgb"))});"
+			: null;
+
+		return new TokenEntry(name, details, swatchStyle);
+	}
+
+	private static string GetTokenName(JsonElement token)
+	{
+		if (token.TryGetProperty("type", out JsonElement type))
+		{
+			return $"{GetStringValue(type)}.{GetStringValue(token.GetProperty("member"))}";
+		}
+
+		if (token.TryGetProperty("member", out JsonElement member))
+		{
+			return GetStringValue(member);
+		}
+
+		return GetStringValue(token.GetProperty("name"));
+	}
+
+	private static string FormatValue(JsonElement value) => value.ValueKind == JsonValueKind.Array
+		? string.Join(", ", value.EnumerateArray().Select(GetStringValue))
+		: GetStringValue(value);
+
+	private static string GetStringValue(JsonElement value) => value.ValueKind == JsonValueKind.String
+		? value.GetString() ?? throw new InvalidDataException("A CSS token value cannot be null.")
+		: value.ToString();
+
+	private static string FormatLabel(string name) => name switch
+	{
+		"rgb" => "RGB",
+		"className" => "Class name",
+		"accent" => "Accent",
+		"prefix" => "Prefix",
+		"value" => "Value",
+		"minimum" => "Minimum",
+		"fluid" => "Fluid",
+		"maximum" => "Maximum",
+		"light" => "Light",
+		"dark" => "Dark",
+		_ => char.ToUpperInvariant(name[0]) + name[1..]
+	};
+
+	private enum CssTokenCategoryTab
+	{
+		Classes,
+		Properties,
+		Variables,
+		SpacingSizes,
+		Colors,
+		SemanticColors,
+		UtilityPrefixes
+	}
+
+	private sealed record TokenCategoryDefinition(string Id, string Title, string ManifestProperty, CssTokenCategoryTab TabId, bool HasSwatches = false);
+	private sealed record TokenCategory(string Id, string Title, CssTokenCategoryTab TabId, bool HasSwatches, IReadOnlyList<TokenEntry> Entries);
+	private sealed record TokenEntry(string Name, IReadOnlyList<TokenDetail> Details, string? SwatchStyle);
+	private sealed record TokenDetail(string Label, string Value);
+}

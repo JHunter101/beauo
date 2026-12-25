@@ -52,12 +52,26 @@ public sealed class AlertTests
         var surface = alert.Find(".alert-marker svg .alert-icon-surface");
         Assert.AreEqual(expectedSurfaceElement, surface.LocalName);
         if (severity == ToastSeverity.Error)
-            Assert.AreEqual("M12 2 2 21h20L12 2Z", surface.GetAttribute("d"));
+            Assert.AreEqual("M9.6 4.8Q12 .5 14.4 4.8L21.2 17.1Q23.1 20.5 19.2 20.5H4.8Q.9 20.5 2.8 17.1Z", surface.GetAttribute("d"));
         else
             Assert.AreEqual("5", surface.GetAttribute("rx"));
 
         Assert.AreEqual("white", alert.Find(".alert-marker svg .alert-icon-symbol").GetAttribute("stroke"));
         Assert.AreEqual("true", alert.Find(".alert-marker").GetAttribute("aria-hidden"));
+    }
+
+    [TestMethod]
+    [DataRow(ToastSeverity.Information, "translate(-1.2 -1.2) scale(1.1)")]
+    [DataRow(ToastSeverity.Success, null)]
+    [DataRow(ToastSeverity.Warning, "translate(-2.4 -2.4) scale(1.2)")]
+    [DataRow(ToastSeverity.Error, "translate(1.2 1.2) scale(0.9)")]
+    public void InnerIconHasSeveritySpecificScale(ToastSeverity severity, string? expectedTransform)
+    {
+        using var context = new BunitContext();
+        IRenderedComponent<Alert> alert = context.Render<Alert>(parameters => parameters
+            .Add(x => x.Severity, severity));
+
+        Assert.AreEqual(expectedTransform, alert.Find(".alert-marker svg .alert-icon-symbol").GetAttribute("transform"));
     }
 
     [TestMethod]

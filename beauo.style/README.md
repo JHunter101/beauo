@@ -213,11 +213,33 @@ meaningful text in custom content so the description remains accessible.
 The tooltip opens on pointer hover or keyboard focus and closes with Escape.
 It chooses a side that fits, adjusts at viewport edges, and follows scrolling,
 resizing, and changes in element size. It requires an interactive Blazor render
-mode. Keep its text short and provide essential information elsewhere: touch
-hover and disabled controls cannot reliably expose a tooltip. Use a focusable
-trigger and do not put interactive controls inside the tooltip. Because the
-popup stays in the component's DOM, transformed or clipping ancestors can
-constrain its fixed positioning; avoid placing it inside such containers.
+mode. Keep ordinary tooltip content non-interactive and provide essential
+information elsewhere: touch hover and disabled controls cannot reliably expose it.
+
+Set `Pinnable="true"` for interactive content, including nested tooltips. A
+pinnable popup is exposed as a non-modal dialog: its pin icon keeps it open and
+then becomes a close button. Drag its header or focus the header and use the
+arrow keys to move it after pinning. Set `Title` to label the header; the header
+is omitted when neither a title nor pinning is provided. Touching the trigger
+opens and pins it. Escape closes the most recently opened popup first.
+Set `Resize` to `TooltipResize.Horizontal`, `Vertical`, or `Both` to enable
+native resizing while pinned; the default is `None`. Resize handles depend on
+the browser, so content must remain usable without resizing.
+
+```razor
+<Tooltip Pinnable="true" Title="Details" Resize="TooltipResize.Both">
+    <ChildContent Context="id"><button type="button" aria-controls="@id">Details</button></ChildContent>
+    <TooltipContent>
+        More information about
+        <Tooltip Text="A related explanation.">
+            <ChildContent Context="id"><button type="button" aria-describedby="@id">this term</button></ChildContent>
+        </Tooltip>.
+    </TooltipContent>
+</Tooltip>
+```
+
+Because popups stay in the component's DOM, transformed or clipping ancestors
+can constrain their fixed positioning; avoid placing them inside such containers.
 
 ## Button additional actions
 

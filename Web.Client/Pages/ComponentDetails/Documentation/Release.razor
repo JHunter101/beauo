@@ -3,7 +3,21 @@
 				   Description="Describe one release with a version, date, summary, and only the change sections that apply.">
 	<ComponentExample Id="release-component-example"
 					  Title="A detailed release"
-					  Description="Use separate fragments for each change category that applies to this release entry.">
+					  Description="This concrete 0.1.0 entry demonstrates version, date, tags, overview, and change sections; the same structure documents any versioned release and the categories relevant to it.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Version</Term>
+				<Description><code>0.1.0</code> identifies this example release; each release entry supplies its own version.</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 07, 19))" /> is the example's publication date; use the date associated with each recorded release.</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Tags</Term>
+				<Description>Initial and New classify this entry; tags can communicate the kind or status of any release.</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 		<ReleaseNotesTimeline>
 			<Release Version="0.1.0" Date="@(new DateOnly(2026, 07, 19))" Tags="@([ReleaseTag.Initial, ReleaseTag.New])">
 				<Overview>

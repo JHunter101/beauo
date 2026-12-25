@@ -41,6 +41,7 @@ public sealed class TooltipDemoTests
         IElement trigger = example.QuerySelector("button")!;
         IElement popup = example.QuerySelector("[role=tooltip]")!;
 
+        Assert.IsTrue(app.FindComponents<Button>().Any(button => button.Find("button").GetAttribute("aria-label") == "Save information"));
         Assert.AreEqual("Save information", trigger.GetAttribute("aria-label"));
         Assert.IsNotNull(trigger.QuerySelector("svg[aria-hidden=true]"));
         Assert.AreEqual(popup.Id, trigger.GetAttribute("aria-describedby"));

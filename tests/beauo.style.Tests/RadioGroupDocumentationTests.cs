@@ -17,12 +17,13 @@ public sealed class RadioGroupDocumentationTests
         AngleSharp.Dom.IElement example = app.Find("#radio-group-choice");
         AngleSharp.Dom.IElement[] choices = example.QuerySelectorAll("input[type='radio']").ToArray();
         choices.Length.ShouldBe(2);
-        example.QuerySelector("[role='status']")!.TextContent.Trim().ShouldBe("Selected plan: Standard");
+        example.QuerySelector("[role='status'] dt")!.TextContent.Trim().ShouldBe("Selected plan");
+        example.QuerySelector("[role='status'] dd")!.TextContent.Trim().ShouldBe("Standard");
         example.QuerySelector("pre code")!.TextContent.Trim().ShouldNotBeNullOrWhiteSpace();
 
         app.FindAll("#radio-group-choice input[type='radio']")[1].Change(true);
 
-        app.Find("#radio-group-choice [role='status']").TextContent.Trim().ShouldBe("Selected plan: Plus");
+        app.Find("#radio-group-choice [role='status'] dd").TextContent.Trim().ShouldBe("Plus");
         app.FindAll("#radio-group-choice input[type='radio']")[1].HasAttribute("checked").ShouldBeTrue();
     }
 }

@@ -24,7 +24,12 @@
             <span>Blue token background</span>
             <span>Composed layout classes</span>
         </div>
-        <Paragraph>Generated class string: <code>@UtilityClasses</code></Paragraph>
+        <DescriptionList>
+            <DescriptionListItem>
+                <Term>Generated class string</Term>
+                <Description><code>@UtilityClasses</code> combines concrete blue color and layout tokens; the same builder composes any supported classes and conditional states.</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <ComponentExample Id="css-style-builder"
@@ -34,6 +39,12 @@
             <span class="style-token-swatch" style="@TokenStyle">Token-backed sample</span>
             <code>@TokenStyle</code>
         </div>
+        <DescriptionList>
+            <DescriptionListItem>
+                <Term>Generated declaration</Term>
+                <Description><code>@TokenStyle</code> uses typed width, height, and color values; the same builder composes supported CSS properties with token-backed values.</Description>
+            </DescriptionListItem>
+        </DescriptionList>
     </ComponentExample>
 
     <section class="docs-content-section">
@@ -49,7 +60,7 @@
         .Add(SystemCssClass.Row)
         .Add(GapClass.Small)
         .Add(BgColorVar.Blue.AsClass)
-        .Add(BgColorVar.Blue.Accent.AsClass)
+        .Add(BgColorVar.Blue.Accent!.AsClass)
         .AddIf(_isActive, SystemCssClass.Active)
         .ToString();
 
@@ -57,7 +68,7 @@
         .AddStyle(CssProperty.Width, CssValue.FromExpression(SizeVar.Size64.AsValue))
         .AddStyle(CssProperty.Height, CssValue.FromExpression(SizeVar.Size24.AsValue))
         .AddStyle(CssProperty.BackgroundColor, CssValue.FromExpression(BgColorVar.Blue.AsValue))
-        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent.AsValue))
+        .AddStyle(CssProperty.Color, CssValue.FromExpression(BgColorVar.Blue.Accent!.AsValue))
         .ToString();
 
 

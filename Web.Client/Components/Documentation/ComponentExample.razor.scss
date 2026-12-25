@@ -1,5 +1,5 @@
 .component-example {
-    border-top: 1px solid var(--docs-line);
+    border-top: 1px solid rgba(var(--rgb-main-fg), 0.16);
     padding-top: 1.25rem;
     scroll-margin-top: 1.5rem;
 }
@@ -15,13 +15,13 @@
     }
 
     .component-example-header p {
-        color: var(--docs-muted);
+        color: rgb(var(--rgb-grey));
         margin: 0.35rem 0 0;
     }
 
 .component-example-demo {
-    background: var(--docs-surface);
-    border: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     display: flex;
     flex-direction: column;

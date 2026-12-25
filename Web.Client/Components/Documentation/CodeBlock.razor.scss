@@ -1,9 +1,10 @@
 .component-example-code {
     margin-top: 0.5rem;
+    min-width: 0;
 }
 
     .component-example-code summary {
-        color: var(--docs-accent);
+        color: rgb(var(--rgb-blue));
         cursor: pointer;
         font-size: 0.925rem;
         font-weight: 600;
@@ -13,5 +14,7 @@
 
     .component-example-code pre {
         margin-top: 0.5rem;
+        overflow-wrap: anywhere;
         padding: 2px 4px;
+        white-space: pre-wrap;
     }

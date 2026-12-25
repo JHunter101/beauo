@@ -1,4 +1,4 @@
-# Copilot instructions for Beauo
+a# Copilot instructions for Beauo
 
 ## Project overview
 
@@ -42,16 +42,21 @@ Use the smallest project or `--filter` that covers the change. Escalate to `dotn
 
 ## Blazor components (`beauo.style/`)
 
+- Before building UI in the library or demo site, search `beauo.style/Components/` by feature and inspect matching components and their parameters. This directory is the current component inventory; do not rely on a separately maintained list.
+- Reuse an existing design-system component when it meets the required semantics and behavior. Do not recreate it with native HTML and custom styling, including in examples; use its supported parameters, content, and typed tokens instead.
+- When no existing component fits the required behavior or accessibility, evaluate extending a suitable existing component or adding a reusable helper component before adding custom HTML and styling. Choose a reusable solution when it has a coherent API and preserves existing behavior and compatibility; avoid abstractions for one-off markup.
+- Native HTML and custom styling remain appropriate inside component implementations or when no suitable reusable component is justified. Preserve semantic HTML and explain any necessary deviation.
 - Place components in `Components/` by feature category using `@namespace Beauo.Components` or the existing subnamespace.
 - Pair each component with a colocated `.razor.scss` file when component styling is needed.
 - Use Blazor parameters, `EventCallback<T>`, `EditorRequired`, and render fragments consistently with nearby components.
 - Preserve semantic HTML, explicit ARIA state, and disabled/loading behavior.
 - Use typed CSS catalogs: `CssClassBuilder`, `CssStyleBuilder`, `CssProperty`, and generated `CssValue` types.
-- Do not add raw CSS class strings or inline style values when an equivalent typed token exists; if a reusable token is missing, add it to `tokens.json` instead of hard-coding it.
 
 ## Design tokens
 
-- `beauo.style/DesignTokens/tokens.json` is the source of truth for CSS classes, properties, variables, colors, spacing, and utility prefixes.
+- Before styling UI in the library or demo site, search `beauo.style/DesignTokens/tokens.json` for suitable classes, properties, variables, colors, spacing, and utility prefixes. The manifest is the current token inventory; do not rely on a separately maintained list.
+- Reuse an existing token when it matches the intended semantics. Do not duplicate it with raw CSS classes, inline styles, hard-coded values, or new local variables; in Razor/C# use the typed catalogs and builders, and in Sass use the helpers in `beauo.style/Styles/_tokens.scss` where applicable.
+- When a reusable design token is missing, add it to `tokens.json` rather than hard-coding it. Component-specific structural styling may use non-token values when no appropriate reusable token exists; explain necessary deviations.
 - Edit `tokens.json`, then build to regenerate typed C# catalogs and Sass maps under `beauo.style/obj/DesignTokens/`.
 - Keep manifest names, CSS identifiers, spacing sizes, gap classes, and color references consistent; `Beauo.DesignTokens.Generator` validates these at build time.
 - Never hand-edit generated files under `beauo.style/obj/`.

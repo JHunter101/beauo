@@ -4,12 +4,17 @@
 				   Description="Use TextInput for a labeled text value controlled by the parent page.">
 	<ComponentExample Id="input-display-name"
 					 Title="Controlled text input"
-					 Description="The input starts with a deterministic value. Edit it and use Reset input to return to the documented default.">
+					 Description="Ada Lovelace is the concrete initial value. Edit it and reset to that default; parent-controlled text inputs use this pattern for names and other application values.">
 		<Column Gap="GapClass.Small">
 			<TextInput @bind-Value="_displayName" Label="Display name" />
 			<Button Text="Reset input" OnClick="ResetInput" />
 		</Column>
-		<Paragraph>Current value: @_displayName</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Current value</Term>
+				<Description>@_displayName</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 	</ComponentExample>
 	<ComponentExample Id="input-validation"
 					 Title="FluentValidation"

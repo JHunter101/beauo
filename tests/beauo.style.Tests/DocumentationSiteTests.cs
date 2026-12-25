@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Data = Beauo.Components.Data;
 using Settings = Beauo.Components.Settings;
 using Web.Client.Components.Documentation;
@@ -27,7 +28,6 @@ public sealed class DocumentationSiteTests
         headingElements.All(heading => heading.TagName == "SPAN").ShouldBeTrue();
         navigation.QuerySelector("a[href='services/toast-service']").ShouldBeNull();
         navigation.QuerySelector("a[href='releases']").ShouldBeNull();
-        layout.Find("header a[href='releases'][aria-label='Release history']").ShouldNotBeNull();
         toggle.Click();
         layout.Find("button[aria-controls='docs-navigation-links']").GetAttribute("aria-expanded").ShouldBe("true");
     }
@@ -81,11 +81,139 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IElement section = app.Find("section[aria-labelledby='svg-cheat-sheet-icons-heading']");
         section.GetAttribute("id").ShouldBeNull();
         app.Find("#svg-cheat-sheet-icons-heading").TextContent.Trim().ShouldBe("Bundled icons");
-        AngleSharp.Dom.IElement cell = section.QuerySelector("ul.icon-grid > li.icon-grid-cell")!;
-        cell.QuerySelector("img[src='_content/beauo.style/icons/check.svg'][alt='']").ShouldNotBeNull();
-        cell.QuerySelector("span").ShouldNotBeNull().TextContent.Trim().ShouldBe("Check");
-        cell.Children[0].TagName.ShouldBe("IMG");
-        cell.Children[1].TagName.ShouldBe("SPAN");
+        AngleSharp.Dom.IElement descriptionList = section.QuerySelector("dl")!;
+        descriptionList.QuerySelector("dt")!.TextContent.Trim().ShouldBe("Check");
+        AngleSharp.Dom.IElement iconDescription = descriptionList.QuerySelector("dd")!;
+        iconDescription.QuerySelector("img[src='_content/beauo.style/icons/check.svg'][alt='']").ShouldNotBeNull();
+    }
+
+    [TestMethod]
+    public void CssTokenCheatSheetListsManifestCategoriesAndIsLinkedFromSidebar()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/css-cheat-sheet");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("CSS token cheat sheet"));
+        app.Find("nav a[href='css-cheat-sheet']").TextContent.Trim().ShouldBe("CSS token cheat sheet");
+        app.Find(".css-token-tabs [role='tablist'][aria-label='CSS token categories']").ShouldNotBeNull();
+
+        AngleSharp.Dom.IElement[] tabs = app.FindAll("[role='tablist'][aria-label='CSS token categories'] [role='tab']").ToArray();
+        tabs.Length.ShouldBe(7);
+        tabs[0].TextContent.ShouldContain("CSS classes");
+        tabs[0].GetAttribute("aria-selected").ShouldBe("true");
+        tabs[4].GetAttribute("aria-selected").ShouldBe("false");
+        string classesPanelId = tabs[0].GetAttribute("aria-controls")!;
+        string colorsPanelId = tabs[4].GetAttribute("aria-controls")!;
+        app.Find($"#{classesPanelId}").HasAttribute("hidden").ShouldBeFalse();
+        app.Find($"#{colorsPanelId}").HasAttribute("hidden").ShouldBeTrue();
+
+        tabs[4].Click();
+        AngleSharp.Dom.IElement[] updatedTabs = app.FindAll("[role='tablist'][aria-label='CSS token categories'] [role='tab']").ToArray();
+        updatedTabs[0].GetAttribute("aria-selected").ShouldBe("false");
+        updatedTabs[4].GetAttribute("aria-selected").ShouldBe("true");
+        app.Find($"#{classesPanelId}").HasAttribute("hidden").ShouldBeTrue();
+        app.Find($"#{colorsPanelId}").HasAttribute("hidden").ShouldBeFalse();
+
+        string[] categoryIds =
+        [
+            "css-token-classes",
+            "css-token-properties",
+            "css-token-variables",
+            "css-token-spacing-sizes",
+            "css-token-colors",
+            "css-token-semantic-colors",
+            "css-token-utility-prefixes"
+        ];
+        string[] manifestCategoryNames =
+        [
+            "classes",
+            "properties",
+            "variables",
+            "spacingSizes",
+            "colors",
+            "semanticColors",
+            "utilityPrefixes"
+        ];
+
+        using Stream manifestStream = typeof(App).Assembly.GetManifestResourceStream("Web.Client.DesignTokens.tokens.json")
+            ?? throw new InvalidOperationException("The CSS design-token manifest resource is missing.");
+        using JsonDocument manifest = JsonDocument.Parse(manifestStream);
+        manifest.RootElement.EnumerateObject()
+            .Select(property => property.Name)
+            .ToHashSet(StringComparer.Ordinal)
+            .SetEquals(manifestCategoryNames)
+            .ShouldBeTrue();
+
+        for (int index = 0; index < categoryIds.Length; index++)
+        {
+            JsonElement tokens = manifest.RootElement.GetProperty(manifestCategoryNames[index]);
+            AngleSharp.Dom.IElement[] rows = app.FindAll($"#{categoryIds[index]} tbody tr").ToArray();
+            rows.Length.ShouldBe(tokens.GetArrayLength());
+
+            int rowIndex = 0;
+            foreach (JsonElement token in tokens.EnumerateArray())
+            {
+                string name = token.TryGetProperty("type", out JsonElement type)
+                    ? $"{type.GetString()}.{token.GetProperty("member").GetString()}"
+                    : token.TryGetProperty("member", out JsonElement member)
+                        ? member.GetString() ?? throw new InvalidOperationException("Token member is missing.")
+                        : token.GetProperty("name").GetString() ?? throw new InvalidOperationException("Token name is missing.");
+                string rowText = rows[rowIndex].TextContent;
+                rowText.ShouldContain(name);
+
+                foreach (JsonProperty property in token.EnumerateObject())
+                {
+                    if (property.Name is "type" or "member" or "name" or "styleProperty")
+                    {
+                        continue;
+                    }
+
+                    string expectedValue = property.Name == "styleValue"
+                        ? $"{token.GetProperty("styleProperty").GetString()}: {property.Value.GetString()}"
+                        : property.Value.ValueKind == JsonValueKind.Array
+                            ? string.Join(", ", property.Value.EnumerateArray().Select(value => value.ToString()))
+                            : property.Value.ToString();
+                    rowText.ShouldContain(expectedValue);
+                }
+
+                if (manifestCategoryNames[index] == "colors")
+                {
+                    AngleSharp.Dom.IElement swatch = rows[rowIndex].QuerySelector("[data-color-name]")
+                        ?? throw new InvalidOperationException("A palette color is missing its swatch.");
+                    swatch.GetAttribute("data-color-name").ShouldBe(name);
+                    string rgb = string.Join(", ", token.GetProperty("rgb").EnumerateArray().Select(value => value.ToString()));
+                    (swatch.GetAttribute("style") ?? string.Empty).ShouldContain($"rgb({rgb})");
+                }
+
+                rowIndex++;
+            }
+        }
+
+        string classes = app.Find("#css-token-classes").TextContent;
+        classes.ShouldContain("GapClass.Tiny");
+        classes.ShouldContain("gap-4x");
+        classes.ShouldContain("AlignItemsClass.Center");
+        classes.ShouldContain("align-items: center");
+    }
+
+    [TestMethod]
+    public void StylingReferenceExplainsGeneratedTokenValues()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/styling");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Styling and design tokens"));
+
+        app.Find("#css-class-builder dl dt").TextContent.Trim().ShouldBe("Generated class string");
+        app.Find("#css-class-builder dl dd code").TextContent.ShouldContain("bg-color-blue");
+        app.Find("#css-style-builder dl dt").TextContent.Trim().ShouldBe("Generated declaration");
+        app.Find("#css-style-builder dl dd code").TextContent.ShouldContain("width");
     }
 
     [TestMethod]
@@ -177,14 +305,18 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void ReleaseInformationDropdownLinksToReleaseHistory()
+    public void ReleaseHistoryIsAvailableAsDirectHeaderNavigation()
     {
         using var context = new BunitContext();
         context.Services.AddBeauoToasts();
         IRenderedComponent<MainLayout> layout = context.Render<MainLayout>();
 
-        layout.Find("header button[aria-label='Release information']").Click();
-        layout.Find(".docs-release-menu a[href='releases']").TextContent.Trim().ShouldBe("Release history");
+        AngleSharp.Dom.IElement releaseLink = layout.Find("header a.docs-release-link[href='releases']");
+        releaseLink.GetAttribute("aria-label").ShouldBe("Release history");
+        releaseLink.QuerySelector("svg").ShouldNotBeNull();
+        releaseLink.TextContent.Trim().ShouldBeEmpty();
+        layout.FindAll("header .docs-release-dropdown").ShouldBeEmpty();
+        layout.Find("header button[aria-label='Settings']").ShouldNotBeNull();
     }
 
     [TestMethod]
@@ -603,7 +735,14 @@ public sealed class DocumentationSiteTests
         }
 
         AngleSharp.Dom.IElement status = app.Find($"{exampleId} [role=status]");
-        status.TextContent.ShouldContain(expected);
+        if (status.QuerySelector("dd") is AngleSharp.Dom.IElement description)
+        {
+            description.TextContent.ShouldBe(expected[(expected.IndexOf(':') + 1)..].Trim());
+        }
+        else
+        {
+            status.TextContent.ShouldContain(expected);
+        }
     }
 
     [TestMethod]
@@ -647,7 +786,7 @@ public sealed class DocumentationSiteTests
             .Select(button => button.TextContent.Trim())
             .ToArray()
             .ShouldBe(new[] { "Standard", "Destructive", "Disabled", "Loading", "Add item", "Continue" });
-        buttons.Length.ShouldBe(12);
+        buttons.Length.ShouldBe(13);
         buttons[1].GetAttribute("data-destructive").ShouldBe("true");
         buttons.Skip(4).Take(2).Count(button => button.QuerySelector("svg[aria-hidden='true']") is not null).ShouldBe(2);
         example.QuerySelector("code")!.TextContent.ShouldContain("IsDestructive=\"true\"");
@@ -738,7 +877,11 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Checkboxes, switches and toggles"));
         app.Find("#checkbox-states").TextContent.ShouldContain("Email updates");
+        app.Find("#checkbox-states dl dt").TextContent.Trim().ShouldBe("Email updates");
+        app.Find("#checkbox-states dl dd").TextContent.Trim().ShouldBe("on");
         app.Find("#checkbox-group-options").TextContent.ShouldContain("Topics");
+        app.Find("#checkbox-group-options dl dt").TextContent.Trim().ShouldBe("Selected topics");
+        app.Find("#checkbox-group-options dl dd").TextContent.Trim().ShouldBe("Forms");
 
         AngleSharp.Dom.IElement fieldset = app.FindAll("fieldset").Single(fieldset => fieldset.QuerySelector("legend")?.TextContent == "Topics");
         fieldset.QuerySelectorAll("label")
@@ -765,9 +908,10 @@ public sealed class DocumentationSiteTests
         AngleSharp.Dom.IHtmlCollection<AngleSharp.Dom.IElement> options = example.QuerySelectorAll(".select-option");
         options.Select(option => option.TextContent.Trim()).ToArray().ShouldBe(new[] { "Express" });
         options[0].Click();
-        example.TextContent.ShouldContain("Selected speed: Express");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Selected speed");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Express");
         example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset delivery speed").Click();
-        example.TextContent.ShouldContain("Selected speed: Standard");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Standard");
     }
 
     [TestMethod]
@@ -782,7 +926,8 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("MultiSelect"));
 
         AngleSharp.Dom.IElement example = app.Find("#multi-select-frameworks");
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dt")!.TextContent.Trim().ShouldBe("Selected frameworks");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
         example.QuerySelector("input[type=search]").ShouldBeNull();
         example.QuerySelector("button[aria-label='Frameworks']")!.Click();
 
@@ -792,18 +937,37 @@ public sealed class DocumentationSiteTests
             .Select(label => label.TextContent.Trim())
             .ToArray()
             .ShouldBe(new[] { "Vue" });
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
 
         example.QuerySelector(".option-items input[type=checkbox]")!.Change(true);
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React, Vue");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React, Vue");
         example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("3 selected");
         example.QuerySelector("input[type=search]")!.Input("Angular");
         example.QuerySelector(".select-all input[type=checkbox]")!.Change(true);
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Angular, Blazor, React, Vue");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Angular, Blazor, React, Vue");
 
         example.QuerySelectorAll("button").Single(button => button.TextContent.Trim() == "Reset selection").Click();
-        example.QuerySelector("[role=status]")!.TextContent.Trim().ShouldBe("Selected frameworks: Blazor, React");
+        example.QuerySelector("[role=status] dd")!.TextContent.Trim().ShouldBe("Blazor, React");
         example.QuerySelector("button[aria-label='Frameworks']")!.TextContent.Trim().ShouldBe("2 selected");
+    }
+
+    [TestMethod]
+    public void RadioGroupReferenceReportsItsSingleSelectedValue()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/forms/radio-group");
+
+        IRenderedComponent<App> app = context.Render<App>();
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("RadioGroup"));
+        AngleSharp.Dom.IElement example = app.Find("#radio-group-choice");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Selected plan");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Standard");
+
+        example.QuerySelectorAll("input[type=radio]")[1].Change(true);
+
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Plus");
     }
 
     [TestMethod]
@@ -846,7 +1010,7 @@ public sealed class DocumentationSiteTests
     }
 
     [TestMethod]
-    public void DateTimeTextReferenceShowsDateAndTimeFormats()
+    public void DateTimeTextReferenceSeparatesRenderedValuesFromExplanations()
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -856,8 +1020,18 @@ public sealed class DocumentationSiteTests
         IRenderedComponent<App> app = context.Render<App>();
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DateTimeText"));
 
-        app.Find("#date-time-text-example").TextContent.ShouldContain("2026-07-19");
-        app.Find("#date-time-text-example").TextContent.ShouldContain("09:30");
+        AngleSharp.Dom.IElement[] terms = app.FindAll("#date-time-text-example dl dt").ToArray();
+        AngleSharp.Dom.IElement[] descriptions = app.FindAll("#date-time-text-example dl dd").ToArray();
+        terms.Select(term => term.TextContent.Trim()).ShouldBe(new[] { "Calendar date", "Date and time", "Date with UTC offset", "Time of day" });
+        descriptions.Length.ShouldBe(4);
+        descriptions[0].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19");
+        descriptions[0].TextContent.ShouldContain("without a time component");
+        descriptions[1].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19 09:30");
+        descriptions[1].TextContent.ShouldContain("24-hour form");
+        descriptions[2].QuerySelector("output")!.TextContent.Trim().ShouldBe("2026-07-19 +00:00");
+        descriptions[2].TextContent.ShouldContain("UTC's +00:00 offset");
+        descriptions[3].QuerySelector("output")!.TextContent.Trim().ShouldBe("09:30");
+        descriptions[3].TextContent.ShouldContain("without a calendar date");
     }
 
     [TestMethod]
@@ -872,10 +1046,13 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("TextInput"));
 
         AngleSharp.Dom.IElement input = app.Find("#input-display-name input[type='text']");
+        app.Find("#input-display-name dl dt").TextContent.Trim().ShouldBe("Current value");
+        app.Find("#input-display-name dl dd").TextContent.Trim().ShouldBe("Ada Lovelace");
         input.Change("Grace Hopper");
         app.FindAll("button").Single(button => button.TextContent.Contains("Reset input")).Click();
 
         input.GetAttribute("value").ShouldBe("Ada Lovelace");
+        app.Find("#input-display-name dl dd").TextContent.Trim().ShouldBe("Ada Lovelace");
     }
 
     [TestMethod]
@@ -943,8 +1120,10 @@ public sealed class DocumentationSiteTests
         app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Feedback"));
 
         app.Find("#toast-notifications").ShouldNotBeNull();
+        app.Find("#toast-notifications dl[role=status] dt").TextContent.Trim().ShouldBe("Notification status");
         app.Find("#action-history").ShouldNotBeNull();
         app.Find("#loader").ShouldNotBeNull();
+        app.Find("#loader dl[role=status] dt").TextContent.Trim().ShouldBe("State");
         string[] controlRowHeadings = new[]
         {
             "#toast-notifications .component-example-demo .row",
@@ -1010,6 +1189,10 @@ public sealed class DocumentationSiteTests
         example.TextContent.ShouldContain("0.1.0");
         example.TextContent.ShouldContain("2026-07-19");
         example.TextContent.ShouldContain("Initial beta release of beauo");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Version");
+        example.QuerySelector("dl dd")!.TextContent.ShouldContain("0.1.0");
+        example.QuerySelectorAll("dl dt").Length.ShouldBe(3);
+        example.QuerySelectorAll("dl dd").Length.ShouldBe(3);
         example.TextContent.ShouldContain("What's New");
         example.TextContent.ShouldContain("What's Changed");
         example.TextContent.ShouldContain("Fixes");
@@ -1024,7 +1207,7 @@ public sealed class DocumentationSiteTests
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/documentation/release-notes-timeline");
 
         IRenderedComponent<App> app = context.Render<App>();
-        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release timeline and entries"));
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("Release Notes"));
 
         AngleSharp.Dom.IElement example = app.Find("#release-notes-timeline-example");
         example.QuerySelectorAll("[data-release-entry]").Length.ShouldBe(2);

@@ -22,7 +22,12 @@ public sealed class ActionLogTests
         StringAssert.Contains(entries[0].TextContent, "<goblin>");
         Assert.IsNull(entries[0].QuerySelector("goblin"));
         StringAssert.Contains(entries[1].TextContent, "Rain");
-        Assert.IsNotNull(entries[0].QuerySelector("time[datetime]"));
+        StringAssert.Matches(entries[0].TextContent, new System.Text.RegularExpressions.Regex(@"^\[.+\] Attack <goblin>$"));
+        var time = entries[0].QuerySelector("time[datetime]");
+        Assert.IsNotNull(time);
+        StringAssert.Matches(time.TextContent, new System.Text.RegularExpressions.Regex(@"^\[.+\]$"));
+        Assert.AreEqual(2, component.FindAll("ul.list-marker-none[role=list] > li[role=listitem][data-action-entry]").Count);
+        Assert.AreEqual(1, component.FindComponents<InlineList>().Count);
     }
 
     [TestMethod]

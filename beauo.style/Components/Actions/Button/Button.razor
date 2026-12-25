@@ -1,11 +1,12 @@
 @namespace Beauo.Components
 
 @{
-    RenderFragment primaryButton = @<button type="button" @attributes="AdditionalAttributes" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="HandleClickAsync" disabled="@(IsDisabled || _isLoading)" aria-busy="@AriaBusy">
-        <Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
-            <Text Size="Size">
-                @Text
-            </Text>
+    RenderFragment primaryButton = @<button type="button" aria-label="@(IconOnly ? Text : null)" @attributes="AdditionalAttributes" class="@ClassNames" data-destructive="@(IsDestructive ? "true" : null)" @onclick="HandleClickAsync" disabled="@(IsDisabled || _isLoading)" aria-busy="@AriaBusy">
+        <Row Align="@AlignItemsClass.Center" Justify="@(IconOnly ? JustifyContentClass.Center : JustifyContentClass.Start)" Reverse="@IconLeft" Gap="@GapClass.Small">
+            @if (!IconOnly)
+            {
+                <Beauo.Components.Text Size="Size">@Text</Beauo.Components.Text>
+            }
             @if (_isLoading)
             {
                 <span class="button-spinner" aria-hidden="true"></span>
@@ -43,9 +44,10 @@ else
 }
 
 @code {
-    [Parameter, EditorRequired] public string Text { get; set; }
-    [Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
+	[Parameter, EditorRequired] public string Text { get; set; }
+	[Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
 	[Parameter] public RenderFragment? Icon { get; set; }
+	[Parameter] public bool IconOnly { get; set; }
 
 	[Parameter] public bool IconLeft { get; set; } = false;
 	[Parameter] public bool IsDisabled { get; set; }
@@ -97,7 +99,15 @@ else
 
 	private string? AriaBusy => _isLoading ? "true" : null;
 
-	private string ClassNames => new CssClassBuilder()
-        .Add(Size)
-        .ToString();
+	private string ClassNames
+	{
+		get
+		{
+			string classNames = new CssClassBuilder().Add(Size).ToString();
+			if (!IconOnly)
+				return classNames;
+
+			return classNames.Length == 0 ? "button-icon-only" : $"{classNames} button-icon-only";
+		}
+	}
 }

@@ -1,4 +1,5 @@
-﻿@use "../../../Styles/tokens" as tokens;
+﻿@use "sass:map";
+@use "../../../Styles/tokens" as tokens;
 
 .alert {
     display: grid;
@@ -11,33 +12,64 @@
     border: 1px solid var(--alert-border);
     border-left-width: 0.25rem;
     border-radius: 0;
-    color: rgb(var(#{tokens.variable("FgColorVar", "Dark")}));
+    color: var(--alert-foreground, rgb(var(#{tokens.variable("FgColorVar", "Main")})));
     background: var(--alert-background);
 }
 
+.alert.information {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "blue")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "BlueDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.success {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "green")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "GreenDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.warning {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "yellow")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "YellowDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+.alert.error {
+    --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+    --alert-border: rgb(#{map.get(tokens.$colors, "red")});
+    --alert-foreground: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+    --alert-icon: var(--alert-border);
+}
+
+[data-theme="dark"] {
     .alert.information {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Blue")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "BlueBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "blue")};
     }
 
     .alert.success {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Green")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "GreenBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Green")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "green-dark")};
     }
 
     .alert.warning {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Yellow")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "YellowBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Yellow")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "yellow")};
     }
 
     .alert.error {
-        --alert-background: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
-        --alert-border: rgb(var(#{tokens.variable("FgColorVar", "RedBorder")}));
-        --alert-icon: rgb(var(#{tokens.variable("FgColorVar", "Red")}));
+        --alert-accent-rgb: #{map.get(tokens.$colors, "red")};
     }
+
+    .alert {
+        color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+        background: linear-gradient(105deg, rgba(var(--alert-accent-rgb), 0.11), transparent 68%), rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    }
+
+    .alert-content {
+        color: rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.72);
+    }
+}
 
 .alert-marker {
     display: grid;

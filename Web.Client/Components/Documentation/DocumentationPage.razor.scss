@@ -3,7 +3,7 @@
 }
 
 .docs-page-header {
-    border-bottom: 1px solid var(--docs-line);
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
 }
@@ -16,7 +16,7 @@
     }
 
     .docs-page-header p {
-        color: var(--docs-muted);
+        color: rgb(var(--rgb-grey));
         font-size: 1.1rem;
         margin: 1rem 0 0;
     }

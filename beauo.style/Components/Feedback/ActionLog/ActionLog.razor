@@ -9,15 +9,14 @@
     }
     else
     {
-        <ol class="action-log-entries">
+        <InlineList Marker="ListMarkerClass.None">
             @foreach (var row in _rows)
             {
-                <li @key="row" data-action-entry>
-                    <time datetime="@row.Entry.Timestamp.ToString("O")">@row.Entry.Timestamp.ToLocalTime().ToString("t")</time>
-                    <span><strong>@row.Entry.Action</strong> @row.Entry.Summary</span>
-                </li>
+                <InlineListItem @key="row" role="listitem" data-action-entry>
+                    <time datetime="@row.Entry.Timestamp.ToString("O")">[@row.Entry.Timestamp.ToLocalTime().ToString("t")]</time> <span><strong>@row.Entry.Action</strong> @row.Entry.Summary</span>
+                </InlineListItem>
             }
-        </ol>
+        </InlineList>
     }
 </div>
 

@@ -16,10 +16,11 @@ public sealed class ButtonGroupDocumentationTests
 
         AngleSharp.Dom.IElement example = app.Find("#button-group-example");
         example.QuerySelectorAll("input[type='radio']").Length.ShouldBe(3);
-        example.TextContent.ShouldContain("Alignment: Left");
+        example.QuerySelector("dl dt")!.TextContent.Trim().ShouldBe("Alignment");
+        example.QuerySelector("dl dd")!.TextContent.Trim().ShouldBe("Left");
 
         app.FindAll("#button-group-example input[type='radio']")[1].Change(true);
 
-        app.Find("#button-group-example").TextContent.ShouldContain("Alignment: Center");
+        app.Find("#button-group-example dl dd")!.TextContent.Trim().ShouldBe("Center");
     }
 }

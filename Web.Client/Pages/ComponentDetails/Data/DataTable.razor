@@ -54,7 +54,12 @@
 				</DataTableColumn>
 			</ChildContent>
 		</DataTable>
-		<Paragraph>Selected: @_selected.Count</Paragraph>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected rows</Term>
+				<Description>@_selected.Count</Description>
+			</DescriptionListItem>
+		</DescriptionList>
 		<Button Text="Clear selection" OnClick="ClearSelection" />
 	</ComponentExample>
 	<Paragraph>Set Searchable on the table to enable search on every column by default; set Searchable to false on a column to exclude it. Sort state uses the column heading by default; set a unique SortKey when headings can change or repeat.</Paragraph>

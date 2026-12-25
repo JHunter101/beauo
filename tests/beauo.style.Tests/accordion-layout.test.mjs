@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const browser = process.env.CHROME_PATH;
-const accordionStyles = await readFile(new URL('../../beauo.style/Components/Layout/Accordion.razor.scss', import.meta.url), 'utf8');
+const accordionStyles = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.scss', import.meta.url), 'utf8');
 
 test('expanded accordion headers retain the hover background', () => {
-    const hoverBackground = accordionStyles.match(/button:hover:not\(:disabled\)\s*\{\s*background:\s*([^;]+);/);
+    const hoverBackground = accordionStyles.match(/button:hover\s*\{\s*background:\s*([^;]+);/);
     const expandedBackground = accordionStyles.match(/button\[aria-expanded="true"\]\s*\{\s*background:\s*([^;]+);/);
 
     assert.ok(hoverBackground, 'Expected an accordion hover background');
@@ -18,9 +18,17 @@ test('expanded accordion headers retain the hover background', () => {
     assert.equal(expandedBackground[1], hoverBackground[1]);
 });
 
+test('accordion header actions are separated from the heading by a subtle border', async () => {
+    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.css', import.meta.url), 'utf8');
+    const actions = css.match(/\.panel-header-actions\s*\{([^}]+)\}/);
+
+    assert.ok(actions, 'Expected accordion header action styles');
+    assert.match(actions[1], /border-inline-start:\s*1px solid rgba\(var\(--rgb-main-fg\), 0\.2\)/);
+});
+
 test('accordion content occupies no space when collapsed and restores its height when expanded', { skip: !browser && 'Set CHROME_PATH to a Chromium executable' }, async () => {
     assert.ok(existsSync(browser), `Chromium executable not found: ${browser}`);
-    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion.razor.css', import.meta.url), 'utf8');
+    const css = await readFile(new URL('../../beauo.style/Components/Layout/Accordion/Accordion.razor.css', import.meta.url), 'utf8');
     const html = `<!doctype html><style>
         :root { --size-4x: 4px; --size-8x: 8px; --size-16x: 16px; }
         ${css}

@@ -11,18 +11,12 @@
         </a>
         <span class="docs-header-label">Documentation</span>
         <div class="docs-header-actions">
-            <Dropdown ContainerClass="docs-release-dropdown" TriggerLabel="Release information"
-                      TriggerClass="docs-header-icon" PanelClass="docs-header-menu docs-release-menu"
-                      PanelRole="dialog" PanelLabel="Release information" BackdropLabel="Close release information"
-                      @bind-IsOpen="_releaseInfoOpen">
-                <TriggerContent>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                        <path d="M3 3v5h5M12 7v5l3 2" />
-                    </svg>
-                </TriggerContent>
-                <ChildContent><a class="docs-release-link" href="releases">Release history</a></ChildContent>
-            </Dropdown>
+            <a class="docs-release-link" href="releases" aria-label="Release history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5M12 7v5l3 2" />
+                </svg>
+            </a>
             <Dropdown ContainerClass="docs-settings-dropdown" TriggerLabel="Settings"
                       TriggerClass="docs-header-icon" PanelClass="docs-header-menu docs-settings-menu"
                       PanelRole="dialog" PanelLabel="Settings" BackdropLabel="Close settings"
@@ -48,7 +42,6 @@
 
 @code {
     private bool _darkTheme;
-    private bool _releaseInfoOpen;
     private bool _settingsOpen;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

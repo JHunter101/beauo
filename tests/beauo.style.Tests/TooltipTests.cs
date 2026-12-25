@@ -93,4 +93,37 @@ public sealed class TooltipTests
 
         Assert.AreEqual("Text description", tooltip.Find("[role=tooltip]").TextContent.Trim());
     }
+
+    [TestMethod]
+    public void PinnableTooltipExposesDialogControlsAndResizeOption()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Tooltip> tooltip = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Details")
+            .Add(component => component.Pinnable, true)
+            .Add(component => component.Resize, TooltipResize.Both)
+            .Add(component => component.ChildContent, _ => builder => builder.AddContent(0, "Help")));
+
+        IElement popup = tooltip.Find("[role=dialog]");
+        Assert.AreEqual("both", popup.GetAttribute("data-resize"));
+        IElement? pin = popup.QuerySelector("[aria-label='Pin tooltip']");
+        Assert.IsNotNull(pin?.QuerySelector("svg"));
+        Assert.IsNotNull(pin?.Closest(".tooltip-header"));
+        Assert.IsNull(popup.QuerySelector("button[aria-label='Move pinned tooltip']"));
+    }
+
+    [TestMethod]
+    public void HeaderRendersOnlyForTitleOrPinning()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        RenderFragment<string> trigger = _ => builder => builder.AddContent(0, "Help");
+        var tooltip = context.Render<Tooltip>(parameters => parameters
+            .Add(component => component.Text, "Details")
+            .Add(component => component.ChildContent, trigger));
+        Assert.IsNull(tooltip.Find("[role=tooltip]").QuerySelector(".tooltip-header"));
+        tooltip.Render(parameters => parameters.Add(component => component.Title, "Ability details"));
+        Assert.AreEqual("Ability details", tooltip.Find(".tooltip-header").TextContent.Trim());
+    }
 }

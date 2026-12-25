@@ -28,9 +28,22 @@ function events() {
     const listeners = new Map();
     return {
         listeners,
-        addEventListener(name, callback) { listeners.set(name, callback); },
-        removeEventListener(name) { listeners.delete(name); },
-        fire(name, event = {}) { listeners.get(name)?.(event); }
+        addEventListener(name, callback) {
+            if (!listeners.has(name)) listeners.set(name, new Set());
+            listeners.get(name).add(callback);
+        },
+        removeEventListener(name, callback) {
+            listeners.get(name)?.delete(callback);
+            if (listeners.get(name)?.size === 0) listeners.delete(name);
+        },
+        fire(name, event = {}) {
+            let stopped = false;
+            event.stopImmediatePropagation = () => { stopped = true; };
+            for (const callback of listeners.get(name) ?? []) {
+                callback(event);
+                if (stopped) break;
+            }
+        }
     };
 }
 
@@ -80,5 +93,159 @@ test("scrolling or resizing repositions an open tooltip", () => {
     windowEvents.innerWidth = 160;
     windowEvents.fire("resize");
     assert.equal(popup.style.left, "72px");
+    controller.dispose();
+});
+
+test("pinning keeps a tooltip open and permits keyboard movement until dismissed", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    const windowEvents = events();
+    const documentEvents = events();
+    globalThis.window = Object.assign(windowEvents, { innerWidth: 300, innerHeight: 200 });
+    globalThis.document = documentEvents;
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = (name, value) => { pin[name] = value; };
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin, handle);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    assert.equal(pin["aria-label"], "Close tooltip");
+    handle.fire("keydown", { key: "ArrowRight", preventDefault() {} });
+    assert.equal(popup.style.left, "120px");
+    windowEvents.fire("scroll");
+    assert.equal(popup.style.left, "120px");
+    documentEvents.fire("keydown", { key: "Escape" });
+    assert.equal(popup.hidden, true);
+    controller.dispose();
+});
+
+test("the pin control closes a pinned popup even while hovered", () => {
+    const root = events();
+    const pin = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = (name, value) => { pin[name] = value; };
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    assert.equal(pin["aria-label"], "Close tooltip");
+    pin.fire("click");
+    assert.equal(popup.hidden, true);
+    assert.equal(pin["aria-label"], "Pin tooltip");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.dispose();
+});
+
+test("hover reopens a closed tooltip even when its trigger retains focus", () => {
+    const root = events();
+    const pin = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    root.fire("focusin");
+    pin.fire("click");
+    pin.fire("click");
+    assert.equal(popup.hidden, true);
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    globalThis.document.fire("keydown", { key: "Escape" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, true);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.dispose();
+});
+
+test("a pinned nested tooltip keeps its parent visible and Escape closes the child first", () => {
+    const outer = events();
+    const inner = events();
+    const pin = events();
+    const handle = events();
+    const documentEvents = events();
+    globalThis.document = documentEvents;
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    outer.getBoundingClientRect = inner.getBoundingClientRect = () => anchor(140, 100);
+    const childPopup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const parentPopup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip, contains: value => value === inner };
+    outer.contains = value => value === childPopup;
+    inner.contains = () => false;
+    pin.setAttribute = () => {};
+    const parent = attach(outer, parentPopup);
+    const child = attach(inner, childPopup, pin, handle);
+    outer.fire("pointerenter", { pointerType: "mouse" });
+    inner.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    outer.fire("pointerleave", { pointerType: "mouse" });
+    inner.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(parentPopup.hidden, false);
+    assert.equal(childPopup.hidden, false);
+    documentEvents.fire("keydown", { key: "Escape" });
+    assert.equal(childPopup.hidden, true);
+    assert.equal(parentPopup.hidden, true);
+    child.dispose();
+    parent.dispose();
+});
+
+test("dragging a pinned tooltip moves it and clamps it to the viewport", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    handle.setPointerCapture = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup, pin, handle);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    pin.fire("click");
+    handle.fire("pointerdown", { button: 0, pointerId: 1, clientX: 100, clientY: 100, preventDefault() {} });
+    handle.fire("pointermove", { pointerId: 1, clientX: 500, clientY: 200 });
+    assert.equal(popup.style.left, "212px");
+    assert.equal(popup.style.top, "152px");
+    handle.fire("pointerup", { pointerId: 1 });
+    handle.fire("pointermove", { pointerId: 1, clientX: 100, clientY: 100 });
+    assert.equal(popup.style.left, "212px");
+    controller.dispose();
+});
+
+test("controls can be added and removed after attachment", () => {
+    const root = events();
+    const pin = events();
+    const handle = events();
+    globalThis.document = events();
+    globalThis.window = Object.assign(events(), { innerWidth: 300, innerHeight: 200 });
+    root.getBoundingClientRect = () => anchor(140, 100);
+    root.contains = () => false;
+    pin.setAttribute = () => {};
+    const popup = { hidden: true, style: {}, dataset: {}, getBoundingClientRect: () => tooltip };
+    const controller = attach(root, popup);
+    root.fire("pointerenter", { pointerType: "mouse" });
+    controller.setControls(pin, handle);
+    pin.fire("click");
+    root.fire("pointerleave", { pointerType: "mouse" });
+    assert.equal(popup.hidden, false);
+    controller.setControls(null, null);
+    assert.equal(popup.hidden, true);
+    assert.equal(pin.listeners.size, 0);
+    assert.equal(handle.listeners.size, 0);
     controller.dispose();
 });

@@ -19,8 +19,8 @@ button {
     }
 
     &[data-destructive="true"] {
-        color: rgb(var(#{tokens.variable("FgColorVar", "White")}));
-        background-color: rgb(var(#{tokens.variable("BgColorVar", "RedDark")}));
+        color: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+        background-color: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
     }
 
     &:hover:not(:disabled) {
@@ -55,6 +55,14 @@ button {
 
     ::deep svg {
         height: 1lh;
+    }
+
+    &.button-icon-only {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        padding-inline: 0;
     }
 }
 
@@ -116,14 +124,19 @@ button {
         width: auto;
         transition: opacity 0.15s ease, box-shadow 0.15s ease;
 
+        &.button-icon-only {
+            width: 2rem;
+            padding-inline: 0;
+        }
+
         &.#{tokens.class-name("SystemCssClass", "ButtonThick")} {
             padding-block: var(#{tokens.variable("SizeVar", "Size8")});
         }
 
         &[data-destructive="true"] {
-            color: rgb(var(#{tokens.variable("FgColorVar", "White")}));
-            background-color: rgb(var(#{tokens.variable("BgColorVar", "RedDark")}));
-            border-left-color: rgba(var(#{tokens.variable("FgColorVar", "White")}), 0.3);
+            color: rgb(var(#{tokens.variable("FgColorVar", "RedDark")}));
+            background-color: rgb(var(#{tokens.variable("BgColorVar", "Red")}));
+            border-left-color: rgba(var(#{tokens.variable("FgColorVar", "RedDark")}), 0.3);
         }
 
         &:hover:not(:disabled) {

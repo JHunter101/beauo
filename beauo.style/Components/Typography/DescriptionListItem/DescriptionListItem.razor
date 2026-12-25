@@ -1,0 +1,12 @@
+@namespace Beauo.Components
+
+<div class="description-list-item" @attributes="AdditionalAttributes">
+	<dt>@Term</dt>
+	<dd>@Description</dd>
+</div>
+
+@code {
+	[Parameter, EditorRequired] public required RenderFragment Term { get; set; }
+	[Parameter, EditorRequired] public required RenderFragment Description { get; set; }
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

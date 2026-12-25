@@ -59,6 +59,35 @@ public sealed class ComponentParameterDocumentationTests
     }
 
     [TestMethod]
+    public void DescriptionListReferenceDocumentsSemanticComposition()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddBeauoToasts();
+        context.Services.AddBeauoDialogs();
+        context.Services.AddBeauoDrawers();
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("/components/typography/description-list");
+
+        IRenderedComponent<App> app = context.Render<App>();
+
+        app.WaitForAssertion(() => app.Find("h1").TextContent.Trim().ShouldBe("DescriptionList"));
+        string[] componentNames = ["DescriptionList", "DescriptionListItem"];
+        foreach (string componentName in componentNames)
+        {
+            AngleSharp.Dom.IElement table = app.Find($".component-parameter-table[aria-label='{componentName} parameters']");
+            AngleSharp.Dom.IElement sourceLink = table.Closest("section.panel")!.QuerySelector(".panel-header a")!;
+            sourceLink.GetAttribute("href")!.ShouldContain($"/{componentName}/{componentName}.razor");
+        }
+
+        app.Find(".component-parameter-table[aria-label='DescriptionListItem parameters'] code[data-parameter='Term']").ShouldNotBeNull();
+        app.Find(".component-parameter-table[aria-label='DescriptionListItem parameters'] code[data-parameter='Description']").ShouldNotBeNull();
+        app.Find("#description-list-composition dl").QuerySelectorAll("dt").Length.ShouldBe(2);
+        app.Find("#description-list-composition dl").QuerySelectorAll("dd").Length.ShouldBe(2);
+        app.Find("#description-list-composition dl").Children.Select(row => row.TagName).ShouldBe(["DIV", "DIV"]);
+        app.Find("#description-list-composition dl").TextContent.ShouldContain("2026-07-19");
+    }
+
+    [TestMethod]
     public void FormBindingExpressionParametersAreNotShownAsComponentOptions()
     {
         using var context = new BunitContext();
@@ -430,6 +459,8 @@ public sealed class ComponentParameterDocumentationTests
         row.QuerySelector("a")!.GetAttribute("href").ShouldBe("components/data/data-table#data-table-unstriped");
         app.Find("#data-table-unstriped .component-example-demo .data-table").GetAttribute("data-striped").ShouldBe("false");
         app.Find("#data-table-unstriped pre code").TextContent.ShouldContain("Striped=\"false\"");
+        app.Find("#data-table-team dl dt").TextContent.Trim().ShouldBe("Selected rows");
+        app.Find("#data-table-team dl dd").TextContent.Trim().ShouldBe("0");
     }
 
     [TestMethod]

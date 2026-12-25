@@ -18,7 +18,11 @@ public sealed class LoaderDocumentationTests
         app.WaitForAssertion(() => Assert.IsNotNull(app.Find($"#{exampleId}")));
 
         var example = app.Find($"#{exampleId}");
-        StringAssert.Contains(example.QuerySelector("[role=status]")!.TextContent, "Ready to load");
+        IElement status = example.QuerySelector("[role=status]")!;
+        Assert.AreEqual("DL", status.TagName);
+        Assert.AreEqual(1, status.QuerySelectorAll("dt").Length);
+        Assert.AreEqual(1, status.QuerySelectorAll("dd").Length);
+        StringAssert.Contains(status.TextContent, "Ready to load");
         Assert.IsNull(example.QuerySelector("[role=progressbar]"));
         Stopwatch elapsed = Stopwatch.StartNew();
         Task load = example.QuerySelectorAll("button")[0].ClickAsync();

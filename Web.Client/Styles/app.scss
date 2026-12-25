@@ -1,31 +1,9 @@
 :root {
     color-scheme: light;
-    --docs-ink: #202d3b;
-    --docs-paper: #ffffff;
-    --docs-surface: #f3f6f7;
-    --docs-muted: #526371;
-    --docs-line: #d7e0e2;
-    --docs-accent: #176266;
-    --docs-hover: #b8d5ea;
-    --docs-focus: #176c72;
-    --docs-success: #16a34a;
-    --docs-error: #b91c1c;
-    --docs-code: #eef3f3;
 }
 
 [data-theme="dark"] {
     color-scheme: dark;
-    --docs-ink: #edf5f5;
-    --docs-paper: #1f2937;
-    --docs-surface: #283748;
-    --docs-muted: #c1d1d6;
-    --docs-line: #536673;
-    --docs-accent: #8ad5d1;
-    --docs-hover: rgba(207, 226, 243, 0.32);
-    --docs-focus: #8ad5d1;
-    --docs-success: #89dbaa;
-    --docs-error: #ffb4ad;
-    --docs-code: #263545;
 }
 
 * {
@@ -33,7 +11,7 @@
 }
 
 html {
-    background: var(--docs-paper);
+    background: rgb(var(--rgb-main-bg));
     scroll-behavior: smooth;
 }
 
@@ -44,8 +22,8 @@ html {
 }
 
 body {
-    background: var(--docs-paper);
-    color: var(--docs-ink);
+    background: rgb(var(--rgb-main-bg));
+    color: rgb(var(--rgb-main-fg));
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     line-height: 1.6;
     margin: 0;
@@ -53,7 +31,7 @@ body {
 }
 
 a {
-    color: var(--docs-accent);
+    color: rgb(var(--rgb-blue));
     text-underline-offset: 0.18em;
 }
 
@@ -62,7 +40,7 @@ a {
     }
 
 :focus-visible {
-    outline: 3px solid var(--docs-focus);
+    outline: 3px solid rgb(var(--rgb-blue));
     outline-offset: 3px;
 }
 
@@ -89,15 +67,15 @@ pre {
 }
 
 code {
-    background: var(--docs-code);
+    background: rgba(var(--rgb-main-fg), 0.04);
     border-radius: 0;
     font-size: 0.9em;
     padding: 4px 4px;
 }
 
 pre {
-    background: var(--docs-code);
-    border: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     line-height: 1.55;
     margin: 0;
@@ -138,7 +116,7 @@ pre {
 
         .docs-link-list a:hover,
         .docs-link-list a:focus-visible {
-            background: var(--docs-hover);
+            background: rgba(var(--rgb-main-fg), 0.08);
         }
 
 .style-utility-sample {
@@ -164,13 +142,13 @@ pre {
 }
 
 .demo-status {
-    color: var(--docs-muted);
+    color: rgb(var(--rgb-grey));
     margin: 1rem 0 0;
 }
 
 [data-form-summary],
 [data-group-summary] {
-    border-left: 2px solid var(--docs-success);
+    border-left: 2px solid rgb(var(--rgb-green));
     margin: 1rem 0 0;
     padding-left: 0.75rem;
 }
@@ -180,24 +158,24 @@ pre {
 }
 
 .demo-transition-panel {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     margin-top: 1rem;
     padding: 1rem;
 }
 
 .layout-swatch {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     display: inline-block;
     padding: 0.55rem 0.75rem;
 }
 
 .demo-animation-card {
-    background: var(--docs-paper);
-    border: 1px solid var(--docs-line);
+    background: rgb(var(--rgb-main-bg));
+    border: 1px solid rgba(var(--rgb-main-fg), 0.16);
     border-radius: 0;
     min-width: 10rem;
     padding: 1rem;
@@ -205,23 +183,23 @@ pre {
 }
 
 .valid.modified:not([type="checkbox"]) {
-    outline: 1px solid var(--docs-success);
+    outline: 1px solid rgb(var(--rgb-green));
 }
 
 .invalid {
-    outline: 1px solid var(--docs-error);
+    outline: 1px solid rgb(var(--rgb-red));
 }
 
 .validation-message {
-    color: var(--docs-error);
+    color: rgb(var(--rgb-red));
 }
 
 #blazor-error-ui {
-    background: #fff7ed;
-    border-top: 1px solid #c2410c;
+    background: rgba(var(--rgb-orange), 0.12);
+    border-top: 1px solid rgb(var(--rgb-orange));
     bottom: 0;
     box-sizing: border-box;
-    color: #7c2d12;
+    color: rgb(var(--rgb-main-fg));
     display: none;
     left: 0;
     padding: 0.75rem 1.25rem;
@@ -238,8 +216,8 @@ pre {
     }
 
 .blazor-error-boundary {
-    background: #b91c1c;
-    color: white;
+    background: rgb(var(--rgb-red));
+    color: rgb(var(--rgb-main-bg));
     padding: 1rem 1rem 1rem 3.5rem;
 }
 
@@ -258,14 +236,14 @@ pre {
 
     .loading-progress circle {
         fill: none;
-        stroke: var(--docs-line);
+        stroke: rgba(var(--rgb-main-fg), 0.16);
         stroke-width: 0.6rem;
         transform-origin: 50% 50%;
         transform: rotate(-90deg);
     }
 
         .loading-progress circle:last-child {
-            stroke: var(--docs-accent);
+            stroke: rgb(var(--rgb-blue));
             stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
             transition: stroke-dasharray 0.05s ease-in-out;
         }

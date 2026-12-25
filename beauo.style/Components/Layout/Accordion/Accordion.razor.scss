@@ -17,6 +17,7 @@
 .panel-header-actions {
     flex: none;
     padding-inline: var(#{tokens.variable("SizeVar", "Size16")});
+    border-inline-start: 2px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.2);
 }
 
 button {

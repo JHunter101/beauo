@@ -7,8 +7,8 @@
     padding: 0.75rem 0.75rem 1rem;
     position: sticky;
     top: var(--docs-header-height);
-    background: var(--docs-surface);
-    border-right: 1px solid var(--docs-line);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border-right: 1px solid rgba(var(--rgb-main-fg), 0.16);
 }
 
     .docs-navigation-toggle {
@@ -28,7 +28,7 @@
 }
 
 .docs-nav-heading {
-    color: var(--docs-muted);
+    color: rgb(var(--rgb-grey));
     font-size: 0.8rem;
     font-weight: 650;
     margin: 0 0 0.35rem 0.75rem;
@@ -42,7 +42,7 @@
 
 .docs-navigation ::deep a {
     border-radius: 0;
-    color: var(--docs-ink);
+    color: rgb(var(--rgb-main-fg));
     display: block;
     font-size: 0.925rem;
     padding: 0.3rem 0.65rem;
@@ -50,19 +50,19 @@
 }
 
     .docs-navigation ::deep a:hover {
-        background: var(--docs-hover);
+        background: rgba(var(--rgb-main-fg), 0.08);
     }
 
     .docs-navigation ::deep a.active {
-        background: var(--docs-hover);
-        color: var(--docs-accent);
+        background: rgba(var(--rgb-main-fg), 0.08);
+        color: rgb(var(--rgb-blue));
         font-weight: 650;
     }
 
 @media (max-width: 760px) {
     .docs-navigation {
-        background: var(--docs-paper);
-        border-bottom: 1px solid var(--docs-line);
+        background: rgb(var(--rgb-main-bg));
+        border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
         border-right: 0;
         grid-column: 1;
         grid-row: 2;
