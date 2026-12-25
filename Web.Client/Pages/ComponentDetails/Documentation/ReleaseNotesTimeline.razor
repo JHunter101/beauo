@@ -1,0 +1,15 @@
+<DocumentationPage Title="ReleaseNotesTimeline"
+				   Description="Wrap a sequence of Release entries in the titled release-history timeline.">
+	<ComponentExample Id="release-notes-timeline-example"
+					  Title="A release timeline"
+					  Description="These two versioned releases are ordered newest to oldest. Use the same timeline to present any sequence of dated releases and their summaries.">
+		<ReleaseNotesTimeline Title="Example releases">
+			<Release Version="0.2.0" Date="@(new DateOnly(2026, 8, 1))">
+				<Overview>Added new components to the example application.</Overview>
+			</Release>
+			<Release Version="0.1.0" Date="@(new DateOnly(2026, 7, 19))">
+				<Overview>Initial example release.</Overview>
+			</Release>
+		</ReleaseNotesTimeline>
+	</ComponentExample>
+</DocumentationPage>

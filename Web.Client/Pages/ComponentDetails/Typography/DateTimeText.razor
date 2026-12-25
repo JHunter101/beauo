@@ -1,0 +1,29 @@
+
+<DocumentationPage Title="DateTimeText"
+					   Description="Use DateTimeText to format DateOnly, DateTime, DateTimeOffset, and TimeOnly values consistently.">
+	<ComponentExample Id="date-time-text-example"
+					 Title="Date and time formats"
+					 Description="These fixed examples show common date and time formats; the same patterns apply whenever an application presents calendar dates, timestamps, offsets, or times of day.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Calendar date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 7, 19))" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date and time</Term>
+				<Description><DateTimeText Value="@(new DateTime(2026, 7, 19, 9, 30, 0))" Format="yyyy-MM-dd HH:mm" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Date with UTC offset</Term>
+				<Description><DateTimeText Value="@(new DateTimeOffset(2026, 7, 19, 9, 30, 0, TimeSpan.Zero))" Format="yyyy-MM-dd zzz" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Time of day</Term>
+				<Description><DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" /></Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

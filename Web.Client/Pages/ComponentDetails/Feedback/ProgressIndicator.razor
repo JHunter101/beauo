@@ -1,0 +1,55 @@
+@implements IDisposable
+
+<DocumentationPage Title="ProgressIndicator"
+                   Description="Show a known percentage as a bar or indicate unknown-duration work with a circle.">
+    <ComponentExample Id="progress-animated"
+                      Title="Progress over time"
+                      Description="This example advances from 0 to 100% in five seconds, then resets and starts again.">
+        <ProgressIndicator Label="Demo progress" Value="_progress" />
+    </ComponentExample>
+    <ComponentExample Id="progress-circular"
+                      Title="Indeterminate loading"
+                      Description="Use the circular variant when the duration is unknown. Do not supply a value. Animation stops when reduced motion is requested.">
+        <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private readonly CancellationTokenSource _cancellation = new();
+    private double _progress;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cancellation.Token))
+            {
+                if (_progress == 100)
+                {
+                    _progress = 0;
+                    stopwatch.Restart();
+                }
+                else
+                {
+                    _progress = Math.Min(100, Math.Floor(stopwatch.Elapsed.TotalMilliseconds / 50));
+                }
+
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            _cancellation.Dispose();
+        }
+    }
+
+    public void Dispose() => _cancellation.Cancel();
+}

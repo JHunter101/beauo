@@ -1,0 +1,94 @@
+
+<DocumentationPage Title="Checkboxes, switches and toggles"
+				   Description="Compare checkboxes, switches, and toggle buttons for selectable settings and actions.">
+	<ComponentExample Id="checkbox-states"
+					 Title="Checkbox states"
+					 Description="The Email updates option is enabled, while Required setting is disabled and preselected. This shows how checkboxes capture independent on/off settings, including values that are unavailable for editing.">
+		<Column Gap="GapClass.Small">
+			<Checkbox @bind-Value="_emailUpdates">Email updates</Checkbox>
+			<Checkbox @bind-Value="_termsAccepted" IsDisabled="true">Required setting</Checkbox>
+			<Button Text="Reset checkbox" OnClick="ResetCheckbox" />
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Email updates</Term>
+				<Description>@(_emailUpdates ? "on" : "off")</Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Required setting</Term>
+				<Description>@(_termsAccepted ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-nested"
+					 Title="Nested selection"
+					 Description="All notifications groups the concrete Product updates and Security alerts choices. A dash marks partial selection; use this hierarchy for any parent setting that controls related child choices.">
+		<fieldset>
+			<legend>Notification types</legend>
+			<Checkbox>
+				<ChildContent>All notifications</ChildContent>
+				<Children>
+					<Checkbox @bind-Value="_productUpdates">Product updates</Checkbox>
+					<Checkbox @bind-Value="_securityAlerts">Security alerts</Checkbox>
+				</Children>
+			</Checkbox>
+		</fieldset>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-group-options"
+					 Title="Topic selection"
+					 Description="Forms is selected initially; choose any number of topics and reset to that default. This pattern suits independent filters, categories, and other multi-choice settings.">
+		<Column Gap="GapClass.Small">
+			<CheckboxGroup TValue="string"
+						   @bind-Values="_selectedTopics"
+						   Label="Topics"
+						   Options="_topicOptions" />
+			<Button Text="Reset topics" OnClick="ResetTopics" />
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected topics</Term>
+				<Description>@string.Join(", ", _selectedTopics.OrderBy(topic => topic, StringComparer.Ordinal))</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+	<ComponentExample Id="switch-example" Title="Switch states" Description="Toggle this notification preference or compare the fixed disabled setting; switches suit immediate on-or-off preferences that take effect as soon as they change.">
+		<Column Gap="GapClass.Small">
+			<Switch @bind-Value="_notifications">Notifications</Switch>
+			<Switch Value="true" IsDisabled="true">Required setting</Switch>
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Notifications</Term>
+				<Description>@(_notifications ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+	<ComponentExample Id="checkbox-toggle-button-example" Title="Toggle button" Description="Toggle Bold or compare the fixed disabled state; toggle buttons suit reversible actions that also need a clear pressed state.">
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<ToggleButton Text="Bold" @bind-Value="_bold" />
+			<ToggleButton Text="Unavailable" Value="true" IsDisabled="true" />
+		</Row>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Bold</Term>
+				<Description>@(_bold ? "on" : "off")</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _termsAccepted = true;
+	private bool _productUpdates = true;
+	private bool _securityAlerts;
+	private bool _notifications = true;
+	private bool _bold;
+	private HashSet<string> _selectedTopics = new(StringComparer.Ordinal) { "Forms" };
+	private readonly string[] _topicOptions = ["Feedback", "Forms", "Layout"];
+
+	private void ResetCheckbox(MouseEventArgs _) => _emailUpdates = true;
+
+	private void ResetTopics(MouseEventArgs _) =>
+		_selectedTopics = new HashSet<string>(StringComparer.Ordinal) { "Forms" };
+}

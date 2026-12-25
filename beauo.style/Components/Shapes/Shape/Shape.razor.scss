@@ -1,0 +1,15 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+div {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 4px;
+    border: 2px solid var(--bg-border-color, color-mix(in srgb, var(--shape-background) 85%, black));
+    color: var(--shape-foreground);
+    font-weight: 500;
+}
+
+div ::deep span {
+    zoom: 0.9;
+}

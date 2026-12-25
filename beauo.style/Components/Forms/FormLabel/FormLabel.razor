@@ -1,0 +1,11 @@
+@namespace Beauo.Components.Settings
+
+<label class="@LabelClass" for="@For">@ChildContent</label>
+
+@code {
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter] public bool ControlBeforeLabel { get; set; }
+
+	private string LabelClass => ControlBeforeLabel ? "form-label form-label--control-before" : "form-label";
+}

@@ -1,0 +1,22 @@
+@inject DrawerService Drawers
+
+<DocumentationPage Title="Drawer"
+				   Description="Present contextual tools or settings in a panel that enters from a chosen edge of the screen.">
+	<ComponentExample Id="drawer-placement-example"
+					  Title="Choose a drawer placement"
+					  Description="Open a reusable drawer component through DrawerService, passing its placement as a parameter.">
+		<Heading Level="3">Drawer placements</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<Button Text="Open left drawer" OnClick="OpenLeftDrawer" />
+			<Button Text="Open right drawer" OnClick="OpenRightDrawer" />
+		</Row>
+	</ComponentExample>
+	<DrawerHost />
+</DocumentationPage>
+
+@code {
+	private void OpenLeftDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Left);
+	private void OpenRightDrawer(MouseEventArgs _) => OpenDrawer(DrawerPlacement.Right);
+	private void OpenDrawer(DrawerPlacement placement) => Drawers.Show<FiltersDrawer>(
+		new Dictionary<string, object> { [nameof(FiltersDrawer.Placement)] = placement });
+}

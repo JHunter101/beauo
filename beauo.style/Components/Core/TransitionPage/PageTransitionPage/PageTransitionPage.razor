@@ -1,0 +1,65 @@
+@namespace Beauo.Components.Core.TransitionPage
+@typeparam TKey where TKey : struct, Enum
+@implements IDisposable
+
+@if (IsRelevant)
+{
+	<div class="@ClassNames">
+		@ChildContent
+	</div>
+}
+
+@code {
+	[CascadingParameter] public required PageTransition<TKey> Parent { get; set; }
+	[Parameter, EditorRequired] public TKey Key { get; set; }
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+	[Parameter] public bool HideExiting { get; set; }
+
+	private bool IsRelevant => Parent.IsActive(Key) || (!HideExiting && Parent.IsExiting(Key));
+
+	protected override void OnInitialized()
+	{
+		if (Parent is null)
+		{
+			throw new InvalidOperationException($"{nameof(PageTransitionPage<TKey>)} must be used inside a matching " + $"{nameof(PageTransition<TKey>)}.");
+		}
+
+		Parent.RegisterPage(this);
+		Parent.StateChanged += OnParentStateChanged;
+	}
+
+	private void OnParentStateChanged() => InvokeAsync(StateHasChanged);
+
+	private CssClass DirectionClass => Parent.Direction == TransitionDirection.Forward
+		? SystemCssClass.Forward
+		: SystemCssClass.Backward;
+
+	private string ClassNames
+	{
+		get
+		{
+			var classes = new CssClassBuilder().Add(SystemCssClass.PageTransitionPanel);
+
+			if (Parent.IsExiting(Key))
+			{
+				return classes.Add(SystemCssClass.Exiting).Add(DirectionClass).ToString();
+			}
+
+			if (Parent.IsActive(Key))
+			{
+				return classes.Add(SystemCssClass.Active).Add(DirectionClass).ToString();
+			}
+
+			return classes.ToString();
+		}
+	}
+
+	public void Dispose()
+	{
+		if (Parent is null)
+			return;
+
+		Parent.StateChanged -= OnParentStateChanged;
+		Parent.UnregisterPage(this);
+	}
+}

@@ -1,0 +1,60 @@
+
+<DocumentationPage Title="ResizablePanelGroup"
+				   Description="Use ResizablePanelGroup to arrange panels along a horizontal or vertical axis and coordinate their sizes.">
+	<ComponentExample Id="resizable-panel-group-workspace"
+					 Title="Editor and preview"
+					 Description="This editor-and-preview workspace starts at 40% and 60%. The same coordinated panels and handles suit any side-by-side workspace, such as a document editor or dashboard.">
+		<ResizablePanelGroup Label="Editor workspace" Direction="ResizablePanelDirection.Horizontal">
+			<ResizablePanel InitialSize="40" MinSize="20" MaxSize="80">
+				<Paragraph>Editor</Paragraph>
+			</ResizablePanel>
+			<ResizableHandle Label="Resize editor and preview" />
+			<ResizablePanel InitialSize="60" MinSize="20" MaxSize="80">
+				<Paragraph>Preview</Paragraph>
+			</ResizablePanel>
+		</ResizablePanelGroup>
+	</ComponentExample>
+	<ComponentExample Id="resizable-panel-group-stacked"
+					 Title="Stacked panels"
+					 Description="This vertically stacked outline and details view needs a container with definite height. Apply the same direction and sizing pattern to any workspace arranged from top to bottom.">
+		<div style="height: 20rem;">
+			<ResizablePanelGroup Label="Inspector workspace" Direction="ResizablePanelDirection.Vertical">
+				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+					<Paragraph>Outline</Paragraph>
+				</ResizablePanel>
+				<ResizableHandle Label="Resize outline and details" />
+				<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+					<Paragraph>Details</Paragraph>
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</div>
+	</ComponentExample>
+	<ComponentExample Id="resizable-panel-group-mixed"
+					 Title="Mixed directions"
+					 Description="This project workspace places files beside a vertically split editor and console. Nest groups the same way when a workspace needs independently resizable sections in both directions.">
+		<div style="height: 20rem;">
+			<ResizablePanelGroup Label="Project workspace" Direction="ResizablePanelDirection.Horizontal">
+				<ResizablePanel InitialSize="35" MinSize="20" MaxSize="70">
+					<Paragraph>Files</Paragraph>
+				</ResizablePanel>
+				<ResizableHandle Label="Resize files and workspace" />
+				<ResizablePanel InitialSize="65" MinSize="30" MaxSize="80">
+					<ResizablePanelGroup Label="Editor and console" Direction="ResizablePanelDirection.Vertical">
+						<ResizablePanel InitialSize="65" MinSize="25" MaxSize="80">
+							<Paragraph>Editor</Paragraph>
+						</ResizablePanel>
+						<ResizableHandle Label="Resize editor and console" />
+						<ResizablePanel InitialSize="35" MinSize="20" MaxSize="75">
+							<Paragraph>Console</Paragraph>
+						</ResizablePanel>
+					</ResizablePanelGroup>
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</div>
+	</ComponentExample>
+	<Paragraph>Drag the handles to resize panels. Handles are also keyboard accessible: use the arrow keys to resize by one percent, Page Up or Page Down for a larger step, and Home or End to reach a bound.</Paragraph>
+</DocumentationPage>
+
+@code {
+
+}

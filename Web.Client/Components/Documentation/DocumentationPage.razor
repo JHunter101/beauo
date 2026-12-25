@@ -1,0 +1,25 @@
+@if (IsFamilyExample)
+{
+    @ChildContent
+}
+else
+{
+    <PageTitle>@Title - Beauo documentation</PageTitle>
+
+    <article class="docs-page">
+        <header class="docs-page-header">
+            <Heading Level="1">@Title</Heading>
+			<Paragraph>@Description</Paragraph>
+        </header>
+        <div class="docs-page-content">
+            @ChildContent
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [CascadingParameter(Name = "IsFamilyExample")] public bool IsFamilyExample { get; set; }
+}

@@ -1,0 +1,61 @@
+@namespace Beauo.Components
+
+@if (EffectiveLevel == 1)
+{
+	<h1 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h1>
+}
+else if (EffectiveLevel == 2)
+{
+	<h2 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h2>
+}
+else if (EffectiveLevel == 3)
+{
+	<h3 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h3>
+}
+else if (EffectiveLevel == 4)
+{
+	<h4 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h4>
+}
+else if (EffectiveLevel == 5)
+{
+	<h5 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h5>
+}
+else
+{
+	<h6 @attributes="AdditionalAttributes" class="@ClassNames">
+		<Text ChildContent="@ChildContent" Size="@Size" Color="@Color" />
+	</h6>
+}
+
+@code {
+	private int? _level;
+
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+#pragma warning disable BL0007 // Distinguish an explicit level of 1 from the unset default.
+	[Parameter] public int Level { get => _level ?? 1; set => _level = value; }
+#pragma warning restore BL0007
+	[Parameter] public TextSizeClass Size { get; set; } = TextSizeClass.Large;
+	[Parameter] public FgColorVar? Color { get; set; }
+	[Parameter] public TextAlignClass Align { get; set; } = TextAlignClass.Left;
+	[Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+	[CascadingParameter(Name = HeadingScope.CascadeName)] private int ScopedLevel { get; set; }
+
+	private int EffectiveLevel => _level ?? (ScopedLevel == 0 ? 1 : ScopedLevel);
+	private string ClassNames => TypographyAttributes.ClassNames(Align, AdditionalAttributes);
+
+	protected override void OnParametersSet()
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(EffectiveLevel, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(EffectiveLevel, 6);
+	}
+}

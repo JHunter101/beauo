@@ -1,0 +1,49 @@
+@use "sass:list";
+@use "sass:map";
+@use "tokens" as tokens;
+
+$colors: tokens.$colors;
+
+$semantic-light: ();
+
+@each $name, $color in tokens.$semantic-light {
+    $semantic-light: map.set($semantic-light, $name, map.get($colors, $color));
+}
+
+$semantic-dark: ();
+
+@each $name, $color in tokens.$semantic-dark {
+    $semantic-dark: map.set($semantic-dark, $name, map.get($colors, $color));
+}
+
+:root {
+    @each $name, $rgb in $colors {
+        --rgb-#{$name}: #{list.nth($rgb, 1)}, #{list.nth($rgb, 2)}, #{list.nth($rgb, 3)};
+    }
+
+    @each $name, $rgb in $semantic-light {
+        --rgb-#{$name}: #{list.nth($rgb, 1)}, #{list.nth($rgb, 2)}, #{list.nth($rgb, 3)};
+    }
+}
+
+[data-theme="dark"] {
+    @each $name, $rgb in $semantic-dark {
+        --rgb-#{$name}: #{list.nth($rgb, 1)}, #{list.nth($rgb, 2)}, #{list.nth($rgb, 3)};
+    }
+}
+
+@each $member, $class in map.get(tokens.$classes, "BgColorVar") {
+    $variable: map.get(map.get(tokens.$variables, "BgColorVar"), $member);
+
+    .#{$class} {
+        background-color: rgb(var(#{$variable}));
+    }
+}
+
+@each $member, $class in map.get(tokens.$classes, "FgColorVar") {
+    $variable: map.get(map.get(tokens.$variables, "FgColorVar"), $member);
+
+    .#{$class} {
+        color: rgb(var(#{$variable}));
+    }
+}

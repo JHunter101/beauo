@@ -1,0 +1,21 @@
+@use "../../Forms/Shared/select-dropdown" as dropdown;
+
+.dropdown-container {
+    @include dropdown.controls;
+}
+
+.dropdown-trigger {
+    @include dropdown.trigger;
+}
+
+.dropdown-backdrop {
+    @include dropdown.backdrop;
+}
+
+.dropdown-panel {
+    @include dropdown.panel;
+
+    ::deep input[type="search"] {
+        @include dropdown.search;
+    }
+}

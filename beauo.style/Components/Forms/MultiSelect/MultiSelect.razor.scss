@@ -1,0 +1,75 @@
+﻿@use "../../../Styles/tokens" as tokens;
+@use "../Shared/select-dropdown" as dropdown;
+
+.multi-select-controls {
+    @include dropdown.controls;
+}
+
+.multi-select-controls.compact {
+    display: inline-block;
+    vertical-align: middle;
+
+    ::deep .multi-select-trigger {
+        width: auto;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+    }
+}
+
+.select-all ::deep > .field {
+    border-bottom: 2px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.16);
+}
+
+.select-all ::deep > .checkbox-tree-children {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.option-items ::deep .field:not(:last-child) {
+    border-bottom: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.16);
+}
+
+.multi-select-controls ::deep .multi-select-panel {
+    opacity: 1;
+    transition: opacity 650ms ease-in-out;
+}
+
+@starting-style {
+    .multi-select-controls ::deep .multi-select-panel {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .multi-select-controls ::deep .multi-select-panel {
+        transition: none;
+    }
+}
+
+.multi-select-options {
+    @include dropdown.options;
+
+    ::deep .field {
+        box-sizing: border-box;
+        width: 100%;
+        height: 2rem;
+        padding: 0.25rem 0.75rem;
+
+        &:has(input[type="checkbox"]:checked) {
+            color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+            background: rgb(var(#{tokens.variable("BgColorVar", "AltMain")}));
+
+            input[type="checkbox"] {
+                accent-color: rgb(var(#{tokens.variable("FgColorVar", "AltMain")}));
+            }
+        }
+    }
+}
+
+.no-matches {
+    @include dropdown.no-matches;
+}

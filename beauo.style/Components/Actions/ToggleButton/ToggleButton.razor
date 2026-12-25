@@ -1,0 +1,28 @@
+@namespace Beauo.Components
+
+<button type="button" class="@ClassNames" aria-pressed="@(Value ? "true" : "false")"
+		disabled="@IsDisabled" @onclick="Toggle">
+	<Row Align="@AlignItemsClass.Center" Reverse="@IconLeft" Gap="@GapClass.Small">
+		<Text Size="Size">@Text</Text>
+		@if (Icon is not null)
+		{
+			@Icon
+		}
+	</Row>
+</button>
+
+@code {
+	[Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+	[Parameter] public bool Value { get; set; }
+	[Parameter] public EventCallback<bool> ValueChanged { get; set; }
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public TextSizeClass? Size { get; set; } = TextSizeClass.Medium;
+	[Parameter] public RenderFragment? Icon { get; set; }
+	[Parameter] public bool IconLeft { get; set; }
+
+	private string ClassNames => new CssClassBuilder()
+		.Add(Size)
+		.ToString();
+
+	private Task Toggle() => ValueChanged.InvokeAsync(!Value);
+}

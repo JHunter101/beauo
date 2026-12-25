@@ -1,0 +1,49 @@
+@namespace Beauo.Components
+@typeparam TTab where TTab : struct, Enum
+@implements IDisposable
+
+<div id="@PanelElementId"
+     role="tabpanel"
+     aria-labelledby="@TabElementId"
+     tabindex="0"
+     data-beauo-tab-panel
+     data-beauo-tab-owner="@Parent.GroupId"
+     hidden="@(!Parent.IsSelected(Id))">
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] private Tabs<TTab> Parent { get; set; } = default!;
+
+    [Parameter, EditorRequired] public TTab Id { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public bool IsDisabled { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private readonly string _elementId = $"beauo-tab-{Guid.NewGuid():N}";
+    private bool _hasId;
+    private (TTab Id, string Label, bool IsDisabled)? _previous;
+    internal string TabElementId => _elementId;
+    internal string PanelElementId => $"{_elementId}-panel";
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        if (!_hasId && !parameters.TryGetValue<TTab>(nameof(Id), out _))
+            throw new InvalidOperationException("Tab must specify an ID.");
+        _hasId = true;
+        return base.SetParametersAsync(parameters);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Parent is null)
+            throw new InvalidOperationException("Tab must be used inside Tabs.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(Label);
+        ArgumentNullException.ThrowIfNull(ChildContent);
+        var current = (Id, Label, IsDisabled);
+        Parent.Register(this, !_previous.HasValue || !_previous.Value.Equals(current), _previous?.Id);
+        _previous = current;
+    }
+
+    public void Dispose() => Parent?.Unregister(this);
+}

@@ -1,0 +1,32 @@
+
+<DocumentationPage Title="MultiSelect"
+				   Description="Use MultiSelect to choose several searchable options while keeping the selected values controlled by the parent.">
+	<ComponentExample Id="multi-select-frameworks"
+					 Title="Framework selection"
+					 Description="Blazor and React are selected initially. Search and use Select all to change matching enabled options; this controlled searchable multi-selection pattern also suits any list where several values may be chosen.">
+		<Column Gap="GapClass.Small">
+			<MultiSelect @bind-Values="_selectedFrameworks"
+						 Label="Frameworks"
+						 Options="_frameworks" />
+			<Button Text="Reset selection" OnClick="ResetSelection" />
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected frameworks</Term>
+				<Description>@SelectedFrameworks</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly string[] _frameworks = ["Blazor", "React", "Vue", "Angular", "Svelte"];
+	private HashSet<string> _selectedFrameworks = ["Blazor", "React"];
+
+	private string SelectedFrameworks => _selectedFrameworks.Count == 0
+		? "None"
+		: string.Join(", ", _selectedFrameworks.Order(StringComparer.Ordinal));
+
+
+	private void ResetSelection(MouseEventArgs _) => _selectedFrameworks = ["Blazor", "React"];
+}

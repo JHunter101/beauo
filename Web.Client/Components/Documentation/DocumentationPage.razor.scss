@@ -1,0 +1,27 @@
+.docs-page {
+    margin-inline: auto;
+}
+
+.docs-page-header {
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+}
+
+    .docs-page-header h1 {
+        font-size: clamp(2.25rem, 5vw, 3.75rem);
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+        margin: 0;
+    }
+
+    .docs-page-header p {
+        color: rgb(var(--rgb-grey));
+        font-size: 1.1rem;
+        margin: 1rem 0 0;
+    }
+
+.docs-page-content {
+    display: grid;
+    gap: 1.5rem;
+}

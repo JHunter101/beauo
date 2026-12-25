@@ -1,0 +1,33 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+@mixin control {
+    box-sizing: border-box;
+    min-height: 2rem;
+    max-width: 100%;
+    padding: 0.25rem 0.625rem;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+    border: 1px solid rgba(var(#{tokens.variable("FgColorVar", "Main")}), 0.35);
+    border-radius: 0;
+    font: inherit;
+    line-height: 1.25;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+        border-color: rgba(var(#{tokens.variable("FgColorVar", "Blue")}), 0.65);
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgb(var(#{tokens.variable("FgColorVar", "Blue")}));
+        outline-offset: 2px;
+    }
+
+    &[aria-invalid="true"] {
+        border-color: rgb(var(#{tokens.variable("FgColorVar", "Red")}));
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}

@@ -1,0 +1,7 @@
+@page "/components/actions/toggle-button"
+@inject NavigationManager NavigationManager
+
+@code {
+	protected override void OnInitialized()
+		=> NavigationManager.NavigateTo("/components/forms/checkbox", replace: true);
+}

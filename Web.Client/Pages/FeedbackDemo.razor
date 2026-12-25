@@ -1,0 +1,142 @@
+@page "/feedback-demo"
+@using Beauo.Services.State
+@implements IDisposable
+@inject ToastService Toasts
+
+<DocumentationPage Title="Feedback"
+                   Description="Show notifications, keep an action history, and present loading or ready content.">
+    <ComponentExample Id="toast-notifications"
+                     Title="Toast notifications"
+                     Description="Show a persistent information message or a timed success confirmation. These two concrete lifetimes illustrate how notifications can remain until dismissed or expire after a brief acknowledgement; the shared documentation layout renders one ToastHost.">
+        <Heading Level="3">Toast controls</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+            <Button Text="Show persistent notification" OnClick="ShowPersistent" />
+            <Button Text="Show timed notification" OnClick="ShowTimed" />
+            <Button Text="Clear notifications" OnClick="ClearToasts" />
+        </Row>
+        <DescriptionList class="demo-status" role="status" aria-live="polite">
+            <DescriptionListItem>
+                <Term>Notification status</Term>
+                <Description>@_toastStatus</Description>
+            </DescriptionListItem>
+        </DescriptionList>
+    </ComponentExample>
+
+    <ComponentExample Id="toast-host"
+                     Title="ToastHost and ToastItem"
+                     Description="Register one toast host in the app layout. ToastHost manages placement, announcements, and dismissal; it creates a ToastItem for each notification.">
+        <Paragraph>Use the controls above to see a toast appear in the shared host at the edge of the page.</Paragraph>
+        <Paragraph>Each item can be dismissed manually. Timed notifications pause while hovered or focused.</Paragraph>
+    </ComponentExample>
+
+    <ComponentExample Id="action-history"
+                     Title="ActionLog"
+                     Description="This session log combines a player action and a system event, showing how one log can collect reports from multiple sources. The same pattern records any relevant activity and can be cleared when its history is no longer needed.">
+        <Heading Level="3">Action history controls</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+            <Button Text="Record player action" OnClick="RecordAttack" />
+            <Button Text="Record system event" OnClick="RecordWeather" />
+            <Button Text="Clear action history" OnClick="ClearHistory" />
+        </Row>
+        <ActionLog Log="_history" />
+    </ComponentExample>
+
+    <ComponentExample Id="loader"
+                     Title="Loader"
+                     Description="Load this sample report to see loading content for three seconds before the report appears. This pattern presents any asynchronously resolved value; reset at any time to try again.">
+        <Heading Level="3">Loader states</Heading>
+        <Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+            <Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
+            <Button Text="Reset loader" OnClick="ResetLoader" />
+        </Row>
+        <Loader T="string" Value="@_report">
+            <LoadingContent>
+                @if (_isLoading)
+                {
+                    <ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+                }
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>State</Term>
+                        <Description>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
+            </LoadingContent>
+            <ChildContent Context="report">
+                <DescriptionList class="demo-status" role="status" aria-live="polite">
+                    <DescriptionListItem>
+                        <Term>Loaded report</Term>
+                        <Description>@report</Description>
+                    </DescriptionListItem>
+                </DescriptionList>
+            </ChildContent>
+        </Loader>
+    </ComponentExample>
+</DocumentationPage>
+
+@code {
+    private readonly SessionActionLog _history = new();
+    private readonly ActionReporter _actions = new();
+    private string? _report;
+    private bool _isLoading;
+    private int _loadVersion;
+    private string _toastStatus = "No notifications are active.";
+
+
+
+
+
+    protected override void OnInitialized() => _history.Connect(_actions);
+
+    private void ShowPersistent(MouseEventArgs _)
+    {
+        Toasts.Show("This message stays until dismissed.", ToastSeverity.Information);
+        _toastStatus = "Persistent notification shown.";
+    }
+
+    private void ShowTimed(MouseEventArgs _)
+    {
+        Toasts.Show("Your changes were saved.", ToastSeverity.Success, TimeSpan.FromSeconds(6));
+        _toastStatus = "Timed success notification shown.";
+    }
+
+    private void ClearToasts(MouseEventArgs _)
+    {
+        Toasts.Clear();
+        _toastStatus = "Notifications cleared.";
+    }
+
+    private void RecordAttack(MouseEventArgs _)
+        => _actions.Report("Attack", "The player attacked the goblin.");
+
+    private void RecordWeather(MouseEventArgs _)
+        => _actions.Report("Weather", "Rain started.");
+
+    private void ClearHistory(MouseEventArgs _) => _history.Clear();
+
+    private async Task LoadReport(MouseEventArgs _)
+    {
+        int version = ++_loadVersion;
+        _report = null;
+        _isLoading = true;
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (version == _loadVersion)
+        {
+            _report = "Today's service is available.";
+            _isLoading = false;
+        }
+    }
+
+    private void ResetLoader(MouseEventArgs _)
+    {
+        _loadVersion++;
+        _report = null;
+        _isLoading = false;
+    }
+
+    public void Dispose()
+    {
+        _loadVersion++;
+        _history.Dispose();
+    }
+}

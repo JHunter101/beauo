@@ -1,0 +1,14 @@
+@inject DialogService Dialogs
+
+<Dialog Title="Edit profile">
+	<ChildContent>
+		<Paragraph>Update your display name and notification preferences.</Paragraph>
+	</ChildContent>
+	<FooterContent>
+		<Button Text="Save" OnClick="CloseDialog" />
+	</FooterContent>
+</Dialog>
+
+@code {
+	private void CloseDialog(MouseEventArgs _) => Dialogs.Close();
+}

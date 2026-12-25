@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting to Beauo documentation</title>
+    <script>
+        (function (location) {
+            var routeRoots = ["components", "getting-started", "feedback-demo", "releases", "not-found", "svg-cheat-sheet"];
+            var segments = location.pathname.split("/").filter(Boolean);
+            var routeIndex = segments.findIndex(function (segment) {
+                return routeRoots.includes(segment);
+            });
+
+            if (routeIndex < 0) {
+                routeIndex = Math.max(segments.length - 1, 0);
+            }
+
+            var baseSegments = segments.slice(0, routeIndex);
+            var basePath = "/" + baseSegments.join("/") + (baseSegments.length ? "/" : "");
+            var route = segments.slice(routeIndex).join("/");
+            var query = location.search.length > 1
+                ? "&" + location.search.slice(1).replace(/&/g, "~and~")
+                : "";
+
+            location.replace(basePath + "?/" + route + query + location.hash);
+        }(window.location));
+    </script>
+</head>
+<body>
+    <Paragraph>Redirecting to the requested Beauo documentation page...</Paragraph>
+</body>
+</html>

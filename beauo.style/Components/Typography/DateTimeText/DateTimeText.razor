@@ -1,0 +1,13 @@
+﻿@namespace Beauo.Components
+@typeparam T where T : IFormattable
+
+<Text Color="@Color">@FormattedValue</Text>
+
+@code {
+	[Parameter, EditorRequired] public T Value { get; set; }
+	[Parameter] public string Format { get; set; } = "yyyy-MM-dd";
+	[Parameter] public CultureInfo? Culture { get; set; }
+	[Parameter] public FgColorVar? Color { get; set; }
+
+	private string FormattedValue => Value.ToString(Format, Culture ?? CultureInfo.CurrentCulture);
+}

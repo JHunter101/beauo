@@ -1,0 +1,87 @@
+@inherits LayoutComponentBase
+@inject IJSRuntime JS
+
+<div class="docs-layout" data-theme="@(_darkTheme ? "dark" : null)">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="docs-header">
+        <a class="docs-brand" href="./" aria-label="beauo documentation home">
+            <img class="docs-brand-mark" src="beauo-transparent.svg" alt="" />
+            <span>beauo</span>
+        </a>
+        <span class="docs-header-label">Documentation</span>
+        <div class="docs-header-actions">
+            <a class="docs-release-link" href="releases" aria-label="Release history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5M12 7v5l3 2" />
+                </svg>
+            </a>
+            <Dropdown ContainerClass="docs-settings-dropdown" TriggerLabel="Settings"
+                      TriggerClass="docs-header-icon" PanelClass="docs-header-menu docs-settings-menu"
+                      PanelRole="dialog" PanelLabel="Settings" BackdropLabel="Close settings"
+                      @bind-IsOpen="_settingsOpen">
+                <TriggerContent>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M10 2h4l.5 2.1a8 8 0 0 1 1.7.7l1.9-1.1 2.8 2.8-1.1 1.9a8 8 0 0 1 .7 1.7l2.1.5v4l-2.1.5a8 8 0 0 1-.7 1.7l1.1 1.9-2.8 2.8-1.9-1.1a8 8 0 0 1-1.7.7L14 22h-4l-.5-2.1a8 8 0 0 1-1.7-.7l-1.9 1.1-2.8-2.8 1.1-1.9a8 8 0 0 1-.7-1.7L1.4 14v-4l2.1-.5a8 8 0 0 1 .7-1.7L3.1 5.9l2.8-2.8 1.9 1.1a8 8 0 0 1 1.7-.7z" />
+                    </svg>
+                </TriggerContent>
+                <ChildContent><Switch @bind-Value="_darkTheme" @bind-Value:after="PersistThemePreferenceAsync">Dark theme</Switch></ChildContent>
+            </Dropdown>
+        </div>
+    </header>
+
+    <Sidebar />
+
+    <main class="docs-main" id="main-content" tabindex="-1">
+        @Body
+    </main>
+    <ToastHost />
+</div>
+
+@code {
+    private bool _darkTheme;
+    private bool _settingsOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        string? preference = null;
+        try
+        {
+            preference = await JS.InvokeAsync<string?>("beauoTheme.getThemePreference");
+        }
+        catch (Exception exception) when (
+            exception is JSException
+            || exception is InvalidOperationException
+            || exception.GetType().Name == "JSRuntimeUnhandledInvocationException")
+        {
+            preference = "light";
+        }
+
+        bool darkTheme = preference == "dark";
+
+        if (_darkTheme != darkTheme)
+        {
+            _darkTheme = darkTheme;
+            StateHasChanged();
+        }
+    }
+
+    private async Task PersistThemePreferenceAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("beauoTheme.setThemePreference", _darkTheme ? "dark" : "light");
+        }
+        catch (Exception exception) when (
+            exception is JSException
+            || exception is InvalidOperationException
+            || exception.GetType().Name == "JSRuntimeUnhandledInvocationException")
+        {
+        }
+    }
+}

@@ -1,0 +1,21 @@
+
+<DocumentationPage Title="Breadcrumb"
+				   Description="Use Breadcrumb to show a page's location in a hierarchy, with optional collapsing for long paths.">
+	<ComponentExample Id="breadcrumb-path"
+					  Title="Collapsed page path"
+					  Description="Breadcrumb keeps the first and final locations visible. Activate the ellipsis to reveal hidden ancestors inline, then use the collapse control to hide them again. The final item is the current page.">
+		<Breadcrumb Label="Page location" Items="@BreadcrumbPath" MaxVisibleItems="4" />
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private static readonly IReadOnlyList<BreadcrumbItem> BreadcrumbPath =
+	[
+		new("Home", "/"),
+		new("Products", "/products"),
+		new("Computers", "/products/computers"),
+		new("Laptops", "/products/computers/laptops"),
+		new("Model Z", "/products/computers/laptops/model-z")
+	];
+
+}

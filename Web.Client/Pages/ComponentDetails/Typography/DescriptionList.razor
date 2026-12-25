@@ -1,0 +1,20 @@
+<DocumentationPage Title="DescriptionList"
+				   Description="Use DescriptionList to group terms with their definitions, explanations, or related values.">
+	<ComponentExample Id="description-list-composition"
+					  Title="Terms with rich descriptions"
+					  Description="This example pairs date and time formats with explanations. The same term-and-description structure works for any concise definitions or label/value information.">
+		<DescriptionList>
+			<DescriptionListItem>
+				<Term>Calendar date</Term>
+				<Description><DateTimeText Value="@(new DateOnly(2026, 7, 19))" /></Description>
+			</DescriptionListItem>
+			<DescriptionListItem>
+				<Term>Time of day</Term>
+				<Description><DateTimeText Value="@(new TimeOnly(9, 30))" Format="HH:mm" /></Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+}

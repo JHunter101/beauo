@@ -1,0 +1,99 @@
+.docs-navigation {
+    align-self: start;
+    grid-column: 1;
+    grid-row: 2;
+    height: calc(100vh - var(--docs-header-height));
+    overflow-y: auto;
+    padding: 0.75rem 0.75rem 1rem;
+    position: sticky;
+    top: var(--docs-header-height);
+    background: rgba(var(--rgb-main-fg), 0.04);
+    border-right: 1px solid rgba(var(--rgb-main-fg), 0.16);
+}
+
+    .docs-navigation-toggle {
+        display: none;
+    }
+
+    .docs-navigation nav {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+.docs-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.docs-nav-heading {
+    color: rgb(var(--rgb-grey));
+    font-size: 0.8rem;
+    font-weight: 650;
+    margin: 0 0 0.35rem 0.75rem;
+}
+
+.docs-navigation ::deep .docs-nav-items {
+    display: grid;
+    gap: 0.1rem;
+    padding-left: 0.55rem;
+}
+
+.docs-navigation ::deep a {
+    border-radius: 0;
+    color: rgb(var(--rgb-main-fg));
+    display: block;
+    font-size: 0.925rem;
+    padding: 0.3rem 0.65rem;
+    text-decoration: none;
+}
+
+    .docs-navigation ::deep a:hover {
+        background: rgba(var(--rgb-main-fg), 0.08);
+    }
+
+    .docs-navigation ::deep a.active {
+        background: rgba(var(--rgb-main-fg), 0.08);
+        color: rgb(var(--rgb-blue));
+        font-weight: 650;
+    }
+
+@media (max-width: 760px) {
+    .docs-navigation {
+        background: rgb(var(--rgb-main-bg));
+        border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
+        border-right: 0;
+        grid-column: 1;
+        grid-row: 2;
+        height: auto;
+        padding: 0.5rem 1rem;
+        position: sticky;
+        top: var(--docs-header-height);
+        z-index: 10;
+    }
+
+        .docs-navigation-toggle {
+            display: block;
+            width: 100%;
+            padding: 0.55rem 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 650;
+            text-align: left;
+        }
+
+        .docs-navigation nav:not(.is-open) {
+            display: none;
+        }
+
+        .docs-navigation nav {
+            gap: 1rem;
+            max-height: min(65vh, 30rem);
+            overflow-y: auto;
+            padding: 0.5rem 0 0.75rem;
+        }
+}

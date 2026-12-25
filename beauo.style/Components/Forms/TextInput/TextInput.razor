@@ -1,0 +1,27 @@
+@namespace Beauo.Components.Settings
+
+@inherits FormValueBase<string>
+
+<Field For="@ControlId">
+	<Label>@if (Label is not null) { @Label } else { @ChildContent }</Label>
+	<ChildContent>
+	<input type="text"
+		   id="@ControlId"
+		   value="@Value"
+		   @onchange="OnChange"
+		   aria-invalid="@(HasErrors ? "true" : null)"
+		   aria-describedby="@(HasErrors ? ErrorId : null)"
+		disabled="@IsDisabled" />
+	</ChildContent>
+</Field>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
+
+@code {
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? Label { get; set; }
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+
+	private readonly string _id = Guid.NewGuid().ToString("N");
+	private string ControlId => _id;
+	private Task OnChange(ChangeEventArgs args) => SetValueAsync(args.Value?.ToString() ?? string.Empty);
+}

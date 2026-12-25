@@ -1,0 +1,8 @@
+﻿@namespace Beauo.Components
+
+<ul class="@Marker?.DisplayText" role="@(Marker == ListMarkerClass.None ? "list" : null)">@ChildContent</ul>
+
+@code {
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+	[Parameter] public ListMarkerClass? Marker { get; set; }
+}

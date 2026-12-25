@@ -1,0 +1,25 @@
+@page "/getting-started"
+
+<DocumentationPage Title="Getting started"
+                   Description="Install Beauo.Style and add components to your Blazor interface.">
+    <section class="docs-content-section">
+        <Heading Level="2">Install the package</Heading>
+        <Paragraph>The <code>beauo.style</code> package contains Blazor components and styling, built on the framework-independent <code>beauo</code> package.</Paragraph>
+        <pre><code>@InstallCommand</code></pre>
+    </section>
+
+    <section class="docs-content-section">
+        <Heading Level="2">Try a working example</Heading>
+        <Paragraph>The feedback page demonstrates persistent and timed notifications, plus the action history component.</Paragraph>
+        <Paragraph><NavLink href="components/feedback">Open feedback examples</NavLink></Paragraph>
+    </section>
+
+    <section class="docs-content-section">
+        <Heading Level="2">Browse component examples</Heading>
+        <Paragraph>Use the component families in the sidebar to find actions, forms, layout, typography, feedback, and styling examples.</Paragraph>
+    </section>
+</DocumentationPage>
+
+@code {
+    private const string InstallCommand = "dotnet add package beauo.style";
+}

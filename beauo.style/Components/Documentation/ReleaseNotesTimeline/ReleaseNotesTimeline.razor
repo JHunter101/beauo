@@ -1,0 +1,10 @@
+﻿@namespace Beauo.Components.Documentation
+
+<Timeline Title="@Title">
+	@ChildContent
+</Timeline>
+
+@code {
+	[Parameter] public string Title { get; set; } = "Release Notes";
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+}

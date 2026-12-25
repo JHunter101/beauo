@@ -1,0 +1,29 @@
+
+<DocumentationPage Title="Select"
+				   Description="Use Select for a labeled choice from searchable options.">
+	<ComponentExample Id="select-delivery-speed"
+					 Title="Delivery speed"
+					 Description="Standard is selected initially; search or choose another value, then reset to the default. This searchable single-choice pattern applies to any labeled set of mutually exclusive options.">
+		<Column Gap="GapClass.Small">
+			<Select TValue="string"
+					@bind-Value="_delivery"
+					Label="Delivery speed"
+					Options="_deliveryOptions" />
+			<Button Text="Reset delivery speed" OnClick="ResetDeliverySpeed" />
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Selected speed</Term>
+				<Description>@_delivery</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _delivery = "Standard";
+	private readonly string[] _deliveryOptions = ["Standard", "Express"];
+
+
+	private void ResetDeliverySpeed(MouseEventArgs _) => _delivery = "Standard";
+}

@@ -1,0 +1,42 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+.action-log {
+    position: relative;
+    max-height: 20rem;
+    overflow: auto;
+    padding: var(#{tokens.variable("SizeVar", "Size16")});
+    border: 1px solid rgb(var(#{tokens.variable("FgColorVar", "Grey")}));
+    border-radius: 0;
+    color: rgb(var(#{tokens.variable("FgColorVar", "Main")}));
+    background: rgb(var(#{tokens.variable("BgColorVar", "Main")}));
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+}
+
+.action-log-empty {
+    margin: 0;
+}
+
+.action-log ::deep ul {
+    margin: 0;
+    padding: 0;
+}
+
+.action-log ::deep li {
+    display: flex;
+    overflow-wrap: anywhere;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 2.5rem;
+}
+
+.action-log ::deep time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.action-log ::deep li span {
+    min-width: 0;
+}

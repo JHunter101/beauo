@@ -1,0 +1,35 @@
+@using Beauo.Components.Data
+
+<DocumentationPage Title="DataTableColumn"
+				   Description="Define typed headers, cell values, sorting behavior, and custom cell content for DataTable.">
+	<ComponentExample Id="data-table-column-example"
+					  Title="Typed and sortable columns"
+					  Description="Use Property to infer a header and display value, Field for a value selector, or CellTemplate for custom markup. Set Header explicitly for calculated expressions. Enable Searchable on a column and use SearchSelector to supply searchable text for a custom cell.">
+		<DataTable TItem="TeamMember" Items="_members">
+			<ChildContent>
+				<DataTableColumn TItem="TeamMember"
+								 Header="Name"
+								 SortSelector="@(member => member.Name)"
+								 Sortable="true" />
+				<DataTableColumn TItem="TeamMember"
+								 Header="Role"
+								 Field="@(member => member.Role)">
+					<CellTemplate Context="member">
+						<strong>@member.Role</strong>
+					</CellTemplate>
+				</DataTableColumn>
+			</ChildContent>
+		</DataTable>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private readonly TeamMember[] _members =
+	[
+		new("Ada Lovelace", "Engineer"),
+		new("Grace Hopper", "Technical lead")
+	];
+
+
+	private sealed record TeamMember(string Name, string Role);
+}

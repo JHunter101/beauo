@@ -1,0 +1,30 @@
+@namespace Beauo.Components.Feedback
+@implements IDisposable
+
+@foreach (var instance in Service.Instances)
+{
+	<CascadingValue Value="new OverlayContext(instance)" Name="@CascadeName" @key="instance">
+		<DynamicComponent Type="instance.ComponentType" Parameters="instance.Parameters" />
+	</CascadingValue>
+}
+
+@code {
+	[Parameter, EditorRequired] public OverlayService Service { get; set; } = default!;
+	[Parameter, EditorRequired] public string CascadeName { get; set; } = default!;
+
+	private bool _disposed;
+
+	protected override void OnInitialized() => Service.Changed += OnChanged;
+
+	private void OnChanged() => _ = InvokeAsync(() =>
+	{
+		if (!_disposed)
+			StateHasChanged();
+	});
+
+	public void Dispose()
+	{
+		_disposed = true;
+		Service.Changed -= OnChanged;
+	}
+}

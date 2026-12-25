@@ -1,0 +1,64 @@
+@implements IDisposable
+
+<DocumentationPage Title="Loader"
+				   Description="Use Loader to render a loading fragment until its required value is available.">
+	<ComponentExample Id="loader-states"
+					 Title="Loading and ready states"
+					 Description="Load this sample report to see LoadingContent for three seconds before ChildContent appears. The same pattern handles any value that becomes available asynchronously; reset at any time to try again.">
+		<Heading Level="3">Loader states</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<Button Text="Load sample report" OnClick="LoadReport" IsDisabled="@_isLoading" />
+			<Button Text="Reset loader" OnClick="ResetLoader" />
+		</Row>
+		<Loader T="string" Value="@_report">
+			<LoadingContent>
+				@if (_isLoading)
+				{
+					<ProgressIndicator Label="Loading report" Variant="ProgressIndicatorVariant.Circular" />
+				}
+				<DescriptionList role="status" aria-live="polite">
+					<DescriptionListItem>
+						<Term>State</Term>
+						<Description>@(_isLoading ? "Loading report..." : "Ready to load a sample report.")</Description>
+					</DescriptionListItem>
+				</DescriptionList>
+			</LoadingContent>
+			<ChildContent Context="report">
+				<DescriptionList role="status" aria-live="polite">
+					<DescriptionListItem>
+						<Term>Loaded report</Term>
+						<Description>@report</Description>
+					</DescriptionListItem>
+				</DescriptionList>
+			</ChildContent>
+		</Loader>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string? _report;
+	private bool _isLoading;
+	private int _loadVersion;
+
+	private async Task LoadReport(MouseEventArgs _)
+	{
+		int version = ++_loadVersion;
+		_report = null;
+		_isLoading = true;
+		await Task.Delay(TimeSpan.FromSeconds(3));
+		if (version == _loadVersion)
+		{
+			_report = "Today's service is available.";
+			_isLoading = false;
+		}
+	}
+
+	private void ResetLoader(MouseEventArgs _)
+	{
+		_loadVersion++;
+		_report = null;
+		_isLoading = false;
+	}
+
+	public void Dispose() => _loadVersion++;
+}

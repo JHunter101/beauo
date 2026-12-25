@@ -1,0 +1,23 @@
+@namespace Beauo.Components.Settings
+
+<div class="field">
+	<div class="row field-row">
+		@if (InputFirst)
+		{
+			@ChildContent
+			<FormLabel For="@For" ControlBeforeLabel="@InputFirst">@Label</FormLabel>
+		}
+		else
+		{
+			<FormLabel For="@For" ControlBeforeLabel="@InputFirst">@Label</FormLabel>
+			@ChildContent
+		}
+	</div>
+</div>
+
+@code {
+	[Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter, EditorRequired] public RenderFragment Label { get; set; } = default!;
+	[Parameter] public bool InputFirst { get; set; } = false;
+}

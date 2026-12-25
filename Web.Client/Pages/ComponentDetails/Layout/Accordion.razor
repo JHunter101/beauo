@@ -1,0 +1,19 @@
+
+<DocumentationPage Title="Accordion"
+                   Description="Reveal related content on demand while keeping its state mounted.">
+    <ComponentExample Id="accordion-example" Title="Expandable section"
+                      Description="Sections start closed and manage their expanded state internally.">
+        <Accordion>
+            <Header><span role="heading" aria-level="2">Account details</span></Header>
+            <ChildContent><Paragraph>Manage your account preferences here.</Paragraph></ChildContent>
+        </Accordion>
+    </ComponentExample>
+    <ComponentExample Id="panel-group-accordion" Title="Single-open accordion group"
+                      Description="Set AllowMultiple to false to allow at most one open section. By default several sections can be open.">
+        <PanelGroup AllowMultiple="false">
+            <Accordion><Header>Profile</Header><ChildContent><Paragraph>Profile details.</Paragraph></ChildContent></Accordion>
+            <Accordion><Header>Security</Header><ChildContent><Paragraph>Security details.</Paragraph></ChildContent></Accordion>
+        </PanelGroup>
+    </ComponentExample>
+    <Paragraph>Do not place interactive controls inside the header button. Choose the heading level in the Header fragment. Accordions are always enabled.</Paragraph>
+</DocumentationPage>

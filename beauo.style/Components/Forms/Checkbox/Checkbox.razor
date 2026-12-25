@@ -1,0 +1,174 @@
+@namespace Beauo.Components.Settings
+@inherits FormValueBase<bool>
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<Field For="@ControlId" InputFirst>
+	<Label>@ChildContent</Label>
+	<ChildContent>
+		<input type="checkbox"
+			   @ref="_input"
+			   id="@ControlId"
+			   checked="@EffectiveValue"
+			   @onchange="OnChange"
+			   aria-checked="@(EffectiveIndeterminate ? "mixed" : null)"
+			   aria-invalid="@(HasErrors ? "true" : null)"
+			   aria-describedby="@(HasErrors ? ErrorId : null)"
+			   disabled="@EffectiveDisabled" />
+	</ChildContent>
+</Field>
+<FieldErrors Id="@ErrorId" Messages="@Errors" />
+@if (Children is not null)
+{
+	<div class="checkbox-tree-children">
+		<CascadingValue Value="this" IsFixed="true">@Children</CascadingValue>
+	</div>
+}
+
+
+@code {
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+	[Parameter] public RenderFragment? Children { get; set; }
+	[CascadingParameter] private Checkbox? Parent { get; set; }
+	[CascadingParameter(Name = "CheckboxBulkSelection")] private Func<bool, Task>? BulkSelection { get; set; }
+
+	private readonly string _id = Guid.NewGuid().ToString("N");
+	private readonly Dictionary<Checkbox, (bool Value, bool Mixed, bool Disabled)> _children = [];
+	private Checkbox? _registeredParent;
+	private ElementReference _input;
+	private Task<IJSObjectReference>? _moduleTask;
+	private bool _disposed;
+	private bool _lastEffectiveDisabled;
+	private bool _aggregateChanged;
+	private bool? _lastReportedAggregate;
+	private string ControlId => _id;
+	private bool EffectiveDisabled => IsDisabled || (Parent?.EffectiveDisabled ?? false);
+	private IEnumerable<Checkbox> EnabledChildren => _children.Keys.Where(child => !child.IsDisabled);
+	private bool EffectiveValue => EnabledChildren.Any() ? EnabledChildren.All(child => child.EffectiveValue && !child.EffectiveIndeterminate) : Value;
+	private bool EffectiveIndeterminate => EnabledChildren.Any(child => child.EffectiveValue || child.EffectiveIndeterminate) && !EffectiveValue;
+
+	protected override bool RequiresValueExpression => Children is null;
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		if (_registeredParent != Parent)
+		{
+			_registeredParent?.RemoveChild(this);
+			_registeredParent = Parent;
+		}
+		if (_lastEffectiveDisabled != EffectiveDisabled)
+			RefreshDisabled();
+		_registeredParent?.UpdateChild(this);
+	}
+
+	private void RefreshDisabled()
+	{
+		_lastEffectiveDisabled = EffectiveDisabled;
+		foreach (var child in _children.Keys.ToArray())
+			child.RefreshDisabled();
+		if (!_disposed)
+			_ = InvokeAsync(StateHasChanged);
+	}
+
+	private void UpdateChild(Checkbox child)
+	{
+		var state = (child.EffectiveValue, child.EffectiveIndeterminate, child.EffectiveDisabled);
+		if (!_children.TryGetValue(child, out var previous) || previous != state)
+		{
+			_children[child] = state;
+			_aggregateChanged = true;
+			if (!_disposed)
+				_ = InvokeAsync(StateHasChanged);
+			_registeredParent?.UpdateChild(this);
+		}
+	}
+
+	private void RemoveChild(Checkbox child)
+	{
+		if (_children.Remove(child) && !_disposed)
+		{
+			_aggregateChanged = true;
+			_ = InvokeAsync(StateHasChanged);
+			_registeredParent?.UpdateChild(this);
+		}
+	}
+
+	private async Task OnChange(ChangeEventArgs args)
+	{
+		if (EffectiveDisabled)
+			return;
+		if (_registeredParent is null && BulkSelection is not null)
+		{
+			await BulkSelection(args.Value is true);
+			return;
+		}
+		if (_registeredParent is null && _children.Count == 0)
+		{
+			await SetValueAsync(args.Value is true);
+			return;
+		}
+		await SetTreeValueAsync(args.Value is true, forceNotification: true);
+	}
+
+	private async Task SetTreeValueAsync(bool value, bool forceNotification = false)
+	{
+		foreach (var child in EnabledChildren.ToArray())
+			await child.SetTreeValueAsync(value);
+		if (_children.Count == 0 && (Value != value || forceNotification))
+			await SetValueAsync(value);
+		_registeredParent?.UpdateChild(this);
+		StateHasChanged();
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_aggregateChanged)
+		{
+			_aggregateChanged = false;
+			var value = EffectiveValue;
+			if (_lastReportedAggregate != value)
+			{
+				_lastReportedAggregate = value;
+				if (Value != value && ValueChanged.HasDelegate)
+					await SetValueAsync(value);
+			}
+		}
+		if (EffectiveIndeterminate || _moduleTask is not null)
+		{
+			try
+			{
+				_moduleTask ??= JS.InvokeAsync<IJSObjectReference>("import", "./_content/beauo.style/checkbox.js").AsTask();
+				var module = await _moduleTask;
+				if (!_disposed)
+					await module.InvokeVoidAsync("setIndeterminate", _input, EffectiveIndeterminate);
+			}
+			catch (JSDisconnectedException) when (_disposed)
+			{
+			}
+			catch (JSException exception)
+			{
+				throw new InvalidOperationException("Failed to update the checkbox mixed state.", exception);
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_disposed = true;
+		_registeredParent?.RemoveChild(this);
+		Dispose();
+		if (_moduleTask is not null)
+		{
+			try
+			{
+				var module = await _moduleTask;
+				await module.DisposeAsync();
+			}
+			catch (JSDisconnectedException)
+			{
+			}
+		}
+	}
+}

@@ -1,0 +1,29 @@
+
+<DocumentationPage Title="Fieldset"
+				   Description="Use Fieldset to group related form controls under a shared legend.">
+	<ComponentExample Id="fieldset-preferences"
+					 Title="Grouped preferences"
+					 Description="The legend names the group, while each checkbox keeps its own accessible label.">
+		<Column Gap="GapClass.Small">
+			<Fieldset Label="Contact preferences">
+				<Column Gap="GapClass.Small">
+					<Checkbox @bind-Value="_emailUpdates">Email updates</Checkbox>
+					<Checkbox @bind-Value="_productNews">Product announcements</Checkbox>
+				</Column>
+			</Fieldset>
+			<Button Text="Reset preferences" OnClick="ResetPreferences" />
+		</Column>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private bool _emailUpdates = true;
+	private bool _productNews;
+
+
+	private void ResetPreferences(MouseEventArgs _)
+	{
+		_emailUpdates = true;
+		_productNews = false;
+	}
+}

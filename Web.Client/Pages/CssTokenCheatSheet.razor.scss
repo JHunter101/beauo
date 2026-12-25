@@ -1,0 +1,85 @@
+.css-token-tabs ::deep .tab-list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+}
+
+.css-token-category-heading > span {
+    color: rgba(var(--rgb-main-fg), 0.68);
+    font-size: 0.875em;
+}
+
+.css-token-category-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--size-8x);
+}
+
+.css-token-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.css-token-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.css-token-table th,
+.css-token-table td {
+    padding: var(--size-8x);
+    border-bottom: 1px solid rgba(var(--rgb-main-fg), 0.16);
+    vertical-align: top;
+}
+
+.css-token-table thead th {
+    color: rgba(var(--rgb-main-fg), 0.68);
+    font-weight: 600;
+}
+
+.css-token-table tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.css-token-values {
+    display: grid;
+    gap: var(--size-4x);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.css-token-values li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-8x);
+}
+
+.css-token-values li > span {
+    color: rgba(var(--rgb-main-fg), 0.68);
+}
+
+.css-token-values code {
+    overflow-wrap: anywhere;
+}
+
+.css-token-swatch {
+    display: inline-block;
+    width: var(--size-24x);
+    height: var(--size-24x);
+    border: 1px solid rgba(var(--rgb-main-fg), 0.2);
+    vertical-align: middle;
+}
+
+@media (max-width: 40rem) {
+    .css-token-table th,
+    .css-token-table td {
+        padding: var(--size-4x);
+    }
+
+    .css-token-category-heading {
+        align-items: flex-start;
+    }
+}

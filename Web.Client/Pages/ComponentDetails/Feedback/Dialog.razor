@@ -1,0 +1,15 @@
+@inject DialogService Dialogs
+
+<DocumentationPage Title="Dialog"
+                   Description="Present flexible modal content with a title, body, and optional footer.">
+    <ComponentExample Id="dialog-example"
+                      Title="Edit a profile"
+                      Description="Open this profile-editing dialog through DialogService. The same service presents confirmation prompts, forms, settings, and other modal content with a title, body, and optional footer.">
+        <Button Text="Open dialog" OnClick="OpenDialog" />
+    </ComponentExample>
+    <DialogHost />
+</DocumentationPage>
+
+@code {
+    private void OpenDialog(MouseEventArgs _) => Dialogs.Show<ProfileDialog>();
+}

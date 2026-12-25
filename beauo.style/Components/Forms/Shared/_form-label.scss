@@ -1,0 +1,18 @@
+﻿@use "../../../Styles/tokens" as tokens;
+
+$gap: var(#{tokens.variable("SizeVar", "Size12")});
+
+@mixin inline-end {
+    margin-inline-start: 0;
+    margin-inline-end: $gap;
+}
+
+@mixin inline-start {
+    margin-inline-start: $gap;
+    margin-inline-end: 0;
+}
+
+@mixin block-end {
+    margin-block-start: 0;
+    margin-block-end: $gap;
+}

@@ -1,0 +1,17 @@
+@namespace Beauo.Components
+
+<section class="bordered">
+	<div class="@SystemCssClass.Header">
+		<Column Gap="GapClass.Tiny">
+			@Title
+			@Subtitle
+		</Column>
+	</div>
+	<div class="@SystemCssClass.Content">@ChildContent</div>
+</section>
+
+@code {
+	[Parameter, EditorRequired] public RenderFragment Title { get; set; } = default!;
+	[Parameter] public RenderFragment? Subtitle { get; set; }
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,23 @@
+@using Beauo.Components.Animations
+
+<DocumentationPage Title="FlipWrapper"
+				   Description="Use FlipWrapper to replay a flip animation when its AnimationToken changes.">
+	<ComponentExample Id="flip-wrapper-replay"
+					 Title="Replay on demand"
+					 Description="The initial token does not animate on page load. Activate Replay flip to change the token; the wrapper also honors the reduced-motion preference.">
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<FlipWrapper AnimationToken="@_animationToken" Duration="@TimeSpan.FromMilliseconds(500)">
+				<div class="demo-animation-card">Flip example</div>
+			</FlipWrapper>
+			<Button Text="Replay flip" OnClick="ReplayFlip" />
+		</Row>
+		<Paragraph>Motion respects the user's reduced-motion preference.</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private int _animationToken;
+
+
+	private void ReplayFlip(MouseEventArgs _) => _animationToken++;
+}

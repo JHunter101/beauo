@@ -1,0 +1,21 @@
+
+<DocumentationPage Title="Tab"
+				   Description="Tab defines one panel in a Tabs group and must be composed inside its parent Tabs component.">
+	<ComponentExample Id="tab-composition"
+					 Title="Tab inside Tabs"
+					 Description="Each Tab needs a unique enum value and a visible label. Tabs owns selection and keyboard interaction.">
+		<Heading Level="3">Workspace views</Heading>
+		<Tabs TTab="WorkspaceView" Label="Workspace views">
+			<Tab Id="WorkspaceView.Overview" Label="Overview">
+				<Paragraph>Summary of the current workspace.</Paragraph>
+			</Tab>
+			<Tab Id="WorkspaceView.Details" Label="Details">
+				<Paragraph>Configuration and activity details.</Paragraph>
+			</Tab>
+		</Tabs>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private enum WorkspaceView { Overview, Details }
+}

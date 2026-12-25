@@ -1,0 +1,32 @@
+@inject ToastService Toasts
+
+<DocumentationPage Title="ToastItem"
+				   Description="ToastItem is created and managed by ToastHost for each visible notification; applications normally publish notifications through ToastService instead of rendering items directly.">
+	<ComponentExample Id="toast-item-through-host"
+					 Title="Create a notification item through the host"
+					 Description="Show a notification to see its ToastItem in the shared host. The host owns placement, dismissal, announcements, and timed behavior.">
+		<Heading Level="3">Notification item behavior</Heading>
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<Button Text="Show persistent item" OnClick="ShowPersistent" />
+			<Button Text="Clear notifications" OnClick="ClearToasts" />
+		</Row>
+		<Paragraph>@_status</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _status = "No notification is active.";
+
+
+	private void ShowPersistent(MouseEventArgs _)
+	{
+		Toasts.Show("Review this message before continuing.");
+		_status = "Persistent notification sent to the shared host.";
+	}
+
+	private void ClearToasts(MouseEventArgs _)
+	{
+		Toasts.Clear();
+		_status = "Notifications cleared.";
+	}
+}

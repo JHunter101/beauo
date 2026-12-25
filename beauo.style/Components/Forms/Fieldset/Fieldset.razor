@@ -1,0 +1,16 @@
+@namespace Beauo.Components.Settings
+
+<fieldset disabled="@IsDisabled" aria-invalid="@AriaInvalid" aria-describedby="@AriaDescribedBy">
+	<legend>@Label</legend>
+
+	@ChildContent
+</fieldset>
+
+@code {
+	[Parameter, EditorRequired] public string Label { get; set; }
+	[Parameter] public bool IsDisabled { get; set; }
+	[Parameter] public string? AriaInvalid { get; set; }
+	[Parameter] public string? AriaDescribedBy { get; set; }
+
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
+}

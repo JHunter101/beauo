@@ -1,0 +1,26 @@
+@using Beauo.Components.Animations
+
+<DocumentationPage Title="ShakeWrapper"
+				   Description="Use ShakeWrapper to replay a shake animation when its AnimationToken changes.">
+	<ComponentExample Id="shake-wrapper-replay"
+					 Title="Replay with stagger"
+					 Description="The initial token does not animate on page load. Change the token to replay the animation; Index and Stagger can offset multiple wrappers.">
+		<Row Gap="GapClass.Medium" Align="AlignItemsClass.Center" Wrap="true">
+			<ShakeWrapper AnimationToken="@_animationToken"
+						  Duration="@TimeSpan.FromMilliseconds(500)"
+						  Stagger="@TimeSpan.FromMilliseconds(80)"
+						  Index="1">
+				<div class="demo-animation-card">Shake example</div>
+			</ShakeWrapper>
+			<Button Text="Replay shake" OnClick="ReplayShake" />
+		</Row>
+		<Paragraph>Motion respects the user's reduced-motion preference.</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private int _animationToken;
+
+
+	private void ReplayShake(MouseEventArgs _) => _animationToken++;
+}

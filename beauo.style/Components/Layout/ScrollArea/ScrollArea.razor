@@ -1,0 +1,10 @@
+@namespace Beauo.Components
+
+<div class="scroll-area" style="max-height: @MaxHeight;">
+	@ChildContent
+</div>
+
+@code {
+	[Parameter] public string MaxHeight { get; set; } = "20rem";
+	[Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

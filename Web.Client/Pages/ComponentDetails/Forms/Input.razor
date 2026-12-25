@@ -1,0 +1,67 @@
+@using FluentValidation
+
+<DocumentationPage Title="TextInput"
+				   Description="Use TextInput for a labeled text value controlled by the parent page.">
+	<ComponentExample Id="input-display-name"
+					 Title="Controlled text input"
+					 Description="Ada Lovelace is the concrete initial value. Edit it and reset to that default; parent-controlled text inputs use this pattern for names and other application values.">
+		<Column Gap="GapClass.Small">
+			<TextInput @bind-Value="_displayName" Label="Display name" />
+			<Button Text="Reset input" OnClick="ResetInput" />
+		</Column>
+		<DescriptionList role="status" aria-live="polite">
+			<DescriptionListItem>
+				<Term>Current value</Term>
+				<Description>@_displayName</Description>
+			</DescriptionListItem>
+		</DescriptionList>
+	</ComponentExample>
+	<ComponentExample Id="input-validation"
+					 Title="FluentValidation"
+					 Description="Submit an empty name to see a validation error, then enter a name to save.">
+		<EditForm Model="_model" OnValidSubmit="Save" OnInvalidSubmit="Invalid">
+			<FluentValidationValidator TModel="NameModel" Validator="_validator" />
+			<Column Gap="GapClass.Small">
+				<ValidationSummary Model="_model" />
+				<TextInput @bind-Value="_model.Name" Label="Name" />
+				<Button type="submit" Text="Save name" />
+			</Column>
+		</EditForm>
+		<Paragraph>@_validationStatus</Paragraph>
+	</ComponentExample>
+</DocumentationPage>
+
+@code {
+	private string _displayName = "Ada Lovelace";
+	private readonly NameModel _model = new();
+	private readonly NameValidator _validator = new();
+	private string _validationStatus = string.Empty;
+
+
+	private void ResetInput(MouseEventArgs _) => _displayName = "Ada Lovelace";
+
+
+	private void Save() => _validationStatus = $"Saved {_model.Name}.";
+	private void Invalid(EditContext context) => _validationStatus = context.IsValidationFaulted()
+		? "Validation could not finish. Please try again."
+		: "Please correct the errors.";
+
+	private sealed class NameModel
+	{
+		public string Name { get; set; } = string.Empty;
+	}
+
+	private sealed class NameValidator : AbstractValidator<NameModel>
+	{
+		public NameValidator()
+		{
+			RuleFor(model => model.Name).NotEmpty().WithMessage("Name is required.")
+				.MustAsync(async (name, token) =>
+				{
+					await Task.Yield();
+					token.ThrowIfCancellationRequested();
+					return !string.Equals(name, "reserved", StringComparison.OrdinalIgnoreCase);
+				}).WithMessage("That name is reserved.");
+		}
+	}
+}
